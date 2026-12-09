@@ -872,3 +872,10 @@ Not started; no code changed, no rows added. Task left unticked.
 - **Why it can't run:** (1) `data/fruitnerf/` does not exist (26.9 GB Zenodo 10869455 not downloaded; R6 only verified the loader on fixtures). (2) R5 is `[!]`, so there is no frozen config to apply (see the R5 entry). Running an unfrozen config would break the zero-shot protocol.
 - **Not done, on purpose:** no rows, no docs, and no "published, not rerun" reference rows either, because their paper table/page citations could not be verified offline in this session. Nothing fabricated.
 - **To unblock:** download both Zenodo zips into `data/fruitnerf/`, run `python -m bench.datasets.fruitnerf`, finish R1-R5, then run R7.
+
+## R9 Conditional SAM2 mask lifting: NOT RUN (2026-12-09)
+
+- **Condition:** run only if R5's k=10 breakdown names duplicates as the largest error source.
+- **Status:** R5 is `[!]` (blocked, no frozen R3+R4 config; see the R5 entry), so no k=10 breakdown exists and the condition cannot be shown to hold. Not established as the largest error source per R5.
+- **Not done, on purpose:** no `lift_region: mask` run, no SAM2 weights fetched, no rows. Nothing fabricated.
+- **To unblock:** finish R1-R5; if the R5 breakdown names duplicates first, run R9.
