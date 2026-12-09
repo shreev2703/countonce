@@ -17,6 +17,7 @@ sources are listed as conflicts; resolve against the primary record before any r
 | MinneApple | Apple detection/counting, detector sanity checks | UMN Conservancy handle 11299/206575 | UMN Terms of Use; CC BY-NC-SA 3.0 US per Dataset Ninja (unconfirmed) | ~1-4 GB across archives | Optional |
 | AppleGrowthVision | Stereo apple orchard, detection, 3D | Fraunhofer HHI project page; HF mirror `Voxel51/AppleGrowthVision` | Original `TODO: verify`; HF FiftyOne copy says CC BY 4.0 | 9,317 stereo + 1,125 annotated images; GB `TODO: verify` | Optional |
 | FSC-147 | Class-agnostic counting reference / detector sanity | Official release (Ranjan et al., CVPR 2021); HF mirrors | Official `TODO: verify`; a HF mirror tags MIT (uploader label, not authoritative) | 6,135 images, ~5.2 GB repo on one mirror | Optional |
+| FruitNeRF (real) | Demo-gallery scenes with no phone capture | Zenodo, DOI 10.5281/zenodo.10869455 (`FruitNeRF_Real.zip`) | **CC BY 4.0** (Zenodo record metadata) | ~19.1 GB (MD5 `4f1e48d284cf52c7fedb360123362b20`) | Demo |
 
 ## Per-dataset notes
 
@@ -156,3 +157,14 @@ Each loader yields `BenchScene`s (frames, GT count, prompt, split). `configs/ben
 opt-in (`enabled: false`); enabled ones are symlinked into `<csv dir>/datasets/<name>/` as scene dirs
 (`images/` + `gt.json`) and swept like any scene, with `max_frames`/`stride` subsampling. `to_gt_doc` writes a GT
 file for `bench.evaluate`. All format assumptions are marked `TODO: verify` in each `_read_layout`.
+
+### FruitNeRF real scenes (demo gallery)
+- **What:** real apple-orchard multi-view captures (three trees with manual counts) from the FruitNeRF paper.
+  The synthetic half of the record (`FruitNeRF_Synthetic.zip`, ~7.8 GB) is not used.
+- **Where / license:** https://zenodo.org/records/10869455, CC BY 4.0 per the record metadata (checked 2026-12-08).
+  Attribution: Meyer, Gilson, Schmid, Stamminger, "FruitNeRF: A Unified Neural Radiance Field based Fruit Counting
+  Framework". The companion code is GPL-3.0; that is not the data license.
+- **Fetch:** `scripts/fetch_real_demo_scenes.py` (`--dry-run` first). Raw images go to `data/demo_scenes/`, which is
+  gitignored; never commit them. Resumable, MD5-checked.
+- **Layout:** `TODO: verify` against the real download; the fetcher does not assume folder names and filters archive
+  members by `--scene`. No count is claimed from it until a run produces one (`TODO: fill from results`).
