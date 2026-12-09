@@ -73,6 +73,6 @@ def test_cache_key_depends_on_every_part():
 
 def test_unsupported_tiling_and_split_fail_fast():
     with pytest.raises(SystemExit):
-        dp.run_harness(tiling="640")
+        dp.run_harness(tiling="512")
     with pytest.raises(SystemExit):
         dp.run_harness(split="test")
