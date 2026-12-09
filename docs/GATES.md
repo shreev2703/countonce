@@ -814,3 +814,19 @@ Not started; no code changed, no rows added. Task left unticked.
   `scripts/fetch_real_demo_scenes.py --scene <tree> --max-images 40`, then
   `PYTHONPATH=. .venv/bin/python scripts/build_demo.py --real --scene ID=DIR:PROMPT`, then
   `scripts/build_demo.py --check` and `npm run build` in `web/`. Weights are already in the HF cache.
+
+## T1 Fuji-SfM re-evaluation and calibration: BLOCKED, no CUDA GPU in this session (2026-12-08)
+
+- **Wanted:** re-run the Fuji-SfM evaluation and threshold calibration for v2 with the F1 pose-based alignment
+  (and retrain/evaluate v3 if it fits 8 GB), then update `results/`, `docs/STATUS.md`, `docs/RESULTS_FUJI_ANALYSIS.md`.
+- **Why it can't run:** `nvidia-smi` fails and torch is CPU-only (`torch.cuda.is_available()` False). The first
+  step, `PYTHONPATH=. .venv/bin/python scripts/run_fuji_core.py overview --sides west`, fails in
+  `VGGTWrapper.__init__` (`pick_autocast_dtype` -> `torch.cuda.get_device_capability`:
+  "Torch not compiled with CUDA enabled"). The degenerate west overview (see the 2026-11-26 06:07 entry) can only be
+  rebuilt with a VGGT forward pass, and every window needs a fresh recon after it, so nothing can be re-scored on CPU.
+- **Not done, on purpose:** no re-run, no new rows in `results/bench.csv`, `docs/STATUS.md` and
+  `docs/RESULTS_FUJI_ANALYSIS.md` unchanged (no numbers fabricated). `overview_west.json` is untouched.
+- **To unblock (GPU host, 8 GB is enough for k<=20 windows):** move `runs/fuji_core/e1/` and `results/e1_tracker.csv`
+  aside; `overview --sides west --force`; check `cam_rot_deg` / `cam_y_monotonic_frac` pass the validity gate; then
+  `run_fuji_core.py bench` under a new protocol tag, `scripts/tune_fuji_core.py` on val only, and
+  `scripts/tune_fuji_v3.sh` for v3; regenerate via `bench/fuji_report.py`.
