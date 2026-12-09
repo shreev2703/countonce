@@ -20,6 +20,13 @@ comparator systems has been run by CountOnce.
 > Geometry-aware association improves unique-object counting from sparse views compared with video tracking and
 > with simpler geometric matching.
 
+**Testable form (A2):** *On the eight Fuji-SfM test trees at k = 10 photos, with settings frozen on the training
+trees, CountOnce's best geometry-aware association (v2, sync or v3) has a lower count MAE than each of the
+per-image Sum and Max baselines and than v1, with the 95% tree-level paired bootstrap CI of the MAE difference
+excluding 0.* It is falsified if any of those CIs includes 0 or favours the comparator; the pre-R1 run already
+falsifies the Max comparison (`results/benchmark_summary.csv`, k=10: Max 31.1 < v2 40.1), pending the R1/R5
+rerun.
+
 This is a hypothesis, not a result, and no novelty claim is made until it has been tested. It has two halves:
 
 | Half | Comparators | Status |

@@ -88,3 +88,15 @@ def test_failure_analysis_lists_run_ids():
     rows.append(_row("Tree02", "east", 3, "countonce_v2", 0, status="error"))
     txt = fr.failure_analysis(rows)
     assert "Tree02east3countonce_v2" in txt and "failed rows" in txt
+
+
+def test_fuji_cis_resample_trees_not_windows():
+    """16 windows (8 trees x 2 sides) must give n = 8 in every CI and paired test."""
+    rows = _full(k=3, methods=("countonce_v1", "countonce_v2"))
+    vals = fr.tree_values(rows, "countonce_v1", 3, "mae")
+    assert vals is not None and sorted(vals) == list(fr.TEST_TREES)
+    ci = fr.bootstrap_ci(list(vals.values()), n_boot=200, seed=0)
+    assert ci.n == len(fr.TEST_TREES) < len(fr.TEST_TREES) * len(fr.SIDES)
+    report = fr.compute(rows)
+    assert {c["n_trees"] for c in report["cells"].values()} == {len(fr.TEST_TREES)}
+    assert {p["n"] for p in report["paired"].values()} == {len(fr.TEST_TREES)}
