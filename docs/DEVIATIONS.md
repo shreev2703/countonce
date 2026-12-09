@@ -1235,3 +1235,8 @@ Read-only check of the Zenodo 3712808 download for the oracle-geometry arm of th
 - `bench/baselines.py` became the package `bench/baselines/` (`__init__.py` keeps `BASELINES`/sum/max/median unchanged); the new `bench/baselines/tracking.py` reuses the existing ByteTrack in `bench/baselines_track.py` instead of a second implementation. SAM 2 video mode is a `tracker=` hook (`Sam2Tracker` already exists there), not run.
 - `tracking` is NOT in `BASELINES` (those reduce per-image counts; a tracker needs boxes). It is a sweep baseline (`baseline: tracking`, `sweep.tracking_count`) and a `configs/bench.yaml` method. No tracking numbers were produced (TODO: fill from results).
 - Added three `# type: ignore` on pre-existing lines in `baselines_track.py` because mypy now follows the import from `sweep.py`.
+
+## P4 Oracle-detector degradation harness (2026-12-09)
+- `data/fruitnerf/` is not on disk and `bench/datasets/fruitnerf.py` loads images/poses without exact masks or depth, so `bench/oracle_curve.py` works on any `SceneBundle` and its CLI uses the synthetic episode generator as the stand-in. No FruitNeRF numbers exist; a FruitNeRF `SceneBundle` builder is the missing piece. No curve has been run for the report (nothing fabricated: `TODO: fill from results`).
+- Grid uses default `V2Config` (optionally `v2_params` for tuned settings); only `hallucination` differs between the two v2 arms. With estimated geometry untuned v2 over-counts on the synthetic fixture, so tests use oracle geometry for the clean-oracle check.
+- Spurious detections: uniform random position in a random frame, median oracle box size, score ~ U(0.3, 0.9). Degradation is nested and seeded.

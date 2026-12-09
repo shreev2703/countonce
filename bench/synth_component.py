@@ -339,7 +339,8 @@ def _init_worker(files: list[str]) -> None:
 def _val_data(variant: str) -> list[Prepared]:
     if variant not in _WORK["data"]:
         _WORK["data"][variant] = prepare(_WORK["files"], dict(VARIANTS)[variant])
-    return _WORK["data"][variant]
+    data: list[Prepared] = _WORK["data"][variant]
+    return data
 
 
 def _run_task(task: tuple[str, str, dict[str, Any], dict[str, Any] | None]) -> tuple[Any, float]:
@@ -408,7 +409,7 @@ def run_tune(
     else:
         _init_worker([str(p) for p in val_files])
 
-    def phase(tasks: list[tuple[str, str, dict[str, Any], dict[str, Any] | None]]) -> None:
+    def phase(tasks: Sequence[tuple[str, str, dict[str, Any], dict[str, Any] | None]]) -> None:
         nonlocal appended
         todo = [t for t in tasks if _key(t[0], t[1], t[2]) not in done]
         log(f"phase: {len(tasks)} settings, {len(todo)} to run")

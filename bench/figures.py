@@ -581,3 +581,54 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+def fig_oracle_degradation(rows: Sequence[Mapping[str, object]], out: Path) -> Path | None:
+    """Phase boundary over the drop x fp grid (rows from ``bench.oracle_curve``).
+
+    Left: MAE heatmaps for CountOnce v2 (hallucination drop), Max and Tracking. Right: where 3D
+    wins, ``min(MAE Max, MAE Tracking) - MAE v2`` with the zero contour marked (blue = 3D wins).
+    Returns None when there are no rows.
+    """
+    from bench.oracle_curve import grid_mae, phase_boundary
+
+    if not rows:
+        return None
+    mae = grid_mae(rows)
+    gap = phase_boundary(rows)
+    drops = sorted({d for d, _ in gap})
+    fps = sorted({f for _, f in gap})
+
+    def mat(vals: Mapping[tuple[float, float], float]) -> np.ndarray:
+        return np.array([[vals[(d, f)] for f in fps] for d in drops])
+
+    panels = [
+        (title, mat({(d, f): mae[(m, d, f)] for d, f in gap}))
+        for title, m in (
+            ("CountOnce v2 (drop)", "v2_drop"),
+            ("Max", "max"),
+            ("Tracking", "tracking"),
+        )
+    ]
+    apply_style()
+    fig, axes = plt.subplots(1, 4, figsize=(16, 3.8))
+    vmax = max(float(m.max()) for _, m in panels)
+    for ax, (title, m) in zip(axes[:3], panels, strict=True):
+        im = ax.imshow(m, origin="lower", vmin=0, vmax=vmax, cmap="viridis")
+        ax.set_title(f"MAE: {title}")
+        fig.colorbar(im, ax=ax, fraction=0.046)
+    g = mat(gap)
+    lim = max(float(np.abs(g).max()), 1e-9)
+    im = axes[3].imshow(g, origin="lower", vmin=-lim, vmax=lim, cmap="coolwarm_r")
+    if g.min() < 0 < g.max():
+        axes[3].contour(g, levels=[0.0], colors="k", linewidths=1.5)
+    axes[3].set_title("3D advantage (blue = v2 beats Max and Tracking)")
+    fig.colorbar(im, ax=axes[3], fraction=0.046)
+    for ax in axes:
+        ax.set_xticks(range(len(fps)), [f"{f:.0%}" for f in fps])
+        ax.set_yticks(range(len(drops)), [f"{d:.0%}" for d in drops])
+        ax.set_xlabel("false-positive rate")
+        ax.set_ylabel("drop rate (missed)")
+    fig.suptitle("Oracle-detector degradation: where 3D association pays off")
+    save(fig, out)
+    return out
