@@ -1,0 +1,8 @@
+No deploy performed (2026-12-09): VERCEL_TOKEN is not set in the overnight environment.
+Vercel CLI 65.16.0 is installed. To deploy, run from the repo root:
+
+  vercel login && vercel --prod        # from web/, or:
+  scripts/deploy_vercel.sh             # prod if VERCEL_TOKEN set, else temporary preview
+
+Record the resulting URL below:
+URL: TODO: fill after first deploy
