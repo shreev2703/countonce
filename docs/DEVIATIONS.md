@@ -1183,3 +1183,8 @@ Read-only check of the Zenodo 3712808 download for the oracle-geometry arm of th
 - **Decision:** no `oracle_cameras` arm, no run on `fuji_core_v3` test windows, no new decomposition row. A nominal EXIF focal length gives no pose. Resectioning cameras from the coloured cloud, or using COLMAP/VGGT as the "reference", would be another estimate and not an oracle. The §0.6 note is narrowed instead (GATES).
 
 - R2 (Modal worker verification): `NEXT_PUBLIC_WORKER_URL` was documented but never read by `web/`, and Modal's bare `fastapi_endpoint` has no CORS, so a browser preflight would fail. Chose `@modal.asgi_app()` with a FastAPI app + `CORSMiddleware` (`COUNTONCE_ALLOWED_ORIGINS`, default `*`; bearer token, no cookies) and a `web/src/lib/worker/client.ts` direct path used by `/new` only when the variable is set (images only, inline count, no job history or sharing). Endpoint URL suffix changes from `-count` to `-web`. Not deployed: no Modal credentials or GPU here.
+
+## E5: cost guardrails
+- Frame cap lowered 64 -> 32 to match the pipeline's `max_frames` default and the worker docstring; env-overridable.
+- Concurrency is a per-container semaphore (429 + Retry-After) plus Modal `max_containers` / `@modal.concurrent`; no external queue was added.
+- Web request-size check estimates the base64 size from blob sizes before encoding (cheap), the worker checks `Content-Length`.

@@ -20,6 +20,7 @@ import ipaddress
 import os
 import socket
 import tempfile
+import threading
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -35,8 +36,17 @@ except ImportError:
 APP_NAME = "countonce-worker"
 HF_CACHE = "/root/.cache/huggingface"
 GPU = "L4"  # A10G also works; both fit VGGT-1B at the default 32-frame cap
-MAX_IMAGES = 64
+# Cost guardrails (E5). Every limit is enforced before the GPU is touched and fails with a typed
+# `GuardrailError` (HTTP status + stable `code`) so the web client can explain it.
+MAX_FRAMES = int(os.environ.get("COUNTONCE_MAX_FRAMES", "32"))  # hard per-job frame cap
+MIN_FRAMES = 2
+MAX_IMAGES = MAX_FRAMES  # back-compat alias
 MAX_IMAGE_BYTES = 25 * 1024 * 1024
+MAX_REQUEST_BYTES = 96 * 1024 * 1024  # whole JSON body (base64 inflates by ~4/3)
+MAX_LONG_SIDE_PX = 1568  # larger images are downscaled before reconstruction
+MAX_PIXELS = 100_000_000  # decode-bomb guard, checked before the image is decoded
+MAX_CONCURRENT_JOBS = int(os.environ.get("COUNTONCE_MAX_CONCURRENT", "2"))  # per container
+MAX_CONTAINERS = int(os.environ.get("COUNTONCE_MAX_CONTAINERS", "3"))  # cluster-wide GPU cap
 ASSOCS = ("v1", "v2")
 # Optional bearer token: `modal secret create countonce-worker-token WORKER_TOKEN=...` and deploy
 # with COUNTONCE_REQUIRE_TOKEN=1 (docs: deploy/MODAL_DEPLOY.md). Without it the endpoint is open.
@@ -80,6 +90,45 @@ image = (
 hf_cache = modal.Volume.from_name("countonce-hf-cache", create_if_missing=True)
 
 
+class GuardrailError(ValueError):
+    """A request rejected by a cost guardrail. ``code`` is stable; ``status`` is the HTTP status."""
+
+    def __init__(self, code: str, message: str, status: int = 422) -> None:
+        super().__init__(message)
+        self.code = code
+        self.status = status
+
+    def to_detail(self) -> dict[str, str]:
+        return {"code": self.code, "message": str(self)}
+
+
+_job_slots = threading.BoundedSemaphore(MAX_CONCURRENT_JOBS)
+
+
+def downscale_image(path: Path, max_side: int = MAX_LONG_SIDE_PX) -> bool:
+    """Shrink ``path`` in place so its longer side is <= ``max_side``; True if it was resized."""
+    from PIL import Image
+
+    try:
+        with Image.open(path) as im:
+            w, h = im.size
+            if w * h > MAX_PIXELS:
+                raise GuardrailError("image_too_many_pixels", f"{path.name} is {w}x{h} px")
+            if max(w, h) <= max_side:
+                return False
+            im.load()
+            scale = max_side / max(w, h)
+            out = im.convert("RGB").resize(
+                (max(1, round(w * scale)), max(1, round(h * scale))), Image.LANCZOS
+            )
+    except GuardrailError:
+        raise
+    except Exception as exc:  # noqa: BLE001 (any decode failure is the client's bad image)
+        raise GuardrailError("image_unreadable", f"{path.name} is not a readable image") from exc
+    out.save(path, quality=92) if path.suffix != ".png" else out.save(path)
+    return True
+
+
 def _check_url(url: str) -> None:
     """Allow only public http(s) hosts so the worker cannot be pointed at internal services."""
     parts = urllib.parse.urlsplit(url)
@@ -101,12 +150,18 @@ def materialize_inputs(payload: dict[str, Any], dest: Path) -> list[Path]:
     urls = payload.get("images") or []
     frames = payload.get("frames_b64") or []
     if bool(urls) == bool(frames):
-        raise ValueError("send exactly one of 'images' (URLs) or 'frames_b64'")
+        raise GuardrailError("bad_payload", "send exactly one of 'images' (URLs) or 'frames_b64'")
     items = urls or frames
     if not isinstance(items, list) or not all(isinstance(i, str) for i in items):
-        raise ValueError("'images' / 'frames_b64' must be a list of strings")
-    if not 2 <= len(items) <= MAX_IMAGES:
-        raise ValueError(f"need between 2 and {MAX_IMAGES} images, got {len(items)}")
+        raise GuardrailError("bad_payload", "'images' / 'frames_b64' must be a list of strings")
+    if len(items) > MAX_FRAMES:
+        raise GuardrailError(
+            "too_many_frames", f"at most {MAX_FRAMES} images per job, got {len(items)}"
+        )
+    if len(items) < MIN_FRAMES:
+        raise GuardrailError(
+            "too_few_frames", f"need at least {MIN_FRAMES} images, got {len(items)}"
+        )
     paths = []
     for i, item in enumerate(items):
         if urls:
@@ -118,10 +173,14 @@ def materialize_inputs(payload: dict[str, Any], dest: Path) -> list[Path]:
             try:
                 data = base64.b64decode(item, validate=True)
             except binascii.Error as exc:
-                raise ValueError(f"frames_b64[{i}] is not valid base64") from exc
+                raise GuardrailError("bad_payload", f"frames_b64[{i}] is not valid base64") from exc
             path = dest / f"{i:04d}.jpg"
         if len(data) > MAX_IMAGE_BYTES:
-            raise ValueError(f"image {i} exceeds {MAX_IMAGE_BYTES // (1024 * 1024)} MiB")
+            raise GuardrailError(
+                "image_too_large",
+                f"image {i} exceeds {MAX_IMAGE_BYTES // (1024 * 1024)} MiB",
+                status=413,
+            )
         path.write_bytes(data)
         paths.append(path)
     return paths
@@ -145,23 +204,58 @@ def count_payload(
         raise HTTPException(status_code=422, detail="'prompt' is required")
     if assoc not in ASSOCS:
         raise HTTPException(status_code=422, detail=f"'assoc' must be one of {ASSOCS}")
-    with tempfile.TemporaryDirectory() as scratch:
-        root = Path(scratch)
-        (root / "in").mkdir()
-        try:
-            inputs = materialize_inputs(payload, root / "in")
-        except ValueError as exc:
-            raise HTTPException(status_code=422, detail=str(exc)) from exc
-        detector, reconstructor = models
-        result = run(
-            inputs,
-            prompt.strip(),
-            Config(assoc=assoc, out_dir=root / "out"),
-            detector=detector,
-            reconstructor=reconstructor,
-            export=False,
+    if not _job_slots.acquire(blocking=False):
+        raise HTTPException(
+            status_code=429,
+            detail=GuardrailError(
+                "busy", "the worker is at capacity; retry shortly", status=429
+            ).to_detail(),
+            headers={"Retry-After": "30"},
         )
-        return result.to_dict()
+    try:
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            (root / "in").mkdir()
+            try:
+                inputs = materialize_inputs(payload, root / "in")
+                for img in inputs:
+                    downscale_image(img)
+            except GuardrailError as exc:
+                raise HTTPException(status_code=exc.status, detail=exc.to_detail()) from exc
+            except ValueError as exc:
+                raise HTTPException(
+                    status_code=422, detail={"code": "bad_payload", "message": str(exc)}
+                ) from exc
+            detector, reconstructor = models
+            result = run(
+                inputs,
+                prompt.strip(),
+                Config(assoc=assoc, out_dir=root / "out", max_frames=MAX_FRAMES),
+                detector=detector,
+                reconstructor=reconstructor,
+                export=False,
+            )
+            return result.to_dict()
+    finally:
+        _job_slots.release()
+
+
+def check_content_length(header: str | None) -> None:
+    """Reject an oversized body from its declared length (413) before any work is done."""
+    try:
+        declared = int(header) if header is not None else 0
+    except ValueError:
+        raise HTTPException(
+            status_code=400, detail={"code": "bad_payload", "message": "invalid content-length"}
+        ) from None
+    if declared > MAX_REQUEST_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail={
+                "code": "request_too_large",
+                "message": f"request exceeds {MAX_REQUEST_BYTES // (1024 * 1024)} MiB",
+            },
+        )
 
 
 def allowed_origins() -> list[str]:
@@ -194,6 +288,7 @@ def build_app(get_models: Any) -> Any:
 
     @web.post("/")
     def count(payload: dict[str, Any], request: Request) -> dict[str, Any]:
+        check_content_length(request.headers.get("content-length"))
         return count_payload(payload, request.headers.get("authorization"), get_models())
 
     return web
@@ -206,7 +301,9 @@ def build_app(get_models: Any) -> Any:
     secrets=SECRETS,
     scaledown_window=120,  # seconds idle before scaling to zero
     timeout=900,
+    max_containers=MAX_CONTAINERS,  # hard cap on parallel GPUs (cost ceiling)
 )
+@modal.concurrent(max_inputs=MAX_CONCURRENT_JOBS)
 class Worker:
     @modal.enter()
     def load(self) -> None:

@@ -17,7 +17,7 @@ modal deploy deploy/modal_worker.py
 ## Point the Vercel frontend at it
 
 In the Vercel project for `web/`, set `NEXT_PUBLIC_WORKER_URL` to that URL (Settings, Environment Variables, or
-`vercel env add NEXT_PUBLIC_WORKER_URL`), then redeploy. When it is set, `/new` sends the chosen photos (images only, 2 to 64) straight
+`vercel env add NEXT_PUBLIC_WORKER_URL`), then redeploy. When it is set, `/new` sends the chosen photos (images only, 2 to 32; photos are downscaled in the browser to 1568 px) straight
 to the worker and shows the count inline; when unset, `/new` uses the normal queue flow.
 
 ## CORS
@@ -39,7 +39,7 @@ curl -X POST "$NEXT_PUBLIC_WORKER_URL" -H 'content-type: application/json' \
   -d '{"images": ["https://example.com/a.jpg", "https://example.com/b.jpg"], "prompt": "red apples", "assoc": "v2"}'
 ```
 
-Send `images` (2 to 64 public http/https URLs) or `frames_b64` (base64 JPEGs), plus `prompt`; `assoc` is `v2` by default
+Send `images` (2 to 32 public http/https URLs) or `frames_b64` (base64 JPEGs), plus `prompt`; `assoc` is `v2` by default
 and may be `v1`. The reply is the `result.json` payload.
 
 ## Optional: require a bearer token
@@ -59,3 +59,19 @@ Callers then send `Authorization: Bearer <random string>`.
 The Modal SDK was not installed in the build environment, so the worker has been syntax-checked and its input
 handling, CORS, auth and error codes unit-tested (`tests/test_modal_worker.py`, `web/src/lib/worker/client.test.ts`), but not deployed or run on a GPU. The first deploy may need small SDK adjustments.
 Cold-start latency and cost: `TODO: fill from results`.
+
+## Cost guardrails
+
+All enforced before the GPU runs; rejections are typed (`detail: {code, message}`):
+
+| Limit | Default (env override) | Rejection |
+|---|---|---|
+| Frames per job | 32 (`COUNTONCE_MAX_FRAMES`) | 422 `too_many_frames` / `too_few_frames` |
+| Request body | 96 MiB | 413 `request_too_large` |
+| One image | 25 MiB, 100 MP decode guard | 413 `image_too_large`, 422 `image_too_many_pixels` / `image_unreadable` |
+| Image resolution | longer side downscaled to 1568 px | (resized, not rejected) |
+| Concurrent jobs per container | 2 (`COUNTONCE_MAX_CONCURRENT`) | 429 `busy` + `Retry-After` |
+| Containers (GPUs) | 3 (`COUNTONCE_MAX_CONTAINERS`) | Modal queues beyond this |
+
+The web client (`web/src/lib/worker/client.ts`) mirrors these and surfaces them as `WorkerError`
+kinds `invalid`, `too_large` and `busy`.

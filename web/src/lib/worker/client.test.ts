@@ -2,7 +2,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
-import { countOnWorker, fileToBase64, WorkerError, workerUrl } from "./client";
+import {
+  countOnWorker,
+  fileToBase64,
+  WORKER_MAX_IMAGES,
+  WORKER_MAX_IMAGE_BYTES,
+  WorkerError,
+  workerUrl,
+} from "./client";
 
 const fixture = JSON.parse(readFileSync(join(__dirname, "../../../../tests/fixtures/schemas/v1.1/result.json"), "utf8"));
 const A = new Blob(["a"]);
@@ -58,5 +65,44 @@ describe("countOnWorker", () => {
     expect(await kind(countOnWorker(files, "x", { url: null, fetchImpl: f as unknown as typeof fetch }))).toBe("not_configured");
     expect(await kind(countOnWorker([A], "x", { url: URL_, fetchImpl: f as unknown as typeof fetch }))).toBe("invalid");
     expect(f).not.toHaveBeenCalled();
+  });
+});
+
+describe("cost guardrails", () => {
+  const f = () => vi.fn();
+  const opts = (fn: unknown) => ({ url: URL_, fetchImpl: fn as unknown as typeof fetch });
+
+  it("rejects more than the frame cap before any network call", async () => {
+    const fn = f();
+    const err = (await countOnWorker(Array(WORKER_MAX_IMAGES + 1).fill(A), "x", opts(fn)).catch((e) => e)) as WorkerError;
+    expect(err).toBeInstanceOf(WorkerError);
+    expect(err.kind).toBe("invalid");
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it("rejects an oversized photo with a typed too_large error", async () => {
+    const fn = f();
+    const big = { size: WORKER_MAX_IMAGE_BYTES + 1 } as Blob;
+    const err = (await countOnWorker([A, big], "x", opts(fn)).catch((e) => e)) as WorkerError;
+    expect([err.kind, err.code]).toEqual(["too_large", "image_too_large"]);
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it("rejects a request body over the size limit before sending", async () => {
+    const fn = f();
+    const fat = new Blob([new Uint8Array(20 * 1024 * 1024)]); // under the per-photo cap, 4 of them overflow the body cap
+    const err = (await countOnWorker([fat, fat, fat, fat], "x", { ...opts(fn), shrink: false }).catch((e) => e)) as WorkerError;
+    expect([err.kind, err.code]).toEqual(["too_large", "request_too_large"]);
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it("maps server 413 and 429 to typed errors, keeping the worker's code and message", async () => {
+    const run = (status: number, body: unknown) => countOnWorker(files, "x", opts(reply(status, body))).then(() => { throw new Error("expected rejection"); }, (e: WorkerError) => e);
+    const tooLarge = await run(413, { detail: { code: "image_too_large", message: "image 1 exceeds 25 MiB" } });
+    expect([tooLarge.kind, tooLarge.code, tooLarge.message]).toEqual(["too_large", "image_too_large", "image 1 exceeds 25 MiB"]);
+    const busy = await run(429, { detail: { code: "busy", message: "at capacity" } });
+    expect([busy.kind, busy.code]).toEqual(["busy", "busy"]);
+    const frames = await run(422, { detail: { code: "too_many_frames", message: "at most 32 images per job, got 33" } });
+    expect([frames.kind, frames.code, frames.message]).toEqual(["invalid", "too_many_frames", "at most 32 images per job, got 33"]);
   });
 });

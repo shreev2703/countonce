@@ -6,17 +6,31 @@
 import { parseResult, type Result } from "@/lib/schemas/result";
 
 /** The worker's own limits (deploy/modal_worker.py). */
-export const WORKER_MAX_IMAGES = 64;
+export const WORKER_MAX_IMAGES = 32; // hard per-job frame cap (MAX_FRAMES)
 export const WORKER_MIN_IMAGES = 2;
+export const WORKER_MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+export const WORKER_MAX_REQUEST_BYTES = 96 * 1024 * 1024; // whole JSON body (MAX_REQUEST_BYTES)
+export const WORKER_MAX_LONG_SIDE_PX = 1568; // larger photos are downscaled before upload
 export const WORKER_TIMEOUT_MS = 10 * 60 * 1000; // covers a cold start plus a 900 s job cap's typical case
 
-export type WorkerErrorKind = "not_configured" | "network" | "timeout" | "auth" | "invalid" | "server" | "bad_response";
+export type WorkerErrorKind =
+  | "not_configured"
+  | "network"
+  | "timeout"
+  | "auth"
+  | "invalid"
+  | "too_large"
+  | "busy"
+  | "server"
+  | "bad_response";
 
 export class WorkerError extends Error {
   constructor(
     public readonly kind: WorkerErrorKind,
     message: string,
     public readonly tip?: string,
+    /** Stable machine code from the worker (e.g. `too_many_frames`), when it sent one. */
+    public readonly code?: string,
   ) {
     super(message);
     this.name = "WorkerError";
@@ -50,11 +64,47 @@ export interface CountOptions {
   fetchImpl?: typeof fetch;
   signal?: AbortSignal;
   timeoutMs?: number;
+  /** Downscale photos in the browser first (default true). Tests turn it off. */
+  shrink?: boolean;
+}
+
+/**
+ * Downscale a photo so its longer side is at most `WORKER_MAX_LONG_SIDE_PX`, re-encoded as JPEG.
+ * Photos already small enough, and environments without canvas support, pass through unchanged.
+ */
+export async function shrinkImage(file: Blob, maxSide = WORKER_MAX_LONG_SIDE_PX): Promise<Blob> {
+  if (typeof createImageBitmap !== "function" || typeof document === "undefined") return file;
+  let bmp: ImageBitmap;
+  try {
+    bmp = await createImageBitmap(file);
+  } catch {
+    return file; // the worker will report an unreadable image with a typed error
+  }
+  try {
+    const scale = maxSide / Math.max(bmp.width, bmp.height);
+    if (scale >= 1) return file;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bmp.width * scale));
+    canvas.height = Math.max(1, Math.round(bmp.height * scale));
+    canvas.getContext("2d")?.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const out = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.92));
+    return out ?? file;
+  } finally {
+    bmp.close();
+  }
+}
+
+function codeOf(body: unknown): string | undefined {
+  const d = (body as { detail?: unknown } | null)?.detail;
+  const c = (d as { code?: unknown } | null)?.code;
+  return typeof c === "string" ? c : undefined;
 }
 
 function detailOf(body: unknown, fallback: string): string {
   const d = (body as { detail?: unknown } | null)?.detail;
   if (typeof d === "string") return d;
+  const m = (d as { message?: unknown } | null)?.message;
+  if (typeof m === "string") return m;
   if (Array.isArray(d)) return d.map((x) => (x as { msg?: string }).msg ?? "").filter(Boolean).join("; ") || fallback;
   return fallback;
 }
@@ -66,7 +116,27 @@ export async function countOnWorker(files: Blob[], prompt: string, opts: CountOp
   if (files.length < WORKER_MIN_IMAGES || files.length > WORKER_MAX_IMAGES) {
     throw new WorkerError("invalid", `Send between ${WORKER_MIN_IMAGES} and ${WORKER_MAX_IMAGES} photos (you chose ${files.length}).`);
   }
-  const frames = await Promise.all(files.map(fileToBase64));
+  const oversized = files.findIndex((f) => f.size > WORKER_MAX_IMAGE_BYTES);
+  if (oversized >= 0) {
+    throw new WorkerError(
+      "too_large",
+      `Photo ${oversized + 1} is over ${WORKER_MAX_IMAGE_BYTES / 1024 / 1024} MB.`,
+      "Resize or re-export it smaller.",
+      "image_too_large",
+    );
+  }
+  const prepared = opts.shrink === false ? files : await Promise.all(files.map((f) => shrinkImage(f)));
+  const estimated = Math.ceil((prepared.reduce((n, f) => n + f.size, 0) * 4) / 3); // base64 inflation
+  if (estimated > WORKER_MAX_REQUEST_BYTES) {
+    throw new WorkerError(
+      "too_large",
+      `These photos add up to about ${(estimated / 1024 / 1024).toFixed(0)} MB; the limit is ${WORKER_MAX_REQUEST_BYTES / 1024 / 1024} MB.`,
+      "Use fewer or smaller photos.",
+      "request_too_large",
+    );
+  }
+  const frames = await Promise.all(prepared.map(fileToBase64));
+  const payloadJson = JSON.stringify({ frames_b64: frames, prompt: prompt.trim(), assoc: opts.assoc ?? "v2" });
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (opts.token) headers.authorization = `Bearer ${opts.token}`;
 
@@ -78,7 +148,7 @@ export async function countOnWorker(files: Blob[], prompt: string, opts: CountOp
     res = await (opts.fetchImpl ?? fetch)(base, {
       method: "POST",
       headers,
-      body: JSON.stringify({ frames_b64: frames, prompt: prompt.trim(), assoc: opts.assoc ?? "v2" }),
+      body: payloadJson,
       signal: ctrl.signal,
     });
   } catch (err) {
@@ -98,7 +168,14 @@ export async function countOnWorker(files: Blob[], prompt: string, opts: CountOp
 
   const body: unknown = await res.json().catch(() => null);
   if (res.status === 401) throw new WorkerError("auth", "The worker rejected the request (not authorised).");
-  if (res.status === 422) throw new WorkerError("invalid", detailOf(body, "The worker could not use these photos."));
+  const code = codeOf(body);
+  if (res.status === 422) throw new WorkerError("invalid", detailOf(body, "The worker could not use these photos."), undefined, code);
+  if (res.status === 413) {
+    throw new WorkerError("too_large", detailOf(body, "The upload is too large."), "Use fewer or smaller photos.", code);
+  }
+  if (res.status === 429) {
+    throw new WorkerError("busy", "The worker is busy right now.", "Wait a minute and try again.", code ?? "busy");
+  }
   if (!res.ok) {
     throw new WorkerError("server", `The worker failed (HTTP ${res.status}).`, "Try again in a minute.");
   }
