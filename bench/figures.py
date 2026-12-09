@@ -438,6 +438,101 @@ def fig_count_decomposition(results: Sequence[Mapping[str, object]], out: Path) 
     return out
 
 
+EVS_METHODS: tuple[tuple[str, str, str], ...] = (
+    ("countonce_v2", "CountOnce v2", "#2546f0"),
+    ("sum", "Sum of photos", "#f47230"),
+    ("max", "Max of photos", "#00a37a"),
+    ("median", "Median of photos", "#d99a00"),
+)  # colours match the web `.viz` series slots
+EVS_PANELS: tuple[tuple[str, str], ...] = (
+    ("fuji_sfm", "Fuji-SfM test trees"),
+    ("fruitnerf", "FruitNeRF"),
+)
+
+
+def error_vs_views_data(summary_csv: str | Path) -> dict[str, object]:
+    """MAE and 95% CI per (dataset, method, k) from benchmark_summary.csv, JSON-ready."""
+    import csv
+
+    path = Path(summary_csv)
+    rows: list[dict[str, str]] = []
+    if path.exists():
+        with path.open(newline="") as fh:
+            rows = list(csv.DictReader(fh))
+    methods = {m for m, _, _ in EVS_METHODS}
+    panels = []
+    for ds, title in EVS_PANELS:
+        pts = [
+            {
+                "method": r["method"],
+                "k": int(float(r["k"])),
+                "mae": float(r["estimate"]),
+                "low": float(r["low"]) if r["low"] else None,
+                "high": float(r["high"]) if r["high"] else None,
+                "n": int(float(r["n"])),
+            }
+            for r in rows
+            if r["dataset"] == ds
+            and r["metric"] == "mae"
+            and r["method"] in methods
+            and r["estimate"] != ""
+        ]
+        pts.sort(key=lambda p: (str(p["method"]), float(p["k"] or 0)))
+        protos = sorted({r["protocol"] for r in rows if r["dataset"] == ds})
+        panels.append({"dataset": ds, "title": title, "protocol": ", ".join(protos), "points": pts})
+    return {
+        "metric": "mae",
+        "unit": "fruit",
+        "methods": [{"id": m, "label": lbl, "color": c} for m, lbl, c in EVS_METHODS],
+        "panels": panels,
+    }
+
+
+def fig_error_vs_views(
+    summary_csv: str | Path, out_png: Path, out_json: Path | None = None
+) -> Path | None:
+    """Two-panel MAE (+95% CI) vs number of photos k. Returns None (no PNG) when no panel has data.
+
+    The JSON (for the website) is always written, with empty panels when data is missing.
+    """
+    data = error_vs_views_data(summary_csv)
+    if out_json is not None:
+        out_json.parent.mkdir(parents=True, exist_ok=True)
+        out_json.write_text(json.dumps(data, indent=2) + "\n")
+    panels: list[dict[str, object]] = data["panels"]  # type: ignore[assignment]
+    if not any(p["points"] for p in panels):
+        return None
+    apply_style()
+    fig, axes = plt.subplots(1, len(panels), figsize=(10, 4), sharey=False)
+    for ax, panel in zip(axes, panels, strict=True):
+        pts: list[dict[str, object]] = panel["points"]  # type: ignore[assignment]
+        ax.set_title(str(panel["title"]))
+        ax.set_xlabel("number of photos (k)")
+        if not pts:
+            ax.text(0.5, 0.5, "no results yet", ha="center", va="center",
+                    transform=ax.transAxes, color="gray")  # fmt: skip
+            ax.set_xticks([])
+            ax.set_yticks([])
+            continue
+        for m, label, color in EVS_METHODS:
+            mp = [p for p in pts if p["method"] == m]
+            if not mp:
+                continue
+            ks = [int(p["k"]) for p in mp]  # type: ignore[call-overload]
+            mae = np.array([float(p["mae"]) for p in mp])  # type: ignore[arg-type]
+            lo = np.array([float(p["low"]) if p["low"] is not None else np.nan for p in mp])  # type: ignore[arg-type]
+            hi = np.array([float(p["high"]) if p["high"] is not None else np.nan for p in mp])  # type: ignore[arg-type]
+            ax.plot(ks, mae, marker="o", color=color, label=label)
+            ax.fill_between(ks, lo, hi, color=color, alpha=0.15, linewidth=0)
+        ks_all = sorted({int(p["k"]) for p in pts})  # type: ignore[call-overload]
+        ax.set_xticks(ks_all, [str(k) for k in ks_all])
+        ax.set_ylabel("MAE (fruit per tree), 95% CI")
+        ax.legend(fontsize=8)
+    fig.suptitle("Counting error vs. number of photos")
+    save(fig, out_png)
+    return out_png
+
+
 def make_all(csv_path: str | Path, out_dir: str | Path, base: str | None = None) -> list[Path]:
     rows = load_rows(csv_path)
     if not rows:
@@ -464,7 +559,21 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--csv", type=Path, default=Path("results/bench.csv"))
     p.add_argument("--out", type=Path, default=Path("results/figures"))
     p.add_argument("--ablation-base", default=None, help="base method name for the ablation chart")
+    p.add_argument(
+        "--error-vs-views",
+        action="store_true",
+        help="render only the error-vs-photos figure from --summary (PNG + website JSON) and exit",
+    )
+    p.add_argument("--summary", type=Path, default=Path("results/benchmark_summary.csv"))
+    p.add_argument(
+        "--evs-json", type=Path, default=Path("web/content/benchmark/error_vs_views.json")
+    )
     a = p.parse_args(argv)
+    if a.error_vs_views:
+        png = fig_error_vs_views(a.summary, a.out / "error_vs_views.png", a.evs_json)
+        print(png if png else "[!] no data for error_vs_views: wrote JSON only")
+        print(a.evs_json)
+        return 0
     for f in make_all(a.csv, a.out, a.ablation_base):
         print(f)
     return 0

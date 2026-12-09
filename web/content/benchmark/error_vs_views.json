@@ -1,0 +1,169 @@
+{
+  "metric": "mae",
+  "unit": "fruit",
+  "methods": [
+    {
+      "id": "countonce_v2",
+      "label": "CountOnce v2",
+      "color": "#2546f0"
+    },
+    {
+      "id": "sum",
+      "label": "Sum of photos",
+      "color": "#f47230"
+    },
+    {
+      "id": "max",
+      "label": "Max of photos",
+      "color": "#00a37a"
+    },
+    {
+      "id": "median",
+      "label": "Median of photos",
+      "color": "#d99a00"
+    }
+  ],
+  "panels": [
+    {
+      "dataset": "fuji_sfm",
+      "title": "Fuji-SfM test trees",
+      "protocol": "fuji_core_v2",
+      "points": [
+        {
+          "method": "countonce_v2",
+          "k": 3,
+          "mae": 62.75,
+          "low": 22.375,
+          "high": 111.76874999999998,
+          "n": 8
+        },
+        {
+          "method": "countonce_v2",
+          "k": 5,
+          "mae": 65.6875,
+          "low": 25.0625,
+          "high": 113.50625,
+          "n": 8
+        },
+        {
+          "method": "countonce_v2",
+          "k": 10,
+          "mae": 40.125,
+          "low": 27.996875000000003,
+          "high": 53.0,
+          "n": 8
+        },
+        {
+          "method": "countonce_v2",
+          "k": 20,
+          "mae": 101.8125,
+          "low": 68.22812500000002,
+          "high": 135.128125,
+          "n": 8
+        },
+        {
+          "method": "max",
+          "k": 3,
+          "mae": 66.25,
+          "low": 23.6875,
+          "high": 118.75,
+          "n": 8
+        },
+        {
+          "method": "max",
+          "k": 5,
+          "mae": 60.125,
+          "low": 17.681250000000006,
+          "high": 110.4453125,
+          "n": 8
+        },
+        {
+          "method": "max",
+          "k": 10,
+          "mae": 31.0625,
+          "low": 14.056250000000006,
+          "high": 50.1875,
+          "n": 8
+        },
+        {
+          "method": "max",
+          "k": 20,
+          "mae": 153.75,
+          "low": 109.8109375,
+          "high": 187.253125,
+          "n": 8
+        },
+        {
+          "method": "median",
+          "k": 3,
+          "mae": 72.5625,
+          "low": 26.8109375,
+          "high": 127.44375,
+          "n": 8
+        },
+        {
+          "method": "median",
+          "k": 5,
+          "mae": 57.875,
+          "low": 14.4375,
+          "high": 111.5,
+          "n": 8
+        },
+        {
+          "method": "median",
+          "k": 10,
+          "mae": 43.8125,
+          "low": 21.3734375,
+          "high": 67.28515625,
+          "n": 8
+        },
+        {
+          "method": "median",
+          "k": 20,
+          "mae": 185.0,
+          "low": 139.06171875,
+          "high": 219.47265625,
+          "n": 8
+        },
+        {
+          "method": "sum",
+          "k": 3,
+          "mae": 61.0,
+          "low": 21.125,
+          "high": 108.88749999999999,
+          "n": 8
+        },
+        {
+          "method": "sum",
+          "k": 5,
+          "mae": 68.1875,
+          "low": 28.059375000000003,
+          "high": 115.63125,
+          "n": 8
+        },
+        {
+          "method": "sum",
+          "k": 10,
+          "mae": 68.1875,
+          "low": 51.932812500000004,
+          "high": 88.8765625,
+          "n": 8
+        },
+        {
+          "method": "sum",
+          "k": 20,
+          "mae": 157.4375,
+          "low": 120.17500000000001,
+          "high": 203.0640625,
+          "n": 8
+        }
+      ]
+    },
+    {
+      "dataset": "fruitnerf",
+      "title": "FruitNeRF",
+      "protocol": "",
+      "points": []
+    }
+  ]
+}

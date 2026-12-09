@@ -1,0 +1,136 @@
+import type { ErrorViews, ErrorViewsPanel } from "@/lib/benchmark";
+
+const W = 440;
+const H = 260;
+const M = { l: 48, r: 14, t: 12, b: 38 };
+const SERIES_VAR = ["--series-1", "--series-2", "--series-3", "--series-4"];
+
+function Panel({ panel, methods }: { panel: ErrorViewsPanel; methods: ErrorViews["methods"] }) {
+  const ks = [...new Set(panel.points.map((p) => p.k))].sort((a, b) => a - b);
+  const top = Math.max(1, ...panel.points.map((p) => p.high ?? p.mae)) * 1.05;
+  const x = (k: number) => {
+    const i = ks.indexOf(k);
+    return M.l + (ks.length > 1 ? (i / (ks.length - 1)) * (W - M.l - M.r) : (W - M.l - M.r) / 2);
+  };
+  const y = (v: number) => H - M.b - (v / top) * (H - M.t - M.b);
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * top);
+  return (
+    <figure className="surface rounded-[22px] p-4">
+      <figcaption className="font-display text-lg font-semibold">{panel.title}</figcaption>
+      {panel.points.length === 0 ? (
+        <p className="mt-4 rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
+          No results for this dataset yet. They appear here once the run has produced them.
+        </p>
+      ) : (
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${panel.title}: mean absolute error against number of photos, per method. Full values are in the table below.`} className="mt-2 w-full">
+          {ticks.map((t) => (
+            <g key={t}>
+              <line x1={M.l} x2={W - M.r} y1={y(t)} y2={y(t)} stroke="var(--border)" />
+              <text x={M.l - 6} y={y(t) + 4} textAnchor="end" fontSize="11" fill="var(--muted-foreground)">
+                {t.toFixed(0)}
+              </text>
+            </g>
+          ))}
+          {ks.map((k) => (
+            <text key={k} x={x(k)} y={H - M.b + 16} textAnchor="middle" fontSize="11" fill="var(--muted-foreground)">
+              {k}
+            </text>
+          ))}
+          <text x={(M.l + W - M.r) / 2} y={H - 4} textAnchor="middle" fontSize="11" fill="var(--muted-foreground)">
+            photos (k)
+          </text>
+          {methods.map((m, i) => {
+            const pts = panel.points.filter((p) => p.method === m.id).sort((a, b) => a.k - b.k);
+            if (pts.length === 0) return null;
+            const color = `var(${SERIES_VAR[i % SERIES_VAR.length]})`;
+            return (
+              <g key={m.id}>
+                {pts.length > 1 && (
+                  <polyline fill="none" stroke={color} strokeWidth="2" points={pts.map((p) => `${x(p.k)},${y(p.mae)}`).join(" ")} />
+                )}
+                {pts.map((p) => (
+                  <g key={p.k}>
+                    {p.low !== null && p.high !== null && (
+                      <line x1={x(p.k)} x2={x(p.k)} y1={y(p.low)} y2={y(p.high)} stroke={color} strokeWidth="1.5" opacity="0.55" />
+                    )}
+                    <circle cx={x(p.k)} cy={y(p.mae)} r="3.5" fill={color} />
+                  </g>
+                ))}
+              </g>
+            );
+          })}
+        </svg>
+      )}
+    </figure>
+  );
+}
+
+export function ErrorVsViews({ data }: { data: ErrorViews | null }) {
+  const panels = data?.panels ?? [];
+  if (!data || panels.every((p) => p.points.length === 0)) {
+    return (
+      <p className="mt-6 rounded-[22px] border border-dashed border-border p-6 text-muted-foreground">
+        The error-versus-photos chart appears here once the benchmark summary has results to plot.
+      </p>
+    );
+  }
+  const { methods } = data;
+  return (
+    <div className="viz mt-6">
+      <h3 className="font-display text-xl font-semibold">Error against number of photos</h3>
+      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+        Mean absolute error in fruit per tree, with the 95% confidence interval as a vertical bar. Lower is better.
+      </p>
+      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Legend">
+        {methods.map((m, i) => (
+          <li key={m.id} className="flex items-center gap-2">
+            <span aria-hidden className="inline-block size-3 rounded-full" style={{ background: `var(${SERIES_VAR[i % SERIES_VAR.length]})` }} />
+            {m.label}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
+        {panels.map((p) => (
+          <Panel key={p.dataset} panel={p} methods={methods} />
+        ))}
+      </div>
+      {panels
+        .filter((p) => p.points.length > 0)
+        .map((p) => (
+          <details key={p.dataset} className="mt-4">
+            <summary className="cursor-pointer text-sm font-medium text-cobalt">Table: {p.title}</summary>
+            <div className="surface mt-2 overflow-x-auto rounded-[22px]" tabIndex={0} role="region" aria-label={`${p.title} values`}>
+              <table className="tabular w-full min-w-[28rem] text-sm">
+                <caption className="sr-only">MAE with 95% CI by method and number of photos, {p.title}</caption>
+                <thead>
+                  <tr className="border-b border-border text-left text-muted-foreground">
+                    <th scope="col" className="px-4 py-2 font-medium">Method</th>
+                    <th scope="col" className="px-4 py-2 text-right font-medium">Photos</th>
+                    <th scope="col" className="px-4 py-2 text-right font-medium">MAE</th>
+                    <th scope="col" className="px-4 py-2 text-right font-medium">95% CI</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {methods.flatMap((m) =>
+                    p.points
+                      .filter((pt) => pt.method === m.id)
+                      .sort((a, b) => a.k - b.k)
+                      .map((pt) => (
+                        <tr key={`${m.id}-${pt.k}`} className="border-b border-border last:border-0">
+                          <th scope="row" className="px-4 py-2 text-left font-normal">{m.label}</th>
+                          <td className="px-4 py-2 text-right">{pt.k}</td>
+                          <td className="px-4 py-2 text-right">{pt.mae.toFixed(1)}</td>
+                          <td className="px-4 py-2 text-right">
+                            {pt.low !== null && pt.high !== null ? `${pt.low.toFixed(1)} to ${pt.high.toFixed(1)}` : "–"}
+                          </td>
+                        </tr>
+                      )),
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        ))}
+    </div>
+  );
+}

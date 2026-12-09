@@ -3,7 +3,8 @@ import Link from "next/link";
 
 import { PageShell } from "@/components/chrome/site-chrome";
 import { ResearchHeader } from "@/components/research/research-tabs";
-import { loadFuji } from "@/lib/benchmark";
+import { ErrorVsViews } from "@/components/research/error-vs-views";
+import { loadErrorViews, loadFuji } from "@/lib/benchmark";
 
 export const metadata: Metadata = {
   title: "Research · CountOnce",
@@ -144,9 +145,8 @@ export default function ResearchOverview() {
               Benchmark in progress. Numbers appear here once a run has produced them.
             </p>
           )}
-          <p className="mt-4 max-w-2xl text-sm text-muted-foreground">
-            CountOnce beats both Sum and Max only with 20 photos. With 10, taking the biggest single photo is better.
-            Errors are large for every method.{" "}
+          <ErrorVsViews data={loadErrorViews()} />
+          <p className="mt-4 max-w-2xl text-sm">
             <Link href="/benchmark" className="font-medium text-cobalt underline-offset-4 hover:underline">
               Intervals, metrics and per-slice results
             </Link>

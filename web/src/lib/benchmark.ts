@@ -101,3 +101,36 @@ export function loadSynth(dir = resultsDir()): SynthRow[] | null {
     n: num(r.n, "n"),
   }));
 }
+
+export interface ErrorViewsPoint {
+  method: string;
+  k: number;
+  mae: number;
+  low: number | null;
+  high: number | null;
+  n: number;
+}
+
+export interface ErrorViewsPanel {
+  dataset: string;
+  title: string;
+  protocol: string;
+  points: ErrorViewsPoint[];
+}
+
+export interface ErrorViews {
+  methods: { id: string; label: string; color: string }[];
+  panels: ErrorViewsPanel[];
+}
+
+/** Written by `python -m bench.figures --error-vs-views`; a missing or unreadable file gives `null`. */
+export function loadErrorViews(): ErrorViews | null {
+  const path = join(/*turbopackIgnore: true*/ process.cwd(), "content", "benchmark", "error_vs_views.json");
+  if (!existsSync(path)) return null;
+  try {
+    const d = JSON.parse(readFileSync(path, "utf8")) as ErrorViews;
+    return Array.isArray(d.panels) && Array.isArray(d.methods) ? d : null;
+  } catch {
+    return null;
+  }
+}
