@@ -2,6 +2,8 @@
 
 **Count anything in 3D from a few photos, without counting it twice.**
 
+> Full human + agent checklist (tiers, weekly order, guardrails): [`ROADMAP.md`](ROADMAP.md).
+
 | | |
 |---|---|
 | **Owner** | Shreev |
