@@ -98,3 +98,16 @@ def test_wbf_fuses_overlapping_boxes():
     boxes = [np.array([0, 0, 10, 10.0]), np.array([1, 1, 11, 11.0]), np.array([50, 50, 60, 60.0])]
     fb, fs = wbf_merge(boxes, [0.8, 0.6, 0.5], 0.5)
     assert len(fb) == 2 and fs[0] == pytest.approx(0.7)
+
+
+def test_config_tile_size_wraps_detector():
+    from countonce.config import Config
+    from countonce.pipeline import build_detector
+
+    assert not isinstance(build_detector(Config(detector="color_blob")), TiledDetector)
+    tiled = build_detector(
+        Config(detector="color_blob", tile_size=640, tile_overlap=0.3, tile_merge="wbf")
+    )
+    assert isinstance(tiled, TiledDetector)
+    assert (tiled.tile_size, tiled.tile_overlap, tiled.merge) == (640, 0.3, "wbf")
+    assert tiled.config()["tiling"]["tile_size"] == 640

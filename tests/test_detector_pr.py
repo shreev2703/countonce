@@ -76,3 +76,22 @@ def test_unsupported_tiling_and_split_fail_fast():
         dp.run_harness(tiling="512")
     with pytest.raises(SystemExit):
         dp.run_harness(split="test")
+
+
+def test_window_id_changes_with_overview_poses_and_range():
+    ext = np.zeros((10, 3, 4))
+    a = dp.window_id("Tree09", "west", 10, 0, 10, ext)
+    assert a.startswith("Tree09/west/k10/0-10/")
+    assert dp.window_id("Tree09", "west", 10, 5, 15, ext) != a
+    ext2 = ext.copy()
+    ext2[0, 0, 3] = 1.0  # a rebuilt overview moves the window's poses
+    assert dp.window_id("Tree09", "west", 10, 0, 10, ext2) != a
+
+
+def test_default_detector_is_untiled_gdino_tiny():
+    import inspect
+
+    sig = inspect.signature(dp.run_harness)
+    assert sig.parameters["detector"].default == "gdino-tiny"
+    assert sig.parameters["tiling"].default == "off"
+    assert dp.DETECTORS["gdino-tiny"][1]["model_id"] == "IDEA-Research/grounding-dino-tiny"

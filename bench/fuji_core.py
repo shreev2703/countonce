@@ -26,6 +26,7 @@ import hashlib
 import json
 import socket
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -101,12 +102,19 @@ def _axes(x: np.ndarray) -> np.ndarray:
     return np.asarray(v[:, ::-1])  # columns: major, mid, minor
 
 
-def register_to_gt(src: np.ndarray, gt: np.ndarray, inlier_m: float = 0.08) -> Registration:
+def register_to_gt(
+    src: np.ndarray,
+    gt: np.ndarray,
+    inlier_m: float = 0.08,
+    accept: Callable[[Sim3], bool] | None = None,
+) -> Registration:
     """Sim(3) taking reconstruction-frame instance centres onto GT apple centroids.
 
     PCA gives up to 8 axis/sign initialisations (scale from the major-axis spread), each refined by
     trimmed ICP with a shrinking gate. The candidate with the most instances within ``inlier_m``
-    of a GT apple wins.
+    of a GT apple wins. With ``accept``, candidates it rejects (e.g. a camera path that fails
+    ``overview_problems``) lose to any accepted one; if none is accepted the best overall is
+    returned and the caller's gate reports the failure.
     """
     from scipy.spatial import cKDTree
 
@@ -116,6 +124,7 @@ def register_to_gt(src: np.ndarray, gt: np.ndarray, inlier_m: float = 0.08) -> R
     a, b = _axes(src), _axes(gt)
     s0 = float(np.sqrt(np.var(gt @ b[:, 0]) / max(np.var(src @ a[:, 0]), 1e-18)))
     best: Registration | None = None
+    best_ok = False
     cand = 0
     import itertools
 
@@ -141,10 +150,56 @@ def register_to_gt(src: np.ndarray, gt: np.ndarray, inlier_m: float = 0.08) -> R
         med = float(np.median(d[d < inlier_m])) if n_in else float("inf")
         reg = Registration(sim, n_in, len(src), n_in / len(src), med, cand)
         cand += 1
-        if best is None or reg.n_inliers > best.n_inliers:
-            best = reg
+        ok = accept is None or accept(sim)
+        if best is None or (ok, reg.n_inliers) > (best_ok, best.n_inliers):
+            best, best_ok = reg, ok
     assert best is not None
     return best
+
+
+# ----------------------------------------------------------------------------- overview gate
+
+# Set a priori (2026-12-09) from the row geometry, not tuned on counts: the camera path along the
+# row must cover at least half the GT apples' extent along it, mostly move one way, and put every
+# tree of a side in its own window. The degenerate v3 west overview spans 0.88 m of a ~9 m row.
+MIN_CAM_SPAN_FRAC = 0.5
+MIN_CAM_MONOTONIC = 0.75
+GATE_K = 10
+
+
+def overview_problems(
+    cam_y: np.ndarray, gt_y: np.ndarray, tree_ys: dict[str, float], k: int = GATE_K
+) -> list[str]:
+    """Reasons an overview camera path is unusable for per-tree windows (empty = passes).
+
+    ``cam_y``: camera centre coordinate along the row, one per side frame (GT frame).
+    ``gt_y``: GT apple coordinates along the row. ``tree_ys``: mean row coordinate per tree.
+    """
+    cam_y = np.asarray(cam_y, float)
+    gt_y = np.asarray(gt_y, float)
+    out = []
+    span, gt_span = float(np.ptp(cam_y)), float(np.ptp(gt_y))
+    if gt_span > 0 and span < MIN_CAM_SPAN_FRAC * gt_span:
+        out.append(f"camera span {span:.2f} m < {MIN_CAM_SPAN_FRAC} x GT row span {gt_span:.2f} m")
+    d = np.diff(cam_y)
+    mono = float((d * np.sign(cam_y[-1] - cam_y[0]) > 0).mean()) if len(d) else 0.0
+    if mono < MIN_CAM_MONOTONIC:
+        out.append(f"camera monotonic fraction {mono:.2f} < {MIN_CAM_MONOTONIC}")
+    starts: dict[int, list[str]] = {}
+    for tree, ty in sorted(tree_ys.items()):
+        starts.setdefault(window_for_tree(cam_y, len(cam_y), ty, k)[0], []).append(tree)
+    shared = [f"{'/'.join(ts)}@{s}" for s, ts in sorted(starts.items()) if len(ts) > 1]
+    if shared:
+        out.append(f"trees share a k={k} window: {', '.join(shared)}")
+    return out
+
+
+def overview_problems_for_side(scene: FujiScene, ov: dict[str, Any], side: str) -> list[str]:
+    """``overview_problems`` for one side's saved overview JSON (all trees, both splits)."""
+    cam_y = camera_centers(np.asarray(ov["ext_full"], float))[:, 1]
+    trees = [t for ts in scene.trees.values() for t in ts]
+    tree_ys = {t: float(scene.gt_xyz[scene.tree_mask(t)][:, 1].mean()) for t in trees}
+    return overview_problems(cam_y, scene.gt_xyz[:, 1], tree_ys)
 
 
 # ----------------------------------------------------------------------------- pseudo poses

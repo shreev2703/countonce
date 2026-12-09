@@ -112,6 +112,11 @@ class Config(BaseModel):
 
     # Backend options passed to the real detector / reconstructor (paths, device, ...)
     detector_options: dict[str, Any] = Field(default_factory=dict)
+    # Tiled detection (countonce/detect/tiling.py): 0 = whole frame. Otherwise overlapping
+    # ``tile_size`` px crops (plus the full frame), merged across seams by NMS or WBF.
+    tile_size: int = Field(0, ge=0)
+    tile_overlap: float = Field(0.2, ge=0, lt=1)
+    tile_merge: Literal["nms", "wbf"] = "nms"
     backbone_options: dict[str, Any] = Field(default_factory=dict)
 
     # Inference optimization (PLAN 13 items 2-5). Defaults reproduce the shipped eager behaviour;

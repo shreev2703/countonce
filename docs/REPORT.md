@@ -131,27 +131,10 @@ for v2, v1, sync, Max and Median, and highest at k=20 for every method
 
 ### R3: detector tiling (per-frame precision/recall, training split)
 
-Per-frame detection on 60 training frames, 1187 GT apples
-<!-- results/detector_sweep_fuji_train.csv: tp+fn = 35+1152 = 1187 -->.
-Rows are a partial sweep (gdino-tiny and gdino-base, tiling off/640/960, thresholds 0.1/0.2/0.3);
-R3 itself is `[!]`, so no tiling setting is frozen.
-<!-- all cells: results/detector_sweep_fuji_train.csv -->
-
-| detector | tiling | thr | precision | recall | F1 | s/frame |
-|---|---|---|---|---|---|---|
-| gdino-tiny | off | 0.1 | 0.0069 | 0.0295 | 0.0112 | 0.87 |
-| gdino-tiny | off | 0.2 | 0.0066 | 0.0059 | 0.0062 | 0.87 |
-| gdino-tiny | 640 | 0.1 | 0.0084 | 0.0868 | 0.0153 | 6.61 |
-| gdino-tiny | 960 | 0.1 | 0.0090 | 0.0623 | 0.0157 | 4.04 |
-| gdino-base | off | 0.2 | 0.0099 | 0.0371 | 0.0157 | 0.48 |
-| gdino-base | 640 | 0.3 | 0.0117 | 0.0505 | 0.0190 | 45.83 |
-| gdino-base | 960 | 0.3 | 0.0125 | 0.0354 | 0.0185 | 6.77 |
-
-Reading: tiling raises recall (gdino-tiny at 0.1: 0.0295 to 0.0868 with 640 px tiles) but at 4-8x the time per
-frame, and precision stays below 0.013 in every row, so the detector produces on the order of 100 false
-positives per true positive at these thresholds <!-- results/detector_sweep_fuji_train.csv fp/tp columns -->.
-Precision/recall here are against labelled apples within the frame and use the matching rule in
-`bench/detector_pr.py`; the frozen-config choice is TODO: fill from results.
+TODO: fill from results. The earlier partial sweep was withdrawn (2026-12-09): its west frames were scored
+against GT projected through the degenerate `fuji_core_v3` west overview, where every training tree falls into
+the same window, so its precision and recall are not valid. The overview now has an a-priori validity gate
+(`run_fuji_core.py check-overview`) and `scripts/run_cv_gpu_sweeps.sh` refuses to sweep a side that fails it.
 
 ### R4: ghost filter (`hallucination: drop`)
 
@@ -201,9 +184,6 @@ file once it exists. Labels are each window's dominant error term, not a hand au
 - All real-data numbers are pre-alignment-fix; the headline result is pending R1/R5.
 - Eight trees: CIs resample trees, not windows, and are wide. Paired Wilcoxon p-values are mostly above 0.05
   <!-- docs/RESULTS_FUJI.md paired table -->.
-- Detector precision on Fuji is under 2% per frame at every swept setting
-  <!-- results/detector_sweep_fuji_train.csv -->; the downstream count is therefore dominated by detection, not
-  association.
 - Fuji has no per-pixel depth or own camera poses, so oracle-geometry ablations are impossible there.
 - v3 was trained on synthetic data only with no Fuji fine-tune; synthetic gains do not transfer yet
   <!-- results/bench.csv vs results/v3_capped_synth_eval.csv -->.

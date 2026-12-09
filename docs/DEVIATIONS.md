@@ -1203,3 +1203,30 @@ Read-only check of the Zenodo 3712808 download for the oracle-geometry arm of th
 - **Spec:** export ~10 failure records from the R5 k=10 error breakdown.
 - **Done:** R5 is `[!]`, so no R5 breakdown exists. The gallery uses the real M6 k=10 rows (`results/failure_sources_fuji_rows.csv`, protocol `fuji_core_v2`), labelled as pre-R1 in `docs/FAILURE_GALLERY.md` and REPORT. `scripts/export_failure_gallery.py` regenerates it from R5's rows file when that exists.
 - **Labels** are each window's dominant error term (bad_geometry first), not a hand audit. Records are text only; no Fuji image is published (PLAN §0.1 rule 4).
+
+## R2-R4 code finish and Fuji overview validity gate (2026-12-09)
+
+- **West overview diagnosis (CPU, from the saved JSON):** `register_to_gt` keeps the candidate with the most
+  inliers and never looks at the camera path. For `fuji_core_v3` west it picked candidate 16 (scale 1.49 vs
+  3.98 pre-v3), which squeezes the camera track to 0.87 m of the 10.4 m GT row. `window_for_tree` then clamps
+  every training tree (Tree09-11) to west window 0 and Tree01-06 to window 259.
+- **Gate (a priori, not tuned on counts):** `fc.overview_problems` fails a side when the camera span along the row
+  is under 0.5x the GT apples' span, the camera monotonic fraction is under 0.75, or two trees share a k=10
+  window. The current overviews: east passes, west fails all three. Of the pre-v3 overviews, west passes and east
+  fails monotonicity (0.66), which matches the rotation bug v3 fixed. `register_to_gt(accept=...)` now prefers
+  candidates that pass. `overview` records `gate_problems`; `check-overview` exits 1 on failure.
+- **Detector P/R cache key** now includes the window's frame range and a hash of its overview poses. Before, it
+  was only `tree/side/k`, so rows scored against the broken overview would have been reused after a rebuild.
+- **R2 default** is `gdino-tiny`, untiled (the ambiguous `gdino` label was removed).
+- **R3 freeze rule (fixed before any sweep):** the baseline is untiled GDINO-tiny at the `configs/fuji_core.yaml`
+  threshold. The best-F1 row replaces it only with higher recall at equal or better precision. Otherwise the
+  baseline is kept and the YAML header says why. The baseline threshold is always added to the sweep grid.
+- **R4 freeze rule:** lowest MAE over the ok training windows (k=5, 10); ties go to the smaller |signed bias|,
+  then to `downweight`, then to the smaller `min_expected`/`max_views`. v2 keys are written at top level and sync
+  in a `sync:` block. The ghost sweep now uses the frozen R3 detector and the benchmark's `align_window` gate
+  (failed windows are kept as `failed` rows), not `align_chunk`.
+- **Tiling in `Config`:** `tile_size` (0 = off), `tile_overlap`, and `tile_merge` (`nms`/`wbf`); `build_detector`
+  wraps the detector in `TiledDetector`.
+- **Withdrawn numbers:** the partial `results/detector_pr_fuji_train.csv` and `results/detector_sweep_fuji_train.csv`
+  (2026-12-08) were moved to `results/stale_pre_overview_gate/`, and the R3 table and the "<2% precision"
+  limitation were removed from `docs/REPORT.md`, because their west rows used the degenerate overview.

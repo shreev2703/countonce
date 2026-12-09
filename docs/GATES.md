@@ -916,3 +916,15 @@ Not started; no code changed, no rows added. Task left unticked.
 - **Why it can't run:** R1, R5 and R7 are `[!]`. `results/ghost_sweep_fuji_train.csv`, any R5 test-tree CSV and any R7/FruitNeRF block do not exist, so the ghost-filter and associator factors and the per-scene wall-clock have no source. Only the partial R3 sweep (`results/detector_sweep_fuji_train.csv`) exists and is already in REPORT's R3 table. `results/profile_variants.csv` holds only `missing input` error rows. The FruitNeRF training-time figure is from memory and unverified.
 - **Not done, on purpose:** no ablation or runtime table generated; nothing fabricated.
 - **To unblock:** finish R1-R5 and R7, then build the tables from those CSVs.
+
+## R2-R4 code done; GPU sweeps pending, west overview must be rebuilt first (2026-12-09)
+
+- Code and CPU tests are done (see the DEVIATIONS entry of the same date). The sweeps were NOT run in the session.
+- **Run:** `setsid nohup scripts/run_cv_gpu_sweeps.sh > runs/cv_sweeps/driver.log 2>&1 &` (resumable, `.partial`
+  then rename). It refuses to start while `run_fuji_core.py check-overview` fails. Right now **west fails**, so
+  first run `PYTHONPATH=. .venv/bin/python scripts/run_fuji_core.py overview --sides west --force` (gated
+  registration, cached recon), or run east-only with `CV_SIDES=east` and state that in the results.
+- If no registration candidate passes the gate, the rebuilt overview still fails and the west overview needs a
+  deeper fix (for example a camera-path prior in ICP). Do not relax the limits after seeing counts.
+- After the sweeps: summarize R2 under "Detector" and the R4 k=10 training bias in `docs/RESULTS_FUJI.md`,
+  commit `configs/fuji_core_tiled.yaml`, and tick R2-R4.

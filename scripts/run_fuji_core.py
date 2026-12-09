@@ -88,11 +88,19 @@ def cmd_overview(args: argparse.Namespace) -> None:
                   export=False)  # fmt: skip
         recon = load_recon(cfg, res.recon_cache_key or "")
         src = np.stack([i.xyz for i in res.instances if i.n_views >= 2])
-        reg = fc.register_to_gt(src, scene.gt_xyz)
+        all_idx = np.arange(len(ids))
+
+        def full_poses(sim: Any, local=local, ext=recon.extrinsics, all_idx=all_idx) -> np.ndarray:
+            return fc.interpolate_poses(local, transform_extrinsics(ext, sim), all_idx)
+
+        def accept(sim: Any, side: str = side) -> bool:  # a-priori gate (fc.overview_problems)
+            return not fc.overview_problems_for_side(scene, {"ext_full": full_poses(sim)}, side)
+
+        reg = fc.register_to_gt(src, scene.gt_xyz, accept=accept)
         ext = transform_extrinsics(recon.extrinsics, reg.sim)
         cen = camera_centers(ext)
-        all_idx = np.arange(len(ids))
-        full = fc.interpolate_poses(local, ext, all_idx)
+        full = full_poses(reg.sim)
+        problems = fc.overview_problems_for_side(scene, {"ext_full": full}, side)
         info = {
             "side": side, "stride": STRIDE, "n_overview_frames": len(local),
             "n_instances": len(res.instances), "n_registered_src": len(src),
@@ -103,10 +111,30 @@ def cmd_overview(args: argparse.Namespace) -> None:
             "cam_y_monotonic_frac": float(
                 (np.diff(cen[:, 1]) * np.sign(cen[-1, 1] - cen[0, 1]) > 0).mean()
             ),
+            "gate_problems": problems,
             "ext_full": full.tolist(),
         }  # fmt: skip
         out.write_text(json.dumps(info))
         print(side, {k: v for k, v in info.items() if k != "ext_full"})
+        if problems:
+            print(f"WARNING {side} overview fails the validity gate: {problems}", flush=True)
+
+
+def cmd_check_overview(args: argparse.Namespace) -> None:
+    """Exit 1 when a side's saved overview fails ``fc.overview_problems`` (CPU only)."""
+    scene = load_fuji_sfm("data/fuji_sfm", validate=False)
+    bad = False
+    for side in args.sides:
+        f = WORK / f"overview_{side}.json"
+        if not f.exists():
+            print(f"{side}: MISSING {f}")
+            bad = True
+            continue
+        problems = fc.overview_problems_for_side(scene, json.loads(f.read_text()), side)
+        print(f"{side}: {'FAIL ' + '; '.join(problems) if problems else 'ok'}")
+        bad = bad or bool(problems)
+    if bad:
+        raise SystemExit(1)
 
 
 def _window(
@@ -390,6 +418,9 @@ def build_parser() -> argparse.ArgumentParser:
     o.add_argument("--sides", nargs="+", default=["east", "west"])
     o.add_argument("--force", action="store_true")
     o.set_defaults(fn=cmd_overview)
+    c = sub.add_parser("check-overview", help="validity gate on the saved overviews (CPU)")
+    c.add_argument("--sides", nargs="+", default=["east", "west"])
+    c.set_defaults(fn=cmd_check_overview)
     b = sub.add_parser("bench")
     b.add_argument("--split", choices=["val", "test"], default="val")
     b.add_argument("--ks", type=int, nargs="+", default=[3, 5, 10, 20])

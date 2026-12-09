@@ -145,6 +145,17 @@ def _sha256(path: Path) -> str:
 
 
 def build_detector(config: Config) -> Detector:
+    det = _build_base_detector(config)
+    if config.tile_size <= 0:
+        return det
+    from countonce.detect.tiling import TiledDetector
+
+    return TiledDetector(  # type: ignore[return-value]
+        det, tile_size=config.tile_size, tile_overlap=config.tile_overlap, merge=config.tile_merge
+    )
+
+
+def _build_base_detector(config: Config) -> Detector:
     if config.detector in ("gdino", "groundingdino"):
         from countonce.detect.groundingdino import GroundingDinoDetector
 

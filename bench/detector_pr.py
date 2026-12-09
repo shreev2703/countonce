@@ -1,6 +1,6 @@
 """Per-frame detector precision / recall / F1 on Fuji-SfM windows (training trees only).
 
-    PYTHONPATH=. .venv/bin/python -m bench.detector_pr          # GDINO-tiny, 4 thresholds
+    PYTHONPATH=. .venv/bin/python -m bench.detector_pr          # GDINO-tiny, untiled, 4 thresholds
 
 Ground truth is the benchmark's *visible* GT (``fuji_core.visible_gt``: in frame, in front of the
 window's reconstructed surface, same tolerances), projected into each frame with the aligned
@@ -13,8 +13,10 @@ nor FP), the same rule ``fuji_core.evaluate_window`` uses for identity labels.
 
 Raw detections come from the pipeline's ``DetectionCache`` (every score kept, so thresholds are
 free). Per-frame rows are cached per ``(detector, prompt, threshold, tiling, window)`` under
-``runs/fuji_core/cache/detector_pr``. Windows need cached reconstructions (a miss
-reruns VGGT, which needs CUDA).
+``runs/fuji_core/cache/detector_pr``; the window part of the key includes the frame range and a
+hash of the window's overview poses, so rebuilding an overview invalidates its rows. A side whose
+overview fails ``fuji_core.overview_problems`` is refused (its windows would not hold the tree).
+Windows need cached reconstructions (a miss reruns VGGT, which needs CUDA).
 """
 
 from __future__ import annotations
@@ -36,7 +38,6 @@ THRESHOLDS = (0.1, 0.15, 0.2, 0.3)
 TILINGS = ("off", "640", "960")  # tile size in px (countonce.detect.tiling); "off" = whole frame
 TILE_OVERLAP = 0.2
 DETECTORS: dict[str, tuple[str, dict[str, Any]]] = {  # label -> (pipeline detector, options)
-    "gdino": ("gdino", {}),
     "gdino-tiny": ("gdino", {"model_id": "IDEA-Research/grounding-dino-tiny"}),
     "gdino-base": ("gdino", {"model_id": "IDEA-Research/grounding-dino-base"}),
     "owlv2": ("owlv2", {}),
@@ -134,6 +135,25 @@ def render_table(rows: Sequence[dict[str, Any]], thresholds: Sequence[float]) ->
     return "\n".join(lines) + "\n"
 
 
+def window_id(tree: str, side: str, k: int, start: int, stop: int, gt_ext: np.ndarray) -> str:
+    """Cache identity of a window: tree/side/k, its frame range and its overview poses."""
+    pose = hashlib.sha256(np.ascontiguousarray(gt_ext, dtype=np.float64).tobytes()).hexdigest()
+    return f"{tree}/{side}/k{k}/{start}-{stop}/{pose[:12]}"
+
+
+def check_sides(scene: Any, ov: dict[str, Any], sides: Sequence[str]) -> None:
+    """Refuse sides whose overview fails the a-priori validity gate."""
+    from bench import fuji_core as fc
+
+    bad = {s: fc.overview_problems_for_side(scene, ov[s], s) for s in sides}
+    bad = {s: p for s, p in bad.items() if p}
+    if bad:
+        raise SystemExit(
+            f"overview fails the validity gate {bad}; rebuild it (run_fuji_core.py overview "
+            "--sides <side> --force) or pass --sides with the passing sides only"
+        )
+
+
 def cache_key(detector: str, prompt: str, threshold: float, tiling: str, window: str) -> str:
     blob = json.dumps([detector, prompt, threshold, tiling, window])
     return hashlib.sha256(blob.encode()).hexdigest()[:32]
@@ -212,13 +232,14 @@ def _cpu_safe_cache_keys() -> None:
 
 def run_harness(
     *,
-    detector: str = "gdino",
+    detector: str = "gdino-tiny",
     prompt: str = "apple",
     thresholds: Sequence[float] = THRESHOLDS,
     tiling: str = "off",
     ks: Sequence[int] = (10,),
     out_csv: Path = CSV_PATH,
     split: str = "val",
+    sides: Sequence[str] = ("east", "west"),
 ) -> list[dict[str, Any]]:
     """Score every frame of the training-tree windows at each threshold; returns the CSV rows."""
     if tiling not in TILINGS:
@@ -242,7 +263,8 @@ def run_harness(
         raise SystemExit(f"prompt {prompt!r}: the cached windows use {PROMPT!r}")
     scene = load_fuji_sfm("data/fuji_sfm", validate=False)
     imgs = fc.prepare_images(scene, WORK / "img")
-    ov = {s: json.loads((WORK / f"overview_{s}.json").read_text()) for s in ("east", "west")}
+    ov = {s: json.loads((WORK / f"overview_{s}.json").read_text()) for s in sides}
+    check_sides(scene, ov, sides)
     _cpu_safe_cache_keys()
     failed: dict[str, str] = {}
     floor = min(thresholds)
@@ -259,10 +281,11 @@ def run_harness(
     rows: list[dict[str, Any]] = []
     for k in ks:
         for tree in scene.trees["training"]:
-            for side in ("east", "west"):
-                _, _, paths, gt_ext = _window(scene, imgs, ov, side, tree, k)
+            for side in sides:
+                start, stop, paths, gt_ext = _window(scene, imgs, ov, side, tree, k)
                 window = f"{tree}/{side}/k{k}"
-                keys = {t: cache_key(label, prompt, t, tiling, window) for t in thresholds}
+                wid = window_id(tree, side, k, start, stop, gt_ext)
+                keys = {t: cache_key(label, prompt, t, tiling, wid) for t in thresholds}
                 cached = {t: CACHE_DIR / f"{keys[t]}.json" for t in thresholds}
                 if all(p.exists() for p in cached.values()):
                     for p in cached.values():
@@ -282,8 +305,8 @@ def run_harness(
                     hw.append((h, w))
                     frames.append(Frame(v, p, w, h, hashlib.sha256(p.read_bytes()).hexdigest()))
                 cdet = CachedDetector(det, DetectionCache(RAW_CACHE_DIR / f"{label}__{tiling}"))
-                if hasattr(inner, "_load") and cdet.misses == 0:
-                    inner._load()  # keep model load out of the per-frame timing
+                if hasattr(inner, "_load"):
+                    inner._load()  # keep model load out of the per-frame timing (no-op if loaded)
                 t0 = time.perf_counter()
                 raw = cdet.detect(frames, prompt)
                 if cdet.misses:
@@ -321,17 +344,18 @@ def run_harness(
 
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--detector", default="gdino")
+    ap.add_argument("--detector", default="gdino-tiny", choices=sorted(DETECTORS))
     ap.add_argument("--prompt", default="apple")
     ap.add_argument("--thresholds", type=float, nargs="+", default=list(THRESHOLDS))
     ap.add_argument("--tiling", default="off")
     ap.add_argument("--ks", type=int, nargs="+", default=[10])
     ap.add_argument("--split", default="val", help="training trees only")
+    ap.add_argument("--sides", nargs="+", default=["east", "west"], choices=["east", "west"])
     ap.add_argument("--out", type=Path, default=CSV_PATH)
     a = ap.parse_args(argv)
     rows = run_harness(
         detector=a.detector, prompt=a.prompt, thresholds=a.thresholds, tiling=a.tiling,
-        ks=a.ks, out_csv=a.out, split=a.split,
+        ks=a.ks, out_csv=a.out, split=a.split, sides=a.sides,
     )  # fmt: skip
     print(render_table(rows, a.thresholds))
     print("wrote", a.out)
