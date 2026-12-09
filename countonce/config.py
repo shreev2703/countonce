@@ -40,7 +40,9 @@ class Config(BaseModel):
     # phrase score exceeds its positive score by more than ``negative_margin``.
     negative_prompts: bool = True
     negative_margin: float = Field(0.0, ge=0)
-    hallucination: HallucinationMode = "downweight"  # v2: one-view ghost filter
+    hallucination: HallucinationMode = "downweight"  # v2/sync: one-view ghost filter
+    hallucination_min_expected: int = Field(2, ge=1)  # ghost: unmatched in >= this many views
+    hallucination_max_views: int = Field(1, ge=1)  # ghost: seen in <= this many views
     lift_region: LiftRegion = "mask"  # "mask": use Detection.mask when present; "box": box centre
     # Mask producer run after detection (PLAN 8.2 masks.py): "none" leaves Detection.mask unset
     # (lifting falls back to the central box region), "box_fill" fills each box, "sam" prompts SAM 2

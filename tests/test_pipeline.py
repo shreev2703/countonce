@@ -167,3 +167,23 @@ def test_zero_count_warning_on_empty_scene_only(tmp_path):
         img_dir, "widgets", cfg2, detector=FakeDetector(script), reconstructor=PlaneRecon()
     )
     assert all(x["code"] != "no_objects_found" for x in normal.warnings)
+
+
+@pytest.mark.parametrize("assoc", ["v2", "sync"])
+def test_ghost_filter_drop_changes_count_downweight_does_not(tmp_path, assoc):
+    img_dir, script = make_scene(tmp_path)
+    # A ghost at an empty spot that all four views see, but only frame 0 detected.
+    gx, gy = 0.3, -0.3
+    u, v = F * (gx - CAM_X[0]) / DEPTH + W / 2, F * gy / DEPTH + H / 2
+    script = {i: list(b) for i, b in script.items()}
+    script[0].append((u - 3, v - 3, u + 3, v + 3, 0.9))
+
+    def count(mode):
+        cfg = Config(out_dir=tmp_path / mode, max_frames=0, assoc=assoc, hallucination=mode)
+        return run(
+            img_dir, "widgets", cfg, detector=FakeDetector(script), reconstructor=PlaneRecon()
+        ).count
+
+    assert count("off") == len(OBJECTS) + 1
+    assert count("downweight") == len(OBJECTS) + 1  # confidence only, count unchanged
+    assert count("drop") == len(OBJECTS)

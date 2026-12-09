@@ -220,6 +220,8 @@ def _make_base_associator(config: Config, k: float) -> Associator:
             "cannot_link": config.cannot_link,
             "use_appearance": config.appearance,
             "hallucination": config.hallucination,
+            "hallucination_min_expected": config.hallucination_min_expected,
+            "hallucination_max_views": config.hallucination_max_views,
         }
     )
     extractor = None
