@@ -22,6 +22,7 @@ import argparse
 import csv
 import hashlib
 import json
+import time
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -31,7 +32,16 @@ import numpy as np
 
 MATCH_PX = 24.0  # detector-image pixels (frames are the 3x-downscaled SfM images)
 THRESHOLDS = (0.1, 0.15, 0.2, 0.3)
-TILINGS = ("off",)  # tiled detection arrives with R3
+TILINGS = ("off", "640", "960")  # tile size in px (countonce.detect.tiling); "off" = whole frame
+TILE_OVERLAP = 0.2
+DETECTORS: dict[str, tuple[str, dict[str, Any]]] = {  # label -> (pipeline detector, options)
+    "gdino": ("gdino", {}),
+    "gdino-tiny": ("gdino", {"model_id": "IDEA-Research/grounding-dino-tiny"}),
+    "gdino-base": ("gdino", {"model_id": "IDEA-Research/grounding-dino-base"}),
+    "owlv2": ("owlv2", {}),
+}
+#: wall-clock seconds spent in model calls and frames computed, per (detector, tiling) this run
+TIMING: dict[tuple[str, str], list[float]] = {}
 CSV_PATH = Path("results/detector_pr_fuji_train.csv")
 CACHE_DIR = Path("runs/fuji_core/cache/detector_pr")  # per-frame P/R rows
 RAW_CACHE_DIR = Path("runs/fuji_core/cache/detector_pr_raw")  # raw detections, all scores
@@ -210,13 +220,16 @@ def run_harness(
 ) -> list[dict[str, Any]]:
     """Score every frame of the training-tree windows at each threshold; returns the CSV rows."""
     if tiling not in TILINGS:
-        raise SystemExit(f"tiling {tiling!r} is not implemented yet (supported: {TILINGS})")
+        raise SystemExit(f"tiling {tiling!r} is not supported (supported: {TILINGS})")
+    if detector not in DETECTORS:
+        raise SystemExit(f"detector {detector!r} unknown (supported: {sorted(DETECTORS)})")
     if split != "val":
         raise SystemExit("detector tuning runs on the training split only (--split val)")
     from PIL import Image
 
     from bench import fuji_core as fc
     from bench.datasets.fuji_sfm import load_fuji_sfm
+    from countonce.detect.base import FakeDetector
     from countonce.detect.cache import CachedDetector, DetectionCache
     from countonce.pipeline import build_detector, build_reconstructor, run
     from countonce.recon.chunked import ChunkAlignmentError
@@ -231,8 +244,15 @@ def run_harness(
     _cpu_safe_cache_keys()
     failed: dict[str, str] = {}
     floor = min(thresholds)
-    cfg0 = base_config(detector=detector, score_threshold=floor)
-    det = build_detector(cfg0)
+    kind, opts = DETECTORS[detector]
+    cfg0 = base_config(detector=kind, score_threshold=floor, detector_options=dict(opts))
+    inner = build_detector(cfg0)
+    det: Any = inner
+    if tiling != "off":
+        from countonce.detect.tiling import TiledDetector
+
+        det = TiledDetector(inner, tile_size=int(tiling), tile_overlap=TILE_OVERLAP)
+    label = detector
     rec = build_reconstructor(cfg0)  # lazy: weights load only on a recon cache miss
     rows: list[dict[str, Any]] = []
     for k in ks:
@@ -240,15 +260,17 @@ def run_harness(
             for side in ("east", "west"):
                 _, _, paths, gt_ext = _window(scene, imgs, ov, side, tree, k)
                 window = f"{tree}/{side}/k{k}"
-                keys = {t: cache_key(det.name, prompt, t, tiling, window) for t in thresholds}
+                keys = {t: cache_key(label, prompt, t, tiling, window) for t in thresholds}
                 cached = {t: CACHE_DIR / f"{keys[t]}.json" for t in thresholds}
                 if all(p.exists() for p in cached.values()):
                     for p in cached.values():
                         rows.extend(json.loads(p.read_text()))
                     print(window, "cached", flush=True)
                     continue
-                cfg = base_config(detector=detector, score_threshold=floor, assoc="v1")
-                res = run(paths, prompt, cfg, detector=det, reconstructor=rec, export=False)
+                cfg = base_config(detector=kind, score_threshold=floor, assoc="v1")
+                # the recon cache key does not depend on the detector, so a no-op one suffices
+                res = run(paths, prompt, cfg, detector=FakeDetector(), reconstructor=rec,
+                          export=False)  # fmt: skip
                 recon = load_recon(cfg, res.recon_cache_key or "")
                 hw: list[tuple[int, int]] = []
                 frames: list[Frame] = []
@@ -257,8 +279,15 @@ def run_harness(
                         w, h = im.size
                     hw.append((h, w))
                     frames.append(Frame(v, p, w, h, hashlib.sha256(p.read_bytes()).hexdigest()))
-                cdet = CachedDetector(det, DetectionCache(RAW_CACHE_DIR / f"{det.name}__{tiling}"))
+                cdet = CachedDetector(det, DetectionCache(RAW_CACHE_DIR / f"{label}__{tiling}"))
+                if hasattr(inner, "_load") and cdet.misses == 0:
+                    inner._load()  # keep model load out of the per-frame timing
+                t0 = time.perf_counter()
                 raw = cdet.detect(frames, prompt)
+                if cdet.misses:
+                    tm = TIMING.setdefault((label, tiling), [0.0, 0.0])
+                    tm[0] += time.perf_counter() - t0
+                    tm[1] += cdet.misses
                 print(window, f"detections: {cdet.hits} cached, {cdet.misses} computed", flush=True)
                 for t in thresholds:
                     kept = [d for d in raw if d.score >= t]
@@ -271,7 +300,7 @@ def run_harness(
                     for v, fr in enumerate(frames):
                         s = asdict(score_frame(fr["det_xy"], fr["gt_uv"], fr["gt_visible"]))
                         wrows.append(
-                            {"detector": det.name, "prompt": prompt, "threshold": t,
+                            {"detector": label, "prompt": prompt, "threshold": t,
                              "tiling": tiling, "tree": tree, "side": side, "k": k, "frame": v,
                              **s}
                         )  # fmt: skip

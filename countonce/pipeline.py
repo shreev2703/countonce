@@ -149,6 +149,10 @@ def build_detector(config: Config) -> Detector:
         from countonce.detect.groundingdino import GroundingDinoDetector
 
         return GroundingDinoDetector(**config.detector_options)
+    if config.detector == "owlv2":
+        from countonce.detect.owlv2 import Owlv2Detector
+
+        return Owlv2Detector(**config.detector_options)
     if config.detector in ("countgd", "countgdpp"):
         from countonce.errors import PlannedComponentError
 
