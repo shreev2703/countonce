@@ -909,3 +909,10 @@ Not started; no code changed, no rows added. Task left unticked.
 
 ## E7: privacy model file needed for real blurring
 - Blur is wired and default-on for uploads, but no face/plate model is bundled (cv2 ships none; no downloads allowed). Set `COUNTONCE_PRIVACY_MODEL` to an OpenCV `.xml` cascade or YuNet `.onnx` in the worker environment (Modal: bake into the image), or set `COUNTONCE_PRIVACY_BLUR=0` knowingly. Until then upload jobs fail with "privacy_model_path is not set".
+
+## A3 Single-factor ablation & runtime tables: BLOCKED, upstream CSVs missing (2026-12-09)
+
+- **Wanted:** single-factor ablation (detector x tiling x ghost filter x associator) and a runtime table (CountOnce s/scene on a stated GPU vs published FruitNeRF training time) in `results/` and `docs/REPORT.md`.
+- **Why it can't run:** R1, R5 and R7 are `[!]`. `results/ghost_sweep_fuji_train.csv`, any R5 test-tree CSV and any R7/FruitNeRF block do not exist, so the ghost-filter and associator factors and the per-scene wall-clock have no source. Only the partial R3 sweep (`results/detector_sweep_fuji_train.csv`) exists and is already in REPORT's R3 table. `results/profile_variants.csv` holds only `missing input` error rows. The FruitNeRF training-time figure is from memory and unverified.
+- **Not done, on purpose:** no ablation or runtime table generated; nothing fabricated.
+- **To unblock:** finish R1-R5 and R7, then build the tables from those CSVs.
