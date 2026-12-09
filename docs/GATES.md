@@ -830,3 +830,14 @@ Not started; no code changed, no rows added. Task left unticked.
   aside; `overview --sides west --force`; check `cam_rot_deg` / `cam_y_monotonic_frac` pass the validity gate; then
   `run_fuji_core.py bench` under a new protocol tag, `scripts/tune_fuji_core.py` on val only, and
   `scripts/tune_fuji_v3.sh` for v3; regenerate via `bench/fuji_report.py`.
+
+## D1 real-photo demo gallery: BLOCKED, no CUDA GPU in this session (2026-12-08)
+
+- **Wanted:** 2-3 real multi-view scenes (Fuji-SfM or a small FruitNeRF subset via `scripts/fetch_real_demo_scenes.py`),
+  run through v2 to produce `result.json` + thumbnails, wired into the homepage and `/demo/`.
+- **Why it can't run:** same as R1. `nvidia-smi` fails and torch is CPU-only; the VGGT wrapper requires CUDA.
+  Without a real v2 run, any `result.json` on real photos would be fabricated, so none was written. `web/public/demo/`
+  and `web/` are unchanged (synthetic `tiny` only).
+- **To unblock:** on a GPU host, `scripts/fetch_real_demo_scenes.py --scene <tree> --max-images 40`, then
+  `PYTHONPATH=. .venv/bin/python scripts/build_demo.py --real --scene ID=DIR:PROMPT`, `scripts/build_demo.py --check`,
+  then wire the manifest into the homepage/`/demo/` and run `npm run build` in `web/`. Shares steps with R1.
