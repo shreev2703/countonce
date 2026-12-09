@@ -1,5 +1,33 @@
 # CountOnce roadmap: getting to the top 1%
 
+> ## STOP LIST (in force from 2026-12-09 until the Pivot A analysis is done or G3 is met)
+>
+> 1. **Freeze** all product, UI polish, Modal, deploy, privacy and guardrail work (sections D, E4-E7).
+> 2. **Stop writing docs or reports for results that do not exist yet.** No tables, no prose numbers, no
+>    "expected" figures: a section either cites a CSV that exists or says `TODO: fill from results`.
+> 3. **Delete or mark experimental** any module that is not on the direct path from data to result
+>    (ingest -> detect -> recon -> lift -> associate -> evaluate -> figure). Experimental modules are kept out
+>    of the paper's claims and the default config.
+
+## Thesis (Pivot A, using B's data)
+
+**A benchmark and analysis of when feed-forward 3D deduplication beats single-view Max and 2D tracking, and
+why.** CountOnce is the instrument, not the product. Every experiment compares the 3D count (VGGT + v2
+association) against the same-detection baselines **Max**, **Sum**, **Median** and a **2D tracking**
+baseline (per-frame detections + ByteTrack / IoU-Kalman tracks over ordered frames).
+
+1. **Controlled analysis on FruitNeRF synthetic** (exact GT instances):
+   - oracle-detector degradation: start from perfect detections, then add misses (`drop_rate`) and
+     spurious boxes (`fp_rate`) to map the phase boundary where 3D beats Max and tracking;
+   - a views x occlusion x density sweep (k in {3, 5, 10, 20}).
+2. **Real-world validation** on FruitNeRF real scenes and own easy-object captures (B1).
+3. **Dense / hard regime:** Fuji-SfM (orchard rows, heavy occlusion, weak detector), reported honestly
+   whether 3D wins or not.
+
+Expected outcome: a map of the conditions (detector quality, views, occlusion, density) under which
+3D deduplication pays off. A negative region is a result, not a failure. Order of work: the Pivot A queue
+(P1-P7) in `TASKS_OVERNIGHT.md`.
+
 The full human + agent checklist. `TASKS_OVERNIGHT.md` holds only the autonomous, code-executable
 subset; everything here that needs a person (captures, writing, talks, interviews, reviews) stays
 here and is never queued for the overnight runner. Master spec: [`PLAN.md`](PLAN.md). Gate
@@ -25,7 +53,8 @@ Tiers: **Must** (the project is not done without it), **Should** (expected of a 
   association buys over 2D baselines, and under which conditions.
 - [ ] **A3** Single-factor ablation table: detector x tiling x ghost filter x associator, one
   factor changed at a time.
-- [ ] **A4** Error-vs-photos curve on 3 datasets: Fuji-SfM, FruitNeRF, and own captures.
+- [ ] **A4** Error-vs-photos curve on 3 datasets: Fuji-SfM, FruitNeRF, and own captures, with Max, Sum,
+  Median and the 2D tracking baseline on the same detections.
 - [ ] **A5** Runtime table vs FruitNeRF on a stated GPU class (seconds per scene vs published
   training time).
 - [ ] **A6** Zero-target benchmark: empty scenes, measuring false positives.
@@ -54,7 +83,7 @@ Tiers: **Must** (the project is not done without it), **Should** (expected of a 
 - [ ] **C6 (Stretch)** VGGT photo-order ensembling.
 - [ ] **C7 (Stretch)** Small-set detector fine-tuning ceiling.
 
-## D. Product (Should, GATED behind G3)
+## D. Product (Should, GATED behind G3; FROZEN by the stop list)
 
 Nothing in this section starts until G3 (CountOnce beats the 2D baselines on held-out trees) is
 marked met in `docs/GATES.md`.
