@@ -2,7 +2,7 @@
 
     modal deploy deploy/modal_worker.py
 
-POST JSON to the printed ``count`` URL:
+POST JSON to the printed ``web`` URL (CORS-enabled; ``GET /health`` for a ping):
 
     {"images": ["https://.../a.jpg", ...],      # or "frames_b64": ["<base64 jpeg>", ...]
      "prompt": "red apples", "assoc": "v2"}
@@ -68,7 +68,12 @@ image = (
         "vggt @ git+https://github.com/facebookresearch/vggt.git"
         "@a288dd0f14786c93483e45524328726ab7b1b4ce",
     )
-    .env({"HF_HOME": HF_CACHE})
+    .env(
+        {
+            "HF_HOME": HF_CACHE,
+            "COUNTONCE_ALLOWED_ORIGINS": os.environ.get("COUNTONCE_ALLOWED_ORIGINS", ""),
+        }
+    )
     # The countonce package from this checkout (it is not published to PyPI).
     .add_local_python_source("countonce")
 )
@@ -122,6 +127,78 @@ def materialize_inputs(payload: dict[str, Any], dest: Path) -> list[Path]:
     return paths
 
 
+def count_payload(
+    payload: Any, authorization: str | None, models: tuple[Any, Any]
+) -> dict[str, Any]:
+    """Validate the request, run the pipeline, return the result.json payload."""
+    from countonce.config import Config
+    from countonce.pipeline import run
+
+    token = os.environ.get("WORKER_TOKEN")
+    if token and authorization != f"Bearer {token}":
+        raise HTTPException(status_code=401, detail="missing or invalid bearer token")
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=422, detail="body must be a JSON object")
+    prompt = payload.get("prompt")
+    assoc = payload.get("assoc", "v2")
+    if not isinstance(prompt, str) or not prompt.strip():
+        raise HTTPException(status_code=422, detail="'prompt' is required")
+    if assoc not in ASSOCS:
+        raise HTTPException(status_code=422, detail=f"'assoc' must be one of {ASSOCS}")
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        (root / "in").mkdir()
+        try:
+            inputs = materialize_inputs(payload, root / "in")
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        detector, reconstructor = models
+        result = run(
+            inputs,
+            prompt.strip(),
+            Config(assoc=assoc, out_dir=root / "out"),
+            detector=detector,
+            reconstructor=reconstructor,
+            export=False,
+        )
+        return result.to_dict()
+
+
+def allowed_origins() -> list[str]:
+    """Comma-separated COUNTONCE_ALLOWED_ORIGINS (set at deploy time); ``*`` when unset.
+
+    The endpoint uses a bearer token, never cookies, so ``*`` leaks no ambient credentials; pin the
+    Vercel origin in production (deploy/MODAL_DEPLOY.md).
+    """
+    raw = os.environ.get("COUNTONCE_ALLOWED_ORIGINS", "")
+    return [o.strip().rstrip("/") for o in raw.split(",") if o.strip()] or ["*"]
+
+
+def build_app(get_models: Any) -> Any:
+    """FastAPI app: ``POST /`` (the count) and ``GET /health``, with CORS for browser callers."""
+    from fastapi import FastAPI
+    from fastapi.middleware.cors import CORSMiddleware
+
+    web = FastAPI(title="CountOnce worker")
+    web.add_middleware(
+        CORSMiddleware,
+        allow_origins=allowed_origins(),
+        allow_methods=["POST", "GET", "OPTIONS"],
+        allow_headers=["content-type", "authorization"],
+        max_age=600,
+    )
+
+    @web.get("/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @web.post("/")
+    def count(payload: dict[str, Any], request: Request) -> dict[str, Any]:
+        return count_payload(payload, request.headers.get("authorization"), get_models())
+
+    return web
+
+
 @app.cls(
     image=image,
     gpu=GPU,
@@ -142,35 +219,7 @@ class Worker:
         self.reconstructor = build_reconstructor(base)
         hf_cache.commit()  # persist weights downloaded on the first cold start
 
-    @modal.fastapi_endpoint(method="POST")
-    def count(self, payload: dict[str, Any], request: Request) -> dict[str, Any]:
-        """Run the CountOnce pipeline on the posted images and return the result.json payload."""
-        from countonce.config import Config
-        from countonce.pipeline import run
-
-        token = os.environ.get("WORKER_TOKEN")
-        if token and request.headers.get("authorization") != f"Bearer {token}":
-            raise HTTPException(status_code=401, detail="missing or invalid bearer token")
-        prompt = payload.get("prompt")
-        assoc = payload.get("assoc", "v2")
-        if not isinstance(prompt, str) or not prompt.strip():
-            raise HTTPException(status_code=422, detail="'prompt' is required")
-        if assoc not in ASSOCS:
-            raise HTTPException(status_code=422, detail=f"'assoc' must be one of {ASSOCS}")
-        with tempfile.TemporaryDirectory() as scratch:
-            root = Path(scratch)
-            (root / "in").mkdir()
-            try:
-                inputs = materialize_inputs(payload, root / "in")
-            except ValueError as exc:
-                raise HTTPException(status_code=422, detail=str(exc)) from exc
-            config = Config(assoc=assoc, out_dir=root / "out")
-            result = run(
-                inputs,
-                prompt.strip(),
-                config,
-                detector=self.detector,
-                reconstructor=self.reconstructor,
-                export=False,
-            )
-            return result.to_dict()
+    @modal.asgi_app()
+    def web(self):
+        """ASGI app with CORS so a browser on the Vercel origin can POST to it directly."""
+        return build_app(lambda: (self.detector, self.reconstructor))

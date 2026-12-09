@@ -9,6 +9,8 @@ import { api } from "@/lib/api/browser";
 import { bff } from "@/lib/api/browser";
 import { canSubmit, probeImage, runPreflight, type Check, type FileInfo } from "@/lib/upload/preflight";
 import { clearUploadState, uploadFile } from "@/lib/upload/resumable";
+import type { Result } from "@/lib/schemas/result";
+import { countOnWorker, WorkerError, workerUrl } from "@/lib/worker/client";
 import { cn } from "@/lib/utils";
 
 import { CaptureGuide } from "./capture-guide";
@@ -42,7 +44,9 @@ export function NewJobForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; tip?: string } | null>(null);
   const [progress, setProgress] = useState<Record<string, number>>({});
+  const [direct, setDirect] = useState<Result | null>(null);
   const submitting = useRef(false);
+  const worker = workerUrl();
   const lastFiles = useRef<File[]>([]);
 
   useEffect(() => {
@@ -90,6 +94,18 @@ export function NewJobForm() {
     submitting.current = true;
     setBusy(true);
     setError(null);
+    if (worker) {
+      try {
+        setDirect(await countOnWorker(files.filter((f) => f.type.startsWith("image/")), prompt));
+      } catch (err) {
+        const w = err as Error & { tip?: string };
+        setError({ message: w.message, tip: w instanceof WorkerError ? w.tip : undefined });
+      } finally {
+        submitting.current = false;
+        setBusy(false);
+      }
+      return;
+    }
     try {
       const attempt = loadAttempt();
       const job = await api.createJob(
@@ -178,10 +194,23 @@ export function NewJobForm() {
         <div role="alert" className="rounded-md border border-status-rejected p-3 text-sm" data-testid="submit-error">
           <p className="font-medium">{error.message}</p>
           {error.tip && <p className="text-muted-foreground">{error.tip}</p>}
-          <p className="mt-1 text-muted-foreground">Nothing is lost: press the button again and the upload continues where it stopped.</p>
+          <p className="mt-1 text-muted-foreground">{worker ? "Nothing is stored: press the button again to retry." : "Nothing is lost: press the button again and the upload continues where it stopped."}</p>
         </div>
       )}
-      {busy && (
+      {direct && (
+        <div role="status" className="rounded-md border border-border p-3 text-sm" data-testid="direct-result">
+          <p className="text-lg font-semibold">{direct.count} found</p>
+          <p className="text-muted-foreground">
+            Likely range {direct.interval.low} to {direct.interval.high} ({Math.round(direct.interval.level * 100)}%).
+          </p>
+        </div>
+      )}
+      {busy && worker && (
+        <div role="status" className="text-sm" data-testid="worker-progress">
+          Counting on the GPU worker. A cold start can take a few minutes…
+        </div>
+      )}
+      {busy && !worker && (
         <div role="status" className="text-sm" data-testid="upload-progress">
           Uploading…{" "}
           {files.map((f) => (
