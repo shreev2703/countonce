@@ -34,6 +34,22 @@ _TREE_COUNT = re.compile(r"\*{0,2}Tree\s*0*(\d+)\s*:?\*{0,2}\s*:?\s*(\d+)", re.I
 _SYNTH_DIR = re.compile(r"^(\d+)_([a-z]+)_tree_.*$", re.IGNORECASE)
 _MAX_DEPTH = 3
 
+# Verified 2026-12-09 from Zenodo 10.5281/zenodo.10869455 (HTTP range reads of the zips):
+# real = Readme.md "FruitCount" section; synthetic = number of ``o`` records in each scene's
+# fruits.obj. Used only when those files are absent (slimmed local extracts). An optional
+# ``<root>/gt_counts.json`` ({"real": {"1": 179}, "synthetic": {"apple": 283}}) overrides it.
+BUILTIN_GT: dict[str, dict[str, int]] = {
+    "real": {"1": 179, "2": 113, "3": 291},
+    "synthetic": {
+        "apple": 283,
+        "pear": 250,
+        "plum": 781,
+        "lemon": 326,
+        "peach": 152,
+        "mango": 1150,
+    },
+}
+
 
 @dataclass(frozen=True)
 class Skipped:
@@ -67,6 +83,15 @@ def count_obj_objects(obj: Path) -> int:
     return n
 
 
+def _fallback_gt(root: Path) -> dict[str, dict[str, int]]:
+    table = {k: dict(v) for k, v in BUILTIN_GT.items()}
+    f = root / "gt_counts.json"
+    if f.is_file():
+        for k, v in json.loads(f.read_text()).items():
+            table.setdefault(k, {}).update({str(a): int(b) for a, b in v.items()})
+    return table
+
+
 def _poses(scene_dir: Path) -> list[list[list[float]]]:
     tf = scene_dir / "transforms.json"
     if not tf.is_file():
@@ -97,6 +122,7 @@ def discover_fruitnerf(
         raise FileNotFoundError(f"{root} not found; extract the FruitNeRF zips there first")
     scenes: list[BenchScene] = []
     skipped: list[Skipped] = []
+    gt_table = _fallback_gt(root)
 
     def skip(name: str, reason: str) -> None:
         log.warning("fruitnerf: skipped %s (%s)", name, reason)
@@ -115,23 +141,35 @@ def discover_fruitnerf(
             continue
         extra: dict[str, object] = {"dataset": "fruitnerf"}
         m = _SYNTH_DIR.match(d.name.split("#")[0])
-        if (d / "fruits.obj").is_file() and m:
+        if m:
             if d.name.endswith("_SAM"):
                 skip(rel, "sam_duplicate")
                 continue
             fruit = m.group(2).lower()
-            count = count_obj_objects(d / "fruits.obj")
+            if (d / "fruits.obj").is_file():
+                count = count_obj_objects(d / "fruits.obj")
+                extra["gt_source"] = "fruits.obj object count"
+            elif fruit in gt_table["synthetic"]:
+                count = gt_table["synthetic"][fruit]
+                extra["gt_source"] = "gt table (fruits.obj object count, Zenodo 10869455)"
+            else:
+                skip(rel, "no_gt")
+                continue
             sid, tier = f"fruitnerf_synth_{fruit}", "synthetic"
-            extra["gt_source"] = "fruits.obj object count"
         else:
             tm = re.fullmatch(r"tree_0*(\d+)", d.name)
             counts = _readme_counts(readme) if readme.is_file() else {}
-            if not tm or int(tm.group(1)) not in counts:
+            tn = int(tm.group(1)) if tm else None
+            if tn is not None and tn in counts:
+                extra["gt_source"] = "Readme.md FruitCount (manual)"
+            elif tn is not None and str(tn) in gt_table["real"]:
+                counts = {tn: gt_table["real"][str(tn)]}
+                extra["gt_source"] = "gt table (Readme.md FruitCount, Zenodo 10869455)"
+            else:
                 skip(rel, "no_gt")
                 continue
-            fruit, count = "apple", counts[int(tm.group(1))]
-            sid, tier = f"fruitnerf_real_tree_{int(tm.group(1)):02d}", "real"
-            extra["gt_source"] = "Readme.md FruitCount (manual)"
+            fruit, count = "apple", counts[tn]
+            sid, tier = f"fruitnerf_real_tree_{tn:02d}", "real"
         extra["fruit"] = fruit
         if with_poses:
             extra["poses"] = _poses(d)

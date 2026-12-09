@@ -89,3 +89,25 @@ def test_cli_prints_scene_list(tmp_path: Path, capsys) -> None:  # type: ignore[
     assert F.main([str(_fixture(tmp_path))]) == 0
     out = capsys.readouterr().out
     assert "fruitnerf_real_tree_01" in out and "179" in out and "5/5 scenes clean" in out
+
+
+def test_slim_extract_falls_back_to_gt_table(tmp_path: Path) -> None:
+    from bench.datasets.fruitnerf import discover_fruitnerf
+
+    for i in (1, 2, 3):
+        _scene(tmp_path / "FruitNeRF_Dataset" / f"tree_{i:02d}", 2, "JPEG", i)
+    for k, fruit in enumerate(["apple", "mango"], start=1):
+        _scene(tmp_path / "FruitNeRF_Synthetic" / f"0{k}_{fruit}_tree_1024x1024_#300", 2, "PNG", k)
+        _scene(
+            tmp_path / "FruitNeRF_Synthetic" / f"0{k}_{fruit}_tree_1024x1024_#300_SAM", 2, "PNG", k
+        )
+    scenes, skipped = discover_fruitnerf(tmp_path)
+    got = {s.scene_id: s.count for s in scenes}
+    assert got == {
+        "fruitnerf_real_tree_01": 179,
+        "fruitnerf_real_tree_02": 113,
+        "fruitnerf_real_tree_03": 291,
+        "fruitnerf_synth_apple": 283,
+        "fruitnerf_synth_mango": 1150,
+    }
+    assert sum(k.reason == "sam_duplicate" for k in skipped) == 2
