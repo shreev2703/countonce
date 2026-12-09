@@ -1230,3 +1230,8 @@ Read-only check of the Zenodo 3712808 download for the oracle-geometry arm of th
 - **Withdrawn numbers:** the partial `results/detector_pr_fuji_train.csv` and `results/detector_sweep_fuji_train.csv`
   (2026-12-08) were moved to `results/stale_pre_overview_gate/`, and the R3 table and the "<2% precision"
   limitation were removed from `docs/REPORT.md`, because their west rows used the degenerate overview.
+
+## P3: 2D tracking baseline (2026-12-09)
+- `bench/baselines.py` became the package `bench/baselines/` (`__init__.py` keeps `BASELINES`/sum/max/median unchanged); the new `bench/baselines/tracking.py` reuses the existing ByteTrack in `bench/baselines_track.py` instead of a second implementation. SAM 2 video mode is a `tracker=` hook (`Sam2Tracker` already exists there), not run.
+- `tracking` is NOT in `BASELINES` (those reduce per-image counts; a tracker needs boxes). It is a sweep baseline (`baseline: tracking`, `sweep.tracking_count`) and a `configs/bench.yaml` method. No tracking numbers were produced (TODO: fill from results).
+- Added three `# type: ignore` on pre-existing lines in `baselines_track.py` because mypy now follows the import from `sweep.py`.

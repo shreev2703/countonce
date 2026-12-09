@@ -27,6 +27,7 @@ from countonce.detect.cache import CachedDetector, DetectionCache
 from countonce.ingest.frames import list_images, sample_frames
 from countonce.pipeline import make_frames
 from countonce.recon.base import Reconstructor
+from countonce.types import Detection, Frame
 
 TIERS = ("easy", "medium", "hard")
 
@@ -36,7 +37,7 @@ class MethodSpec(BaseModel):
 
     name: str
     kind: Literal["baseline", "countonce", "vlm", "zero_suite"]
-    baseline: Literal["sum", "max", "median"] | None = None
+    baseline: Literal["sum", "max", "median", "tracking"] | None = None
     config: dict[str, Any] = Field(default_factory=dict)
 
     @model_validator(mode="after")
@@ -306,17 +307,41 @@ def dataset_scenes(cfg: BenchConfig) -> list[dict[str, Any]]:
     return out
 
 
-def baseline_counts(paths: list[Path], prompt: str, conf: Any, detector: Detector) -> list[int]:
-    """Per-image detection counts: the detector runs once over the selected views (through the
-    detection cache when ``conf.cache_dir`` is set), then ``conf.score_threshold`` is applied.
-    Views with no detections count as 0, so the list has one entry per selected view."""
+def _kept_detections(
+    paths: list[Path], prompt: str, conf: Any, detector: Detector
+) -> tuple[list[Frame], list[Detection]]:
     frames = make_frames(paths)
     det: Detector = detector
     if conf.cache_dir is not None:
         det = CachedDetector(detector, DetectionCache(Path(conf.cache_dir) / "detect"))
-    kept = filter_by_score(det.detect(frames, prompt), conf.score_threshold)
+    return frames, filter_by_score(det.detect(frames, prompt), conf.score_threshold)
+
+
+def baseline_counts(paths: list[Path], prompt: str, conf: Any, detector: Detector) -> list[int]:
+    """Per-image detection counts: the detector runs once over the selected views (through the
+    detection cache when ``conf.cache_dir`` is set), then ``conf.score_threshold`` is applied.
+    Views with no detections count as 0, so the list has one entry per selected view."""
+    frames, kept = _kept_detections(paths, prompt, conf, detector)
     per_frame = Counter(d.frame_id for d in kept)
     return [per_frame.get(f.id, 0) for f in frames]
+
+
+def tracking_count(paths: list[Path], prompt: str, conf: Any, detector: Detector) -> float:
+    """2D tracking baseline: unique track ids over the views in the given order (box detections
+    only; a detection without a box is skipped). See bench/baselines/tracking.py."""
+    from bench.baselines.tracking import count_unique_tracks
+
+    frames, kept = _kept_detections(paths, prompt, conf, detector)
+    series = []
+    for f in frames:
+        ds = [d for d in kept if d.frame_id == f.id and d.box_xyxy is not None]
+        series.append(
+            (
+                np.array([d.box_xyxy for d in ds], float).reshape(-1, 4),
+                np.array([d.score for d in ds]),
+            )
+        )
+    return float(count_unique_tracks(series))
 
 
 def make_executor(
@@ -372,10 +397,13 @@ def make_executor(
         options = {"cache_dir": cfg.cache_dir, **job.config["options"]}
         conf = Config(**options).with_overrides(out_dir=cfg.runs_dir / job.key())
         if job.config["kind"] == "baseline":
-            reduce = BASELINES[job.config["baseline"]]
-            counts = baseline_counts(paths, prompt, conf, make_det(conf))
+            if job.config["baseline"] == "tracking":
+                pred = tracking_count(paths, prompt, conf, make_det(conf))
+            else:
+                reduce = BASELINES[job.config["baseline"]]
+                pred = reduce(baseline_counts(paths, prompt, conf, make_det(conf)))
             return RunOutput(
-                pred=reduce(counts),
+                pred=pred,
                 gt=float(gt["count"]),
                 runtime_s=time.perf_counter() - t0,
                 baseline_spread=spread_val,

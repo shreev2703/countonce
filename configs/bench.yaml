@@ -32,6 +32,7 @@ methods:
   - {name: sum, kind: baseline, baseline: sum}
   - {name: max, kind: baseline, baseline: max}
   - {name: median, kind: baseline, baseline: median}
+  - {name: tracking, kind: baseline, baseline: tracking}  # ByteTrack unique ids, ordered views
   - {name: co_v1_vggt, kind: countonce, config: {assoc: v1, backbone: vggt}}
   - {name: co_v2_vggt, kind: countonce, config: {assoc: v2, backbone: vggt}}
   # Skipped (status=skipped_no_checkpoint) until a trained matcher exists at v3_checkpoint.

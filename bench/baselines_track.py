@@ -222,7 +222,7 @@ class Sam2Tracker:
         self.params = params or Sam2Params()
         self.device = device
         self.dtype = torch.bfloat16
-        self.model = Sam2VideoModel.from_pretrained(self.params.model_id).to(device, self.dtype)
+        self.model = Sam2VideoModel.from_pretrained(self.params.model_id).to(device, self.dtype)  # type: ignore[arg-type]
         self.model.eval()
         self.processor = Sam2VideoProcessor.from_pretrained(self.params.model_id)
 
@@ -255,7 +255,7 @@ class Sam2Tracker:
                     res = self.model(
                         inference_session=sess, frame=inp.pixel_values[0].to(self.dtype)
                     )
-                    masks = self.processor.post_process_masks(
+                    masks = self.processor.post_process_masks(  # type: ignore[no-untyped-call]
                         [res.pred_masks], original_sizes=[osz], binarize=True
                     )[0]
                     masks = masks.reshape(-1, *masks.shape[-2:]).bool()
@@ -284,7 +284,7 @@ class Sam2Tracker:
                         pass
                     self.processor.add_inputs_to_inference_session(
                         inference_session=sess,
-                        frame_idx=fidx if not first else idx,
+                        frame_idx=fidx if not first else idx,  # type: ignore[arg-type]
                         obj_ids=list(new_ids),
                         input_boxes=[[boxes[j].tolist() for j in new]],
                         original_size=tuple(osz),
