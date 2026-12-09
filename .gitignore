@@ -64,3 +64,13 @@ scripts/dashboard.sh
 scripts/morning_review.sh
 scripts/overnight_orchestrator.sh
 *handoff*.md
+
+# Local agent / scratch artifacts
+.claude/settings.local.json
+.claude/scratch/
+.hypothesis/
+.vercel/
+node_modules/
+*.swp
+tmp/
+scratch/

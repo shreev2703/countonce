@@ -890,3 +890,15 @@ Not started; no code changed, no rows added. Task left unticked.
 
 ## W1 consistency pass (2026-12-09)
 - R1 is `[!]`, so no post-R1 k=10 result exists; the Fuji numbers in README, `docs/RESULTS_FUJI.md`, `docs/GATES.md`, the home "Honest numbers" copy and `web/content/benchmark/benchmark_summary.csv` all match `results/benchmark_summary.csv` (protocol `fuji_core_v2`; k=10 MAE v2 40.1, Max 31.1, Sum 68.2). The home copy ("beats adding up the photos, biggest single photo still does better") agrees. These are the pre-R1 numbers and remain the latest; re-run this pass after R1 lands.
+
+## E1 repo hygiene and CI readiness (2026-12-09)
+
+- **CI check:** `.github/workflows/ci.yml` already runs `ruff check .`, `ruff format --check .` and `pytest -m "not slow and not gpu"` (job `test`, plus `full-cpu`), and a `web` job running `npm ci`, lint, typecheck, `npm test`, `npm run build`, then Playwright e2e. No workflow change needed.
+- **Manual step for the owner (not run, `CLAUDE.md` untouched):** `CLAUDE.md` is currently untracked and ignored, so this is only needed if it ever gets staged or committed:
+
+  ```
+  git rm --cached CLAUDE.md
+  ```
+
+- **Still tracked despite being agent files:** `.claude/hooks/*`, `.claude/settings.json`, `.claude/skills/*`. Untracking them rewrites nothing in history but changes the published tree, so it is left to the owner: `git rm -r --cached .claude`.
+- `.gitignore` now also covers `.claude/settings.local.json`, `.hypothesis/`, `node_modules/`, `tmp/`, `scratch/`.
