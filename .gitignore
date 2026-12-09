@@ -74,3 +74,8 @@ node_modules/
 *.swp
 tmp/
 scratch/
+
+# Deploy safety: secrets and in-progress sweep files (explicit, redundant with rules above)
+.env*.local
+*.partial
+!.env.example
