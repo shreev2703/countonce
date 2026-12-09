@@ -902,3 +902,7 @@ Not started; no code changed, no rows added. Task left unticked.
 
 - **Still tracked despite being agent files:** `.claude/hooks/*`, `.claude/settings.json`, `.claude/skills/*`. Untracking them rewrites nothing in history but changes the published tree, so it is left to the owner: `git rm -r --cached .claude`.
 - `.gitignore` now also covers `.claude/settings.local.json`, `.hypothesis/`, `node_modules/`, `tmp/`, `scratch/`.
+
+## E3 `make reproduce-fruitnerf` stops at the missing R7 runner (2026-12-09)
+- `make reproduce-fuji` and `make reproduce-fruitnerf` exist and are verified only by `make -n` (`tests/test_makefile_repro.py`); no real run was made (needs GPU, raw data, hours).
+- `reproduce-fruitnerf` runs the loader check, then exits 2 because `scripts/run_fruitnerf.py` does not exist (R7 is blocked, see the R7 entry). It never fakes a run. Add that script and the target works as written.
