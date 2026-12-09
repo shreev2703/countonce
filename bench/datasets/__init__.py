@@ -7,7 +7,7 @@ from typing import Any
 
 from bench.datasets.common import BenchScene
 
-LOADERS = ("rgbd_videocount", "videocount", "onescene", "applegrowthvision")
+LOADERS = ("rgbd_videocount", "videocount", "onescene", "applegrowthvision", "fruitnerf")
 
 
 def load_dataset(name: str, root: str | Path, **kw: Any) -> list[BenchScene]:
@@ -28,4 +28,8 @@ def load_dataset(name: str, root: str | Path, **kw: Any) -> list[BenchScene]:
         from bench.datasets.applegrowthvision import load_applegrowthvision
 
         return load_applegrowthvision(root, **kw)
+    if name == "fruitnerf":
+        from bench.datasets.fruitnerf import load_fruitnerf
+
+        return load_fruitnerf(root, **kw)
     raise ValueError(f"unknown dataset {name!r}; expected one of {LOADERS}")

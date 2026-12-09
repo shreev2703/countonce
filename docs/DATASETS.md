@@ -17,7 +17,7 @@ sources are listed as conflicts; resolve against the primary record before any r
 | MinneApple | Apple detection/counting, detector sanity checks | UMN Conservancy handle 11299/206575 | UMN Terms of Use; CC BY-NC-SA 3.0 US per Dataset Ninja (unconfirmed) | ~1-4 GB across archives | Optional |
 | AppleGrowthVision | Stereo apple orchard, detection, 3D | Fraunhofer HHI project page; HF mirror `Voxel51/AppleGrowthVision` | Original `TODO: verify`; HF FiftyOne copy says CC BY 4.0 | 9,317 stereo + 1,125 annotated images; GB `TODO: verify` | Optional |
 | FSC-147 | Class-agnostic counting reference / detector sanity | Official release (Ranjan et al., CVPR 2021); HF mirrors | Official `TODO: verify`; a HF mirror tags MIT (uploader label, not authoritative) | 6,135 images, ~5.2 GB repo on one mirror | Optional |
-| FruitNeRF (real) | Demo-gallery scenes with no phone capture | Zenodo, DOI 10.5281/zenodo.10869455 (`FruitNeRF_Real.zip`) | **CC BY 4.0** (Zenodo record metadata) | ~19.1 GB (MD5 `4f1e48d284cf52c7fedb360123362b20`) | Demo |
+| FruitNeRF (real + synthetic) | Zero-shot eval, demo-gallery scenes | Zenodo, DOI 10.5281/zenodo.10869455 (`FruitNeRF_Real.zip`, `FruitNeRF_Synthetic.zip`) | **CC BY 4.0** (Zenodo record metadata) | ~19.1 GB (MD5 `4f1e48d284cf52c7fedb360123362b20`) | Demo |
 
 ## Per-dataset notes
 
@@ -158,13 +158,31 @@ opt-in (`enabled: false`); enabled ones are symlinked into `<csv dir>/datasets/<
 (`images/` + `gt.json`) and swept like any scene, with `max_frames`/`stride` subsampling. `to_gt_doc` writes a GT
 file for `bench.evaluate`. All format assumptions are marked `TODO: verify` in each `_read_layout`.
 
-### FruitNeRF real scenes (demo gallery)
-- **What:** real apple-orchard multi-view captures (three trees with manual counts) from the FruitNeRF paper.
-  The synthetic half of the record (`FruitNeRF_Synthetic.zip`, ~7.8 GB) is not used.
-- **Where / license:** https://zenodo.org/records/10869455, CC BY 4.0 per the record metadata (checked 2026-12-08).
-  Attribution: Meyer, Gilson, Schmid, Stamminger, "FruitNeRF: A Unified Neural Radiance Field based Fruit Counting
-  Framework". The companion code is GPL-3.0; that is not the data license.
-- **Fetch:** `scripts/fetch_real_demo_scenes.py` (`--dry-run` first). Raw images go to `data/demo_scenes/`, which is
-  gitignored; never commit them. Resumable, MD5-checked.
-- **Layout:** `TODO: verify` against the real download; the fetcher does not assume folder names and filters archive
-  members by `--scene`. No count is claimed from it until a run produces one (`TODO: fill from results`).
+### FruitNeRF (real + synthetic; loader and demo gallery)
+- **What:** Zenodo record 10869455 holds two archives: `FruitNeRF_Real.zip` (19.1 GB; 3 Resista M9 apple trees recorded
+  2023-08-24, hand-counted GT) and `FruitNeRF_Synthetic.zip` (7.8 GB, MD5 `4d6e258327f506ffb89f7e0960c92464`; apple, pear, plum,
+  lemon, peach, mango trees, 300 views each). The record description also mentions a one-row benchmark apple set with fruit
+  locations (that is Fuji-SfM-derived); it is **not** in either archive as of the 2026-12-09 listing, and the loader skips
+  anything whose path/Readme/transforms mentions Fuji, so it can never leak into FruitNeRF results.
+- **Where / license (exact):** https://zenodo.org/records/10869455, `license.id = cc-by-4.0`, `access_right = open`
+  (Zenodo API, read 2026-12-09). CC BY 4.0 allows sharing and adaptation, **including public display of the images and
+  commercial use, provided attribution is given** and changes are indicated. So FruitNeRF images **may be shown publicly**
+  (website demo gallery, README, papers) with this attribution: Meyer, Gilson, Schmid, Stamminger, "FruitNeRF: A Unified
+  Neural Radiance Field based Fruit Counting Framework", Zenodo, doi:10.5281/zenodo.10869455, CC BY 4.0. The companion
+  code is GPL-3.0; that is not the data license. Unlike Fuji-SfM (CC BY-NC-SA), no share-alike or non-commercial limit applies.
+- **Fetch:** `scripts/fetch_real_demo_scenes.py` (`--dry-run` first) for the real archive. Data goes under `data/`
+  (gitignored); never commit raw images. Resumable, MD5-checked.
+- **Layout (verified 2026-12-09 by reading both zip central directories and the shipped Readme over HTTP range requests; no
+  archive downloaded):**
+  - `FruitNeRF_Dataset/Readme.md` with `**Tree 01:**  179`, `**Tree 02:**  113`, `**Tree 03:**  291` (manual counts, the real GT).
+  - `FruitNeRF_Dataset/tree_0N/{images,semantics_sam,semantics_unet}/frame_XXXXX.JPG` + `transforms.json`
+    (360 / 367 / 423 images).
+  - `FruitNeRF_Synthetic/0N_<fruit>_tree_1024x1024_#300/{images/*.png, semantics/, fruits.obj, transforms.json}` (301 views),
+    plus a `..._SAM` twin of each (same scene, SAM masks; skipped as duplicates). Synthetic GT = count of `o` objects in
+    `fruits.obj` (one Blender object per fruit; apple scene file starts with 283 objects in its first 3 MB).
+- **Loader:** `bench/datasets/fruitnerf.py` (`load_fruitnerf`, `discover_fruitnerf`; `python -m bench.datasets.fruitnerf [root]`
+  prints the scene list with GT counts). Poses ignored unless `with_poses=True`. Registered in `bench.datasets.load_dataset`
+  and `bench.datasets.validate.DATASETS`. Skipped scenes (Fuji-derived, SAM duplicates, no GT, no images) are logged and
+  returned by `discover_fruitnerf`.
+- **Status:** run against the real files pending (`data/fruitnerf/` not yet downloaded); the unit test uses a tiny fixture of
+  the verified layout. Synthetic GT counts: `TODO: fill from results`.

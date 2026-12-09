@@ -56,6 +56,7 @@ DATASETS = (
     "minneapple",
     "applegrowthvision",
     "applegrowthvision_images",
+    "fruitnerf",
 )
 
 
