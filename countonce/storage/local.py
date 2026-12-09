@@ -44,9 +44,6 @@ class LocalBlobStore:
             key = rel.as_posix()
         return self.root / check_key(key)
 
-    def key_of(self, path: Path) -> str:
-        return Path(path).resolve().relative_to(self.root.resolve()).as_posix()
-
     # -- BlobStore ------------------------------------------------------------------------
     def put(self, key: str, data: bytes) -> None:
         p = self.path(key)

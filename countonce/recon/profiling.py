@@ -13,12 +13,6 @@ MB = 2**20
 DEFAULT_PROFILE = Path("results/memory_profile.json")
 
 
-def total_vram_mb() -> float:
-    import torch
-
-    return float(torch.cuda.get_device_properties(0).total_memory / MB)
-
-
 def allocated_mb() -> float:
     import torch
 

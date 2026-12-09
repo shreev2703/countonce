@@ -94,8 +94,6 @@ const resultV1Shape = {
   warnings: z.array(Warning).default([]),
 };
 
-export const ResultV1 = z.strictObject({ schema_version: z.literal("1.0"), ...resultV1Shape });
-
 export const ResultV11 = z.strictObject({
   ...resultV1Shape,
   schema_version: z.literal("1.1"),

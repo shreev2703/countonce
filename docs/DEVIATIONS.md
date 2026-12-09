@@ -17,7 +17,7 @@ One entry per decision: date, what the plan said, what was done, why.
 ## 2026-11-24: Port from vggtProject
 - `Recon` from vggt-sparse-recon lives in `countonce/recon/result.py` (the ported, method-level reconstruction result). The §7 data-model `Recon` in `countonce/types.py` is a separate task and may wrap or replace it.
 - Memory guard (`profiling.py`) placed in `countonce/recon/profiling.py`; `torch` is imported at module top, so it needs the `recon` extra.
-- Plotting: ported only generic helpers (style, `save`, `depth_to_rgb`, `point_cloud_preview`, `vram_vs_frames`). Benchmark-specific plots (`band_lines`, `scene_type_bars`) were left behind; they belong to Track B.
+- Plotting: ported only generic helpers (style, `save`; the unused depth, point-cloud and VRAM plots were removed in the W2 deslop). Benchmark-specific plots (`band_lines`, `scene_type_bars`) were left behind; they belong to Track B.
 - Env check: Python pin relaxed from `==3.11` to `>=3.11` to match `pyproject.toml`.
 - Frame extraction: dropped the unused `EXAMPLES` constant. `countonce/configs/colmap.yaml` copied verbatim.
 - Added `recon` optional-dependency extra and `pythonpath = ["."]` for pytest. `ruff`/`pytest` were run from the sibling VGGT benchmark repo venv (3.11, has torch/pycolmap) since countonce has no venv yet.

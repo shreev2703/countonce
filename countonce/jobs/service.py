@@ -36,7 +36,7 @@ def supervise(
     stopping = False
     child: subprocess.Popen[bytes] | None = None
 
-    def _stop(signum: int, _frame: object) -> None:
+    def _stop(_signum: int, _frame: object) -> None:
         nonlocal stopping
         stopping = True
         if child is not None and child.poll() is None:
