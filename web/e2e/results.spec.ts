@@ -58,9 +58,8 @@ test.describe("results experience on the tiny demo (no backend)", () => {
     await expect(viewer).toHaveAttribute("data-selected", "4"); // wraps
   });
 
-  test("tabs: Photos, Explain, Warnings; technical details drawer", async ({ page }) => {
-    await expect(page.getByRole("tab", { name: "Photos" })).toHaveAttribute("aria-selected", "true");
-    await page.getByRole("tab", { name: "Explain" }).click();
+  test("tabs: Explain, Warnings; technical details drawer", async ({ page }) => {
+    await expect(page.getByRole("tab", { name: "Explain" })).toHaveAttribute("aria-selected", "true");
     await page.getByRole("group", { name: "Objects", exact: true }).getByRole("button", { name: "#1", exact: true }).click();
     await expect(page.getByTestId("explanation")).toContainText("same physical object");
     await page.getByRole("tab", { name: /Warnings/ }).click();
@@ -112,7 +111,7 @@ test("without WebGL the count and photos still show", async ({ page }) => {
   const load = page.getByRole("button", { name: "Load 3D view" });
   if (await load.isVisible()) await load.click();
   await expect(page.getByText("The 3D view could not start on this device")).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByRole("tab", { name: "Photos" })).toBeVisible();
+  await expect(page.getByTestId("photo-0")).toBeVisible();
 });
 
 test("phones load no point cloud until asked", async ({ page, isMobile }) => {

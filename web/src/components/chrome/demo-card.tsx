@@ -1,42 +1,42 @@
 import Link from "next/link";
 
-import { SpotlightCard } from "@/components/motion/spotlight-card";
 import type { DemoCard } from "@/lib/demo-index";
 
 export function DemoSceneCard({ scene }: { scene: DemoCard }) {
+  const img = scene.poster ?? scene.thumb;
   return (
-    <SpotlightCard className="[&>div:last-child]:gap-3">
-      {scene.thumb ? (
-        // eslint-disable-next-line @next/next/no-img-element -- tiny static thumbnail
+    <article className="surface group relative flex h-full flex-col overflow-hidden rounded-[22px]">
+      {img ? (
+        // eslint-disable-next-line @next/next/no-img-element -- small static image
         <img
-          src={scene.thumb}
-          alt={`Photo 1 of ${scene.nFrames} from the ${scene.label}, with detections drawn on it`}
-          width={160}
-          height={120}
+          src={img}
+          alt={`The ${scene.label}, ${scene.poster ? "as seen in the 3D viewer" : "photo 1"}`}
           loading="lazy"
           decoding="async"
-          className="aspect-[4/3] w-full rounded-md border border-border object-cover [image-rendering:pixelated]"
+          className="aspect-[3/2] w-full bg-[#f3f5fa] object-cover transition-transform duration-500 group-hover:scale-[1.02]"
         />
       ) : null}
-      <div>
-        <h3 className="font-semibold">
-          <Link href={`/demo/${scene.id}`} className="underline-offset-4 hover:underline">
-            {scene.label}
-          </Link>
-        </h3>
-        <p className="text-sm text-muted-foreground">
-          Counting &ldquo;{scene.prompt}&rdquo; from {scene.nFrames} photos
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <div>
+          <h3 className="font-display text-lg font-semibold first-letter:uppercase">
+            <Link href={`/demo/${scene.id}`} className="after:absolute after:inset-0">
+              {scene.label}
+            </Link>
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            Counting &ldquo;{scene.prompt}&rdquo; from {scene.nFrames} photos
+          </p>
+        </div>
+        <p className="tabular mt-auto text-sm">
+          <span className="font-display text-3xl font-semibold text-cobalt">{scene.count}</span> counted
+          {scene.gtCount !== null ? (
+            <span className="text-muted-foreground">
+              , {scene.synthetic ? "true count" : "hand count"} {scene.gtCount}
+            </span>
+          ) : null}
         </p>
+        {scene.synthetic ? <p className="text-xs text-muted-foreground">Synthetic test scene, not a real-world capture.</p> : null}
       </div>
-      <p className="tabular text-sm">
-        <span className="text-2xl font-semibold">{scene.count}</span> counted
-        {scene.gtCount !== null ? <span className="text-muted-foreground"> · {scene.synthetic ? "known true count" : "hand count"} {scene.gtCount}</span> : null}
-      </p>
-      {scene.synthetic ? (
-        <p className="text-xs text-muted-foreground">
-          Synthetic test scene, not a real-world capture.
-        </p>
-      ) : null}
-    </SpotlightCard>
+    </article>
   );
 }

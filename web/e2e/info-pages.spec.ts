@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 const PAGES = [
+  ["/research", "Counting from many views, once"],
   ["/benchmark", "Benchmark"],
   ["/how-it-works", "How it works"],
   ["/status", "Status"],
@@ -37,5 +38,5 @@ test("status shows the worker state without signing in", async ({ page, request 
 test("benchmark shows measured tables or the empty state", async ({ page }) => {
   await page.goto("/benchmark");
   // results/ is local-only apart from the committed summary, so either state is valid.
-  await expect(page.getByTestId("benchmark-empty").first().or(page.getByRole("region", { name: "Benchmark values" }))).toBeVisible();
+  await expect(page.getByTestId("benchmark-empty").first().or(page.getByRole("region", { name: "Benchmark values" })).first()).toBeVisible();
 });

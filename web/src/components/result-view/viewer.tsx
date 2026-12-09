@@ -40,6 +40,8 @@ export interface ViewerProps {
 }
 
 const UP: Vec3 = [0, 0, 1];
+/** Bundled so labels never wait on a font CDN (troika fetches one when no font is given). */
+const LABEL_FONT = "/fonts/geist-semibold.ttf";
 
 function PointCloud({ xyz, rgb, maxPoints }: Pick<ViewerProps, "xyz" | "rgb" | "maxPoints">) {
   const geometry = useMemo(() => {
@@ -90,7 +92,7 @@ function Marker({
     const s = active && !reducedMotion ? 1 + 0.15 * Math.sin(clock.elapsedTime * 6) : 1;
     ref.current.scale.setScalar(s);
   });
-  const color = selected ? "#f59e0b" : active ? "#fbbf24" : "#16a34a";
+  const color = selected ? "#f59e0b" : active ? "#fbbf24" : "#2546f0";
   return (
     <group position={m.xyz}>
       <mesh
@@ -106,14 +108,16 @@ function Marker({
         onPointerOut={() => onHover(false)}
       >
         <sphereGeometry args={[Math.max(m.size / 2, 0.05), 24, 16]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.25} transparent opacity={dimmed ? 0.3 : 0.85} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.25} transparent depthWrite={false} opacity={dimmed ? 0.12 : active || selected ? 0.5 : 0.28} />
       </mesh>
       <Billboard follow lockZ={false}>
         <mesh position={[0, 0, 0.001]} renderOrder={10}>
           <planeGeometry args={[Math.max(m.size, 0.12) * 0.9, Math.max(m.size, 0.12) * 0.45]} />
-          <meshBasicMaterial color="#000000" transparent opacity={0.75} depthTest={false} />
+          <meshBasicMaterial color="#101b33" transparent opacity={0.85} depthTest={false} />
         </mesh>
         <Text
+          font={LABEL_FONT}
+          characters="#0123456789"
           fontSize={Math.max(m.size, 0.12) * 0.3}
           color="#ffffff"
           anchorX="center"
@@ -286,7 +290,7 @@ export default function Viewer(props: ViewerProps) {
       gl={{ preserveDrawingBuffer: true }}
       onPointerMissed={() => props.onSelectObject(null)}
     >
-      <color attach="background" args={["#0b0d13"]} />
+      <color attach="background" args={["#f3f5fa"]} />
       <Ready onReady={props.onReady} />
       <ambientLight intensity={0.9} />
       <directionalLight position={[3, -4, 6]} intensity={1.2} />

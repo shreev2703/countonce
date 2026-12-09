@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { m } from "framer-motion";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import type * as THREE from "three";
 
@@ -20,7 +21,6 @@ import { MotionProvider } from "@/components/motion/motion-provider";
 import { cn } from "@/lib/utils";
 
 import { CountCard } from "./count-card";
-import { PhotoTile } from "./photo-tile";
 import { ExplainTab, PhotosTab, TechnicalDetails, WarningsTab, type PanelCtx } from "./panels";
 import type { ViewCommand } from "./viewer";
 import { ViewerBoundary } from "./viewer-boundary";
@@ -46,7 +46,7 @@ function LiveViewer(props: Omit<ComponentProps<typeof Viewer>, "maxPoints" | "re
   return <Viewer {...props} maxPoints={phone ? MAX_POINTS_PHONE : MAX_POINTS_DESKTOP} reducedMotion={reducedMotion} />;
 }
 
-const TABS = ["Photos", "Explain", "Warnings"] as const;
+const TABS = ["Explain", "Warnings"] as const;
 type Tab = (typeof TABS)[number];
 
 export function ResultsExperience({ scene }: { scene: DemoScene }) {
@@ -61,12 +61,11 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
     enabled: view3d,
   });
 
-  const [tab, setTab] = useState<Tab>("Photos");
+  const [tab, setTab] = useState<Tab>("Explain");
   const [selectedObject, setSelectedObject] = useState<number | null>(null);
   const [hoverObject, setHoverObject] = useState<number | null>(null);
   const [selectedCamera, setSelectedCamera] = useState<number | null>(null);
   const [showRejected, setShowRejected] = useState(false);
-  const [inspector, setInspector] = useState(true);
   const [command, setCommand] = useState<ViewCommand>({ kind: "reset", n: 0 });
   const glRef = useRef<THREE.WebGLRenderer | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -158,19 +157,31 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
 
   return (
     <MotionProvider>
-      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6">
-        <header>
-          <h1 className="text-2xl font-semibold tracking-tight first-letter:uppercase">{scene.manifest.label}</h1>
-          <p className="text-sm text-muted-foreground" data-testid="honesty">
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-8">
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-sm text-muted-foreground">
+              <Link href="/demo" className="hover:text-foreground">
+                Demo
+              </Link>
+              <span aria-hidden> / </span>
+              <span className="first-letter:uppercase">{scene.manifest.label}</span>
+            </p>
+            <h1 className="mt-1 font-display text-3xl font-semibold first-letter:uppercase sm:text-4xl">{scene.manifest.label}</h1>
+          </div>
+          <p className="rounded-full border border-border bg-white px-3 py-1 text-sm text-muted-foreground" data-testid="honesty">
             Precomputed example.
             {scene.provenance.synthetic && " This is a synthetic test scene, not a real photo capture."}
           </p>
         </header>
-        <CountCard scene={scene} />
 
-        <div className={cn("grid grid-cols-1 gap-4", inspector && "lg:grid-cols-[minmax(0,1fr)_380px]")}>
-          <section aria-label="3D viewer" className="flex min-w-0 flex-col gap-2">
-            <div ref={frameRef} className="surface relative h-[62vh] min-h-96 w-full overflow-hidden rounded-2xl lg:h-[70vh]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
+          <div className="lg:sticky lg:top-24 lg:self-start">
+            <CountCard scene={scene} />
+          </div>
+
+          <section aria-label="3D viewer" className="flex min-w-0 flex-col gap-3">
+            <div ref={frameRef} className="surface relative h-[62vh] min-h-96 w-full overflow-hidden rounded-[22px] bg-[#f3f5fa] lg:h-[68vh]">
               <div
                 tabIndex={0}
                 role="application"
@@ -192,7 +203,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                       {pts.isError && <p role="alert" className="text-sm">Could not load the 3D points.</p>}
                       <button
                         type="button"
-                        className="glass-btn"
+                        className="rounded-full bg-ink px-5 py-2 text-sm font-medium text-white disabled:opacity-50"
                         disabled={view3d && !pts.isError}
                         onClick={() => (pts.isError ? void pts.refetch() : setView3d(true))}
                       >
@@ -231,14 +242,11 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                 )}
               </div>
 
-              <div className="glass absolute left-3 right-3 top-3 flex flex-wrap items-center gap-1 rounded-xl p-1.5 sm:right-auto" role="toolbar" aria-label="Viewer controls">
-                <button type="button" className="glass-btn" onClick={() => { setSelectedCamera(null); run("reset"); }}>Reset</button>
-                <button type="button" className="glass-btn" onClick={() => run("top")}>Top view</button>
-                <button type="button" className="glass-btn" onClick={screenshot} disabled={!pts.data}>Screenshot</button>
-                <button type="button" className="glass-btn" onClick={fullscreen}>Fullscreen</button>
-                <button type="button" className="glass-btn max-lg:hidden" aria-expanded={inspector} aria-controls="inspector" onClick={() => setInspector((v) => !v)}>
-                  {inspector ? "Hide panel" : "Show panel"}
-                </button>
+              <div className="glass absolute left-3 top-3 flex flex-wrap items-center gap-0.5 rounded-full p-1" role="toolbar" aria-label="Viewer controls">
+                <button type="button" className="glass-btn rounded-full" onClick={() => { setSelectedCamera(null); run("reset"); }}>Reset</button>
+                <button type="button" className="glass-btn rounded-full" onClick={() => run("top")}>Top view</button>
+                <button type="button" className="glass-btn rounded-full" onClick={screenshot} disabled={!pts.data}>Screenshot</button>
+                <button type="button" className="glass-btn rounded-full" onClick={fullscreen}>Fullscreen</button>
                 {rejected.length > 0 && (
                   <label className="flex items-center gap-1.5 px-2 text-sm">
                     <input type="checkbox" checked={showRejected} onChange={(e) => setShowRejected(e.target.checked)} />
@@ -247,7 +255,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                 )}
               </div>
 
-              <div role="group" aria-label="Counted objects" className="glass absolute bottom-3 left-1/2 flex w-max max-w-[calc(100%-24px)] -translate-x-1/2 gap-1 overflow-x-auto rounded-full p-1.5">
+              <div role="group" aria-label="Counted objects" className="glass absolute bottom-3 left-1/2 flex w-max max-w-[calc(100%-24px)] -translate-x-1/2 gap-1 overflow-x-auto rounded-full p-1">
                 {scene.markers.markers.map((marker) => (
                   <button
                     key={marker.id}
@@ -259,7 +267,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                     onPointerEnter={() => setHoverObject(marker.id)}
                     onPointerLeave={() => setHoverObject(null)}
                     className={cn(
-                      "shrink-0 rounded-full px-3 py-1 text-sm tabular-nums transition-colors",
+                      "h-8 min-w-8 shrink-0 rounded-full px-2.5 text-sm font-medium tabular-nums transition-colors",
                       highlightObject === marker.id ? "bg-accent text-accent-foreground" : "hover:bg-muted",
                     )}
                   >
@@ -268,14 +276,24 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                 ))}
               </div>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Drag to rotate, scroll or pinch to zoom. Pick a number to fly to that object, or a photo below to stand
-              where it was taken.
+            <p className="text-sm text-muted-foreground">
+              Drag to rotate, scroll to zoom. Pick a number to fly to that object, or a photo to stand where it was taken.
             </p>
-          </section>
 
-          <section id="inspector" aria-label="Details panel" className={cn("surface min-w-0 rounded-2xl p-3", !inspector && "lg:hidden")}>
-            <div role="tablist" aria-label="Result details" className="mb-3 flex gap-1 rounded-xl bg-muted p-1">
+            <div aria-label="Photo strip" role="region" className="pt-2">
+              <PhotosTab ctx={ctx} onFly={selectCamera} selectedCamera={selectedCamera} />
+            </div>
+          </section>
+        </div>
+
+        <section id="inspector" aria-labelledby="closer" className="surface min-w-0 rounded-[22px] p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 id="closer" className="font-display text-2xl font-semibold">
+                Why each one was counted once
+              </h2>
+            </div>
+            <div role="tablist" aria-label="Result details" className="flex gap-1 rounded-full bg-muted p-1">
               {TABS.map((t, i) => (
                 <button
                   key={t}
@@ -290,14 +308,14 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                     const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
                     if (!d) return;
                     e.stopPropagation();
-                    const next = TABS[(i + d + TABS.length) % TABS.length] ?? "Photos";
+                    const next = TABS[(i + d + TABS.length) % TABS.length] ?? "Explain";
                     setTab(next);
                     document.getElementById(`tab-${next}`)?.focus();
                   }}
-                  className={cn("relative flex-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-sm font-medium", tab === t ? "text-foreground" : "text-muted-foreground")}
+                  className={cn("relative whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium", tab === t ? "text-foreground" : "text-muted-foreground")}
                 >
                   {tab === t && (
-                    <m.span aria-hidden layoutId="tab-indicator" className="absolute inset-0 rounded-lg border border-border bg-white/10" transition={{ type: "spring", stiffness: 480, damping: 38 }} />
+                    <m.span aria-hidden layoutId="tab-indicator" className="absolute inset-0 rounded-full bg-white shadow-sm" transition={{ type: "spring", stiffness: 480, damping: 38 }} />
                   )}
                   <span className="relative">
                     {t}
@@ -306,43 +324,14 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                 </button>
               ))}
             </div>
-            <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} tabIndex={0} className="max-h-[60vh] overflow-y-auto p-1">
-              {tab === "Photos" && <PhotosTab ctx={ctx} />}
-              {tab === "Explain" && <ExplainTab ctx={ctx} />}
-              {tab === "Warnings" && <WarningsTab scene={scene} />}
-            </div>
-          </section>
-        </div>
-
-        <section aria-label="Photo strip">
-          <ul className="flex gap-2 overflow-x-auto p-1">
-            {cameras.map((cam) => (
-              <li key={cam.view} className="w-40 shrink-0">
-                <button
-                  type="button"
-                  data-testid={`strip-${cam.view}`}
-                  aria-pressed={selectedCamera === cam.view}
-                  aria-label={`Photo ${cam.view + 1}: fly to this camera`}
-                  onClick={() => selectCamera(selectedCamera === cam.view ? null : cam.view)}
-                  className={cn("block w-full rounded-md transition-transform hover:-translate-y-0.5", selectedCamera === cam.view && "ring-2 ring-accent")}
-                >
-                  <PhotoTile
-                    base={scene.base}
-                    frame={scene.manifest.frames[cam.view] ?? ""}
-                    cam={cam}
-                    detections={detections.filter((d) => d.view === cam.view)}
-                    highlightObject={highlightObject}
-                    onSelectObject={() => {}}
-                    onHoverObject={setHoverObject}
-                    interactive={false}
-                  />
-                </button>
-              </li>
-            ))}
-          </ul>
+          </div>
+          <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} tabIndex={0} className="mt-5">
+            {tab === "Explain" && <ExplainTab ctx={ctx} />}
+            {tab === "Warnings" && <WarningsTab scene={scene} />}
+          </div>
         </section>
 
-        <details className="surface rounded-2xl p-4" data-testid="tech-details">
+        <details className="rounded-[22px] border border-border bg-white p-5" data-testid="tech-details">
           <summary className="cursor-pointer text-sm font-semibold">Technical details</summary>
           <div className="mt-4">
             <TechnicalDetails scene={scene} />

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { BenchmarkExplorer } from "@/components/benchmark/explorer";
 import { PageShell } from "@/components/chrome/site-chrome";
+import { ResearchHeader } from "@/components/research/research-tabs";
 import { loadFuji, loadSynth, type FujiSummary, type SynthRow } from "@/lib/benchmark";
 
 export const metadata: Metadata = {
@@ -106,12 +107,12 @@ export default function BenchmarkPage() {
   const synth = loadSynth();
   return (
     <PageShell>
-      <div className="mx-auto max-w-5xl px-4 py-10">
-        <h1 className="text-3xl font-semibold">Benchmark</h1>
-        <p className="mt-2 max-w-2xl text-muted-foreground">
-          CountOnce against the obvious shortcuts: adding up per-photo counts (Sum), taking the largest (Max) or the
-          middle one (Median). Results are shown as measured, including where CountOnce does worse.
-        </p>
+      <div className="mx-auto max-w-6xl px-5 py-12">
+        <ResearchHeader
+          current="/benchmark"
+          title="Benchmark"
+          intro="CountOnce against the obvious shortcuts: adding up per-photo counts (Sum), taking the largest (Max) or the middle one (Median). Results are shown as measured, including where CountOnce does worse."
+        />
         {!fuji && !synth && <Empty />}
 
         {(fuji || synth) && (

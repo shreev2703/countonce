@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PageShell } from "@/components/chrome/site-chrome";
+import { ResearchHeader } from "@/components/research/research-tabs";
 import { Walkthrough } from "@/components/explain/walkthrough";
 import { listDemoScenes, type DemoCard } from "@/lib/demo-index";
 import { parseResult } from "@/lib/schemas/result";
@@ -137,11 +138,12 @@ export default function HowItWorks() {
   const scene = listDemoScenes()[0];
   return (
     <PageShell>
-      <div className="mx-auto max-w-5xl px-4 py-10">
-        <h1 className="text-3xl font-semibold">How it works</h1>
-        <p className="mt-2 max-w-2xl text-muted-foreground">
-          Four stages turn a handful of photos into one count. Step through them on a recorded run.
-        </p>
+      <div className="mx-auto max-w-6xl px-5 py-12">
+        <ResearchHeader
+          current="/how-it-works"
+          title="How it works"
+          intro="Step through one real run of the pipeline: what the detector found, where each detection landed in 3D, which ones were merged and why, and the final count."
+        />
         {scene ? (
           <>
             {scene.synthetic && (

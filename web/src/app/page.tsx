@@ -1,147 +1,158 @@
 import Link from "next/link";
 
-import { DemoSceneCard } from "@/components/chrome/demo-card";
 import { PageShell } from "@/components/chrome/site-chrome";
-import { HeroDiagram } from "@/components/landing/hero-diagram";
+import { CountScroll } from "@/components/landing/count-scroll";
 import { MotionProvider } from "@/components/motion/motion-provider";
-import { SpotlightCard } from "@/components/motion/spotlight-card";
-import { Button } from "@/components/ui/button";
 import { loadFuji, type FujiSummary } from "@/lib/benchmark";
 import { listDemoScenes } from "@/lib/demo-index";
 
 const PHOTOS = 10;
 
-/** Evidence lines come from the benchmark summary; a missing value gives the empty state. */
-function proofPoints(fuji: FujiSummary | null) {
+const STEPS = [
+  {
+    title: "Take a few photos",
+    body: "Walk around the tree, shelf or field and take 5 to 20 ordinary phone photos. No depth sensor, no markers.",
+  },
+  {
+    title: "CountOnce rebuilds the scene",
+    body: "It finds every apple, box or plant in each photo, then places each one in a single shared 3D scene.",
+  },
+  {
+    title: "Get one number you can check",
+    body: "Sightings in the same spot are merged. You get a count, a range, and the reason behind every merge.",
+  },
+];
+
+/** The 10-photo Fuji-SfM row, or null when the benchmark has not been run. */
+function evidence(fuji: FujiSummary | null) {
   const mae = (method: string) =>
     fuji?.cells.find((c) => c.method === method && c.k === PHOTOS && c.metric === "mae");
-  const [v2, sum, max] = [mae("countonce_v2"), mae("sum"), mae("max")];
-  return [
-    {
-      title: "Compared with adding up per-photo counts",
-      body: "Counting each photo and summing double-counts every object seen twice.",
-      evidence:
-        v2 && sum && max
-          ? `On real apple trees with ${PHOTOS} photos, the mean count error in apples was ${v2.estimate.toFixed(1)} for CountOnce v2, ${sum.estimate.toFixed(1)} for the sum and ${max.estimate.toFixed(1)} for the largest single-photo count (lower is better). These errors are large.`
-          : null,
-    },
-    {
-      title: "Ordinary photos, no depth sensor",
-      body: "The 3D scene is estimated from the photos themselves.",
-      evidence: null,
-    },
-    {
-      title: "Benchmark with confidence intervals",
-      body: "Methods are compared on public data, including where CountOnce does worse.",
-      evidence: v2 ? `${v2.n} held-out test trees, with 95% bootstrap intervals.` : null,
-    },
+  const rows = [
+    { label: "CountOnce", cell: mae("countonce_v2"), ours: true },
+    { label: "Adding up every photo", cell: mae("sum"), ours: false },
+    { label: "Biggest single photo", cell: mae("max"), ours: false },
   ];
+  if (rows.some((r) => !r.cell)) return null;
+  return { rows: rows as { label: string; cell: NonNullable<(typeof rows)[number]["cell"]>; ours: boolean }[], n: rows[0]!.cell!.n };
 }
-
-const STEPS = [
-  ["Detect", "An open-vocabulary detector finds your target in every photo."],
-  ["Lift to 3D", "A feed-forward model places each detection in a shared 3D scene."],
-  ["Merge", "Detections that are the same physical object are merged, with the reason recorded."],
-  ["Count", "You get one number, a range showing how sensitive it is to settings, and warnings."],
-];
 
 export default function Home() {
   const scenes = listDemoScenes();
   const hero = scenes[0];
-  const points = proofPoints(loadFuji());
-  const rise = (i: number) => ({ animationDelay: `${i * 80}ms` });
-  const heading = "text-2xl font-semibold tracking-tight";
-  return (
-    <PageShell obsidian>
-      <MotionProvider>
-        <section className="mx-auto grid max-w-6xl gap-10 px-4 py-14 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:py-20">
-          <div>
-            <p className="rise surface mb-5 inline-flex rounded-full px-3 py-1 text-xs text-muted-foreground" style={rise(0)}>
-              Research prototype
-            </p>
-            <h1 className="rise text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl" style={rise(1)}>
-              Count anything from a few photos, without counting it twice.
-            </h1>
-            <p className="rise mt-5 text-lg text-muted-foreground" style={rise(2)}>
-              CountOnce merges what every photo saw into one 3D scene, so an object that appears in
-              five photos is counted once.
-            </p>
-            <p className="rise mt-2 text-sm text-muted-foreground" style={rise(3)}>
-              It is not yet accurate on real photos.
-            </p>
-            <div className="rise mt-7 flex flex-wrap gap-3" style={rise(4)}>
-              <Button asChild size="lg">
-                <Link href={hero ? `/demo/${hero.id}` : "/demo"}>Explore the interactive demo</Link>
-              </Button>
-              <Button size="lg" variant="outline" disabled>
-                Count your own photos: coming soon
-              </Button>
-            </div>
-          </div>
-          <HeroDiagram />
-        </section>
+  const demoHref = hero ? `/demo/${hero.id}` : "/demo";
+  const ev = evidence(loadFuji());
+  const max = ev ? Math.max(...ev.rows.map((r) => r.cell.estimate)) : 1;
 
-        <section aria-labelledby="how" className="mx-auto max-w-6xl px-4 py-10">
-          <h2 id="how" className={heading}>
+  return (
+    <PageShell>
+      <MotionProvider>
+        <CountScroll demoHref={demoHref} />
+
+        <section aria-labelledby="how" className="mx-auto max-w-6xl px-5 pt-24">
+          <h2 id="how" className="font-display text-4xl font-semibold sm:text-5xl">
             How it works
           </h2>
-          <ol className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {STEPS.map(([title, body], i) => (
-              <li key={title}>
-                <SpotlightCard>
-                  <p className="tabular text-xs text-muted-foreground">Step {i + 1}</p>
-                  <h3 className="mt-1 font-semibold">{title}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{body}</p>
-                </SpotlightCard>
+          <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="relative border-t border-border pt-6">
+                <span className="absolute -top-px left-0 h-px w-16 bg-cobalt" aria-hidden />
+                <p className="tabular font-display text-5xl font-semibold text-cobalt/90">{i + 1}</p>
+                <h3 className="mt-4 text-lg font-semibold">{s.title}</h3>
+                <p className="mt-2 max-w-sm text-muted-foreground">{s.body}</p>
               </li>
             ))}
           </ol>
         </section>
 
-        <section aria-labelledby="proof" className="mx-auto max-w-6xl px-4 py-10">
-          <h2 id="proof" className={heading}>
-            What we claim, and the evidence
-          </h2>
-          <p className="mt-1 text-sm">
-            <Link href="/benchmark" className="underline underline-offset-4">
-              See the full benchmark
+        {hero && (
+          <section aria-labelledby="demo" className="mx-auto max-w-6xl px-5 pt-28">
+            <Link
+              href={demoHref}
+              className="group relative grid overflow-hidden rounded-[28px] bg-ink text-white md:grid-cols-[1fr_1.25fr]"
+            >
+              <div className="relative z-10 flex flex-col justify-between gap-10 p-8 sm:p-10">
+                <div>
+                  <h2 id="demo" className="font-display text-3xl font-semibold sm:text-4xl">
+                    Orbit a run in 3D
+                  </h2>
+                  <p className="mt-3 max-w-sm text-white/70">
+                    Fly to any object, stand where each photo was taken, and see exactly which sightings were merged
+                    and why.
+                  </p>
+                </div>
+                <div>
+                  <p className="tabular font-display text-5xl font-semibold">
+                    {hero.count}
+                    <span className="ml-3 align-middle font-sans text-base font-normal tracking-normal text-white/60">
+                      {hero.prompt}s from {hero.nFrames} photos
+                    </span>
+                  </p>
+                  <p className="mt-6 inline-flex items-center rounded-full bg-white px-5 py-2.5 text-sm font-medium text-ink transition-transform group-hover:translate-x-1">
+                    Open the demo
+                  </p>
+                </div>
+              </div>
+              <div className="relative m-2 min-h-72 overflow-hidden rounded-[22px] bg-[#f3f5fa] md:min-h-[26rem]">
+                {/* eslint-disable-next-line @next/next/no-img-element -- static poster of the 3D view */}
+                <img
+                  src={hero.poster ?? hero.thumb ?? ""}
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                />
+              </div>
             </Link>
-          </p>
-          <ul className="mt-5 grid gap-4 md:grid-cols-3">
-            {points.map((p) => (
-              <li key={p.title}>
-                <SpotlightCard>
-                  <h3 className="font-semibold">{p.title}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{p.body}</p>
-                  {p.evidence ? (
-                    <p className="tabular mt-3 border-t border-border pt-3 text-sm">{p.evidence}</p>
-                  ) : (
-                    <p className="mt-3 rounded-md border border-dashed border-border p-3 text-sm text-muted-foreground">
-                      No published number yet.
-                    </p>
-                  )}
-                </SpotlightCard>
-              </li>
-            ))}
-          </ul>
-        </section>
+            {hero.synthetic && (
+              <p className="mt-3 text-sm text-muted-foreground">
+                This demo is a synthetic test scene. Real-photo scenes are added once they have been run and checked.
+              </p>
+            )}
+          </section>
+        )}
 
-        <section aria-labelledby="gallery" className="mx-auto max-w-6xl px-4 py-10">
-          <div className="flex items-baseline justify-between">
-            <h2 id="gallery" className={heading}>
-              Demo gallery
-            </h2>
-            <Link href="/demo" className="text-sm underline underline-offset-4">
-              See all
-            </Link>
+        <section aria-labelledby="proof" className="mx-auto max-w-6xl px-5 pt-28">
+          <div className="grid gap-10 md:grid-cols-[1fr_1.2fr] md:items-start">
+            <div>
+              <h2 id="proof" className="font-display text-4xl font-semibold sm:text-5xl">
+                Honest numbers
+              </h2>
+              <p className="mt-4 max-w-md text-muted-foreground">
+                CountOnce is a research prototype. On real apple trees it beats adding up the photos, but the biggest
+                single photo still does better, and no method here is accurate enough to rely on yet. Every result,
+                including where CountOnce loses, is on the research page.
+              </p>
+              <Link href="/research" className="mt-6 inline-flex font-medium text-cobalt underline-offset-4 hover:underline">
+                Read the research
+              </Link>
+            </div>
+            {ev ? (
+              <figure className="surface rounded-[22px] p-6 sm:p-8">
+                <figcaption className="text-sm text-muted-foreground">
+                  Average miss on {ev.n} held-out apple trees, {PHOTOS} photos each. Lower is better.
+                </figcaption>
+                <ul className="mt-6 space-y-5">
+                  {ev.rows.map((r) => (
+                    <li key={r.label}>
+                      <div className="flex items-baseline justify-between gap-4 text-sm">
+                        <span className={r.ours ? "font-semibold" : "text-muted-foreground"}>{r.label}</span>
+                        <span className="tabular font-medium">{r.cell.estimate.toFixed(1)} apples</span>
+                      </div>
+                      <div className="mt-2 h-2.5 rounded-full bg-muted">
+                        <div
+                          className={r.ours ? "h-full rounded-full bg-cobalt" : "h-full rounded-full bg-foreground/25"}
+                          style={{ width: `${(r.cell.estimate / max) * 100}%` }}
+                        />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-6 text-xs text-muted-foreground">Fuji-SfM dataset. Intervals and every other setting are on the benchmark page.</p>
+              </figure>
+            ) : (
+              <p className="rounded-[22px] border border-dashed border-border p-8 text-muted-foreground">
+                Benchmark numbers appear here once a run has produced them.
+              </p>
+            )}
           </div>
-          <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {scenes.map((s) => (
-              <li key={s.id}>
-                <DemoSceneCard scene={s} />
-              </li>
-            ))}
-          </ul>
         </section>
       </MotionProvider>
     </PageShell>

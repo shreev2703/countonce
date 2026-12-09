@@ -175,10 +175,13 @@ def build_scene(
     (out / "overlays").mkdir(exist_ok=True)
     (out / "thumbs").mkdir(exist_ok=True)
     overlay_names = []
-    for src in sorted((run_dir / "overlays").iterdir()):
+    # Thumbnails come from the clean input photos: the web viewer draws its own numbered boxes,
+    # so a thumbnail cut from the overlay would show two sets of labels.
+    for src, image in zip(sorted((run_dir / "overlays").iterdir()), images, strict=False):
         with Image.open(src) as raw:
-            im = raw.convert("RGB")
-            im.save(out / "overlays" / f"{src.stem}.png")
+            raw.convert("RGB").save(out / "overlays" / f"{src.stem}.png")
+        with Image.open(image) as photo:
+            im = photo.convert("RGB")
             h = max(1, round(im.height * THUMB_WIDTH / im.width))
             im.resize((THUMB_WIDTH, h)).save(out / "thumbs" / f"{src.stem}.jpg", quality=80)
         overlay_names.append(src.stem)

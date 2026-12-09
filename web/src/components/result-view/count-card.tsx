@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
 import type { DemoScene } from "@/lib/result-view/demo";
 import { confidenceBadge, csvForResult } from "@/lib/result-view/model";
 import { plainInterval, usesTestBackends } from "@/lib/result-view/plain";
@@ -14,10 +13,15 @@ const BADGE = {
   Low: "border-dotted text-status-rejected",
 } as const;
 
+const plural = (word: string, n: number) => (n === 1 || word.endsWith("s") ? word : `${word}s`);
+
+/** The answer: one number, how it was reached (sightings to objects), how sure it is, and exports. */
 export function CountCard({ scene }: { scene: DemoScene }) {
   const { result } = scene;
   const conf = confidenceBadge(result);
   const [shared, setShared] = useState(false);
+  const sightings = Object.values(result.per_frame_counts).reduce((s, n) => s + n, 0);
+  const photos = scene.manifest.frames.length;
 
   const downloadCsv = () => {
     const url = URL.createObjectURL(new Blob([csvForResult(result)], { type: "text/csv" }));
@@ -35,9 +39,10 @@ export function CountCard({ scene }: { scene: DemoScene }) {
       setShared(false);
     }
   };
+  const action = "rounded-full border border-border bg-white px-3.5 py-1.5 text-sm font-medium transition-colors hover:border-foreground/30";
 
   return (
-    <section aria-labelledby="count-heading" className="surface flex flex-col gap-4 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between">
+    <section aria-labelledby="count-heading" className="surface flex flex-col gap-6 rounded-[22px] p-6">
       <div>
         <h2 id="count-heading" className="sr-only">
           Count result
@@ -45,40 +50,64 @@ export function CountCard({ scene }: { scene: DemoScene }) {
         <p className="text-sm text-muted-foreground">Counting &ldquo;{result.prompt}&rdquo;</p>
         <p
           data-testid="count"
-          className="text-6xl font-semibold leading-none tabular-nums"
+          className="tabular mt-1 font-display text-[5.5rem] font-semibold leading-[0.9] text-cobalt"
           aria-label={`Count: ${result.count} ${result.prompt}, ${plainInterval(result)}`}
         >
           {result.count}
         </p>
-        <p className="mt-2 text-sm" data-testid="interval">
-          {plainInterval(result)}
+        <p className="mt-2 font-medium">
+          {plural(result.prompt, result.count)}, each counted once
         </p>
-        <p className="mt-2 text-sm">
+      </div>
+
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border text-sm">
+        <div className="bg-white p-3">
+          <dt className="text-muted-foreground">Found across photos</dt>
+          <dd className="tabular mt-0.5 font-display text-2xl font-semibold text-amber">{sightings}</dd>
+        </div>
+        <div className="bg-white p-3">
+          <dt className="text-muted-foreground">Photos used</dt>
+          <dd className="tabular mt-0.5 font-display text-2xl font-semibold">{photos}</dd>
+        </div>
+      </dl>
+      <p className="-mt-3 text-sm text-muted-foreground">
+        {sightings - result.count > 0
+          ? `${sightings - result.count} of the ${sightings} sightings were the same object seen again, so they were merged.`
+          : "No sighting was a repeat of another."}
+      </p>
+
+      <div className="border-t border-border pt-5 text-sm">
+        <p className="font-medium">How sure is this?</p>
+        <p className="mt-2">
           <span
             data-testid="confidence"
-            className={cn("inline-flex rounded-full border-2 px-2.5 py-0.5 text-xs font-semibold", BADGE[conf.level])}
+            className={cn("mr-2 inline-flex rounded-full border-2 px-2.5 py-0.5 text-xs font-semibold", BADGE[conf.level])}
           >
             {conf.level} confidence
-          </span>{" "}
-          <span className="text-muted-foreground">because {conf.reason}</span>
+          </span>
+          <span data-testid="interval" className="text-muted-foreground">
+            The real count is {plainInterval(result)}
+          </span>
         </p>
+        <p className="mt-2 text-muted-foreground">Because {conf.reason}.</p>
         {usesTestBackends(result) && (
-          <p className="mt-2 max-w-xl text-sm text-muted-foreground">
+          <p className="mt-3 rounded-xl bg-muted p-3 text-muted-foreground">
             This example uses a simple colour detector and known camera positions. It shows how merging works, not how
             accurate CountOnce is on real photos.
           </p>
         )}
       </div>
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" onClick={() => window.print()}>
-          Print
-        </Button>
-        <Button type="button" variant="outline" onClick={downloadCsv}>
+
+      <div className="flex flex-wrap gap-2 border-t border-border pt-5">
+        <button type="button" className={action} onClick={downloadCsv}>
           Download CSV
-        </Button>
-        <Button type="button" variant="outline" onClick={share}>
+        </button>
+        <button type="button" className={action} onClick={share}>
           {shared ? "Link copied" : "Copy link"}
-        </Button>
+        </button>
+        <button type="button" className={action} onClick={() => window.print()}>
+          Print
+        </button>
       </div>
     </section>
   );

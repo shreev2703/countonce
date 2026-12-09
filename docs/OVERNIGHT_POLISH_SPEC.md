@@ -1,5 +1,12 @@
 # CountOnce Overnight Polish & UI Overhaul Spec
 
+> [!IMPORTANT]
+> **Light theme is locked (2026-12-08).** The light redesign (scroll-to-merge hero, Research tab,
+> bundled Geist/Bricolage fonts, clean demo thumbnails) supersedes §1–4 below. The approved visual
+> references are in `docs/design-refs/` (`1 Home hero.png`, `2 Home merging on scroll.png`,
+> `3 Demo page.png`, `4 Research tab.png`). The site is a **light theme** and MUST NOT be reverted
+> to a dark/obsidian theme. Tasks U1–U3 are superseded; do not redo them. §5 onward still applies.
+
 ## 1. Fix React 19 / Next.js 16 3D Viewer Crash (`U1`)
 - In `web/src/components/result-view/viewer.tsx` (around line 109 inside `Marker`), replace `@react-three/drei`'s `<Html>` with WebGL-native `<Billboard>` and `<Text>` (with a crisp dark pill/badge background mesh or outline).
 - Must permanently eliminate both Next.js dev errors:

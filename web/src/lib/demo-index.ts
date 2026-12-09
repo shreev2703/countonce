@@ -12,6 +12,8 @@ export interface DemoCard {
   gtCount: number | null;
   nFrames: number;
   thumb: string | null;
+  /** A still of the 3D view (`poster.png`), when one has been rendered for the scene. */
+  poster: string | null;
   synthetic: boolean;
 }
 
@@ -39,6 +41,7 @@ export function listDemoScenes(root = join(process.cwd(), "public", "demo")): De
       gtCount: m.gt_count ?? null,
       nFrames: m.frames.length,
       thumb,
+      poster: existsSync(join(dir, "poster.png")) ? `/demo/${e.name}/poster.png` : null,
       synthetic,
     });
   }

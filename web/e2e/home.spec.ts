@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 test("home renders and has no serious accessibility violations", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("without counting it twice");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Count it once");
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
     .analyze();
@@ -11,15 +11,24 @@ test("home renders and has no serious accessibility violations", async ({ page }
   expect(serious, JSON.stringify(serious, null, 2)).toEqual([]);
 });
 
-test("proof points show measured numbers or an empty state, and the example link works", async ({ page }) => {
+test("honest numbers show measured values, and the demo link works", async ({ page }) => {
   await page.goto("/");
-  // Fuji numbers come from the committed benchmark summary; phone photos have none yet.
-  await expect(page.getByText("40.1 for CountOnce v2")).toBeVisible();
-  await expect(page.getByText("No published number yet")).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Count your own photos: coming soon" })).toBeDisabled();
-  await expect(page.getByText("Illustration of the idea, not a measured result.")).toBeVisible();
+  // Fuji numbers come from the committed benchmark summary.
+  await expect(page.getByText("40.1 apples")).toBeVisible();
+  await expect(page.getByText("68.2 apples")).toBeVisible();
   await page.getByRole("link", { name: "Explore the interactive demo" }).click();
   await expect(page).toHaveURL(/\/demo\/tiny$/);
+});
+
+test("research tab links the overview, method and benchmark pages", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Research" }).click();
+  await expect(page).toHaveURL(/\/research$/);
+  const tabs = page.getByRole("navigation", { name: "Research sections" });
+  await tabs.getByRole("link", { name: "Benchmark" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Benchmark" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Research sections" }).getByRole("link", { name: "Method" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "How it works" })).toBeVisible();
 });
 
 test("demo gallery lists the exported scenes", async ({ page }) => {

@@ -27,7 +27,19 @@ export interface PanelCtx {
   onHoverObject: (id: number | null) => void;
 }
 
-export function PhotosTab({ ctx }: { ctx: PanelCtx }) {
+/**
+ * The photos, with every detection drawn on them. Boxes select objects; the caption button stands
+ * the 3D camera where the photo was taken (when `onFly` is given).
+ */
+export function PhotosTab({
+  ctx,
+  onFly,
+  selectedCamera = null,
+}: {
+  ctx: PanelCtx;
+  onFly?: (view: number | null) => void;
+  selectedCamera?: number | null;
+}) {
   const [filter, setFilter] = useState<Status | "all">("all");
   const filters: [Status | "all", string][] = [
     ["all", "All"],
@@ -37,7 +49,7 @@ export function PhotosTab({ ctx }: { ctx: PanelCtx }) {
   ];
   return (
     <div>
-      <div role="group" aria-label="Filter detections by status" className="mb-3 flex flex-wrap gap-2">
+      <div role="group" aria-label="Filter detections by status" className="mb-3 flex flex-wrap gap-1.5">
         {filters.map(([f, label]) => (
           <button
             key={f}
@@ -45,18 +57,21 @@ export function PhotosTab({ ctx }: { ctx: PanelCtx }) {
             aria-pressed={filter === f}
             onClick={() => setFilter(f)}
             className={cn(
-              "rounded-full border border-border px-3 py-1 text-sm",
-              filter === f && "bg-accent text-accent-foreground",
+              "rounded-full border border-border bg-white px-3 py-1 text-sm transition-colors hover:border-foreground/30",
+              filter === f && "border-transparent bg-ink text-white hover:border-transparent",
             )}
           >
             {label}
           </button>
         ))}
       </div>
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+      <ul aria-label="Photos" className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
         {ctx.cameras.map((cam) => {
           const frame = ctx.scene.manifest.frames[cam.view] ?? "";
           const dets = ctx.detections.filter((d) => d.view === cam.view && (filter === "all" || d.status === filter));
+          const all = ctx.detections.filter((d) => d.view === cam.view && d.status !== "rejected");
+          const fresh = all.filter((d) => d.status === "new").length;
+          const here = selectedCamera === cam.view;
           return (
             <li key={cam.view} data-testid={`photo-${cam.view}`}>
               <PhotoTile
@@ -67,10 +82,32 @@ export function PhotosTab({ ctx }: { ctx: PanelCtx }) {
                 highlightObject={ctx.highlightObject}
                 onSelectObject={ctx.onSelectObject}
                 onHoverObject={ctx.onHoverObject}
+                className={cn("rounded-xl", here && "ring-2 ring-cobalt ring-offset-2 ring-offset-background")}
               />
-              <p className="mt-1 text-sm text-muted-foreground">
-                Photo {cam.view + 1}: {dets.length} {dets.length === 1 ? "sighting" : "sightings"}
-              </p>
+              {onFly ? (
+                <button
+                  type="button"
+                  data-testid={`strip-${cam.view}`}
+                  aria-pressed={here}
+                  aria-label={`Photo ${cam.view + 1}: fly to this camera`}
+                  onClick={() => onFly(here ? null : cam.view)}
+                  className="group mt-1.5 flex w-full items-baseline justify-between gap-2 rounded-md text-left text-xs"
+                >
+                  <span>
+                    <span className="font-medium">Photo {cam.view + 1}</span>{" "}
+                    <span className="text-muted-foreground">
+                      {all.length} found, {fresh} new
+                    </span>
+                  </span>
+                  <span className={cn("shrink-0 font-medium text-cobalt", !here && "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100")}>
+                    {here ? "Back" : "Stand here"}
+                  </span>
+                </button>
+              ) : (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Photo {cam.view + 1}: {dets.length} found
+                </p>
+              )}
             </li>
           );
         })}
