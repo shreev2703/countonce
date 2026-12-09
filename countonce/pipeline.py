@@ -152,7 +152,7 @@ def build_detector(config: Config) -> Detector:
     if config.detector == "owlv2":
         from countonce.detect.owlv2 import Owlv2Detector
 
-        return Owlv2Detector(**config.detector_options)
+        return Owlv2Detector(**config.detector_options)  # type: ignore[return-value]
     if config.detector in ("countgd", "countgdpp"):
         from countonce.errors import PlannedComponentError
 

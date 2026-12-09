@@ -13,7 +13,8 @@ nor FP), the same rule ``fuji_core.evaluate_window`` uses for identity labels.
 
 Raw detections come from the pipeline's ``DetectionCache`` (every score kept, so thresholds are
 free). Per-frame rows are cached per ``(detector, prompt, threshold, tiling, window)`` under
-``runs/fuji_core/cache/detector_pr``. Windows need cached reconstructions (a miss reruns VGGT, which needs CUDA).
+``runs/fuji_core/cache/detector_pr``. Windows need cached reconstructions (a miss
+reruns VGGT, which needs CUDA).
 """
 
 from __future__ import annotations
@@ -157,7 +158,8 @@ def window_frames(
     """Per-frame scoring inputs for one window: dets, in-frame GT pixels and the visible mask.
 
     Returns one dict per view with ``det_xy`` (box centres) and ``gt_uv``/``gt_visible`` in
-    detector-image pixels (grid pixels mapped back through the crop). Detections must already be thresholded.
+    detector-image pixels (grid pixels mapped back through the crop).
+    Detections must already be thresholded.
     """
     from bench import fuji_core as fc
     from countonce.ingest.frames import grid_pixel_map

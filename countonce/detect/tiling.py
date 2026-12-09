@@ -229,10 +229,10 @@ class TiledDetector:
             wins = [(0, 0, f.width, f.height), *wins]
         tiles: list[Frame] = []
         with Image.open(f.path) as im:
-            im = im.convert("RGB")
+            rgb = im.convert("RGB")
             for t, (x0, y0, x1, y1) in enumerate(wins):
                 p = tmp / f"{f.id}_{t}.png"
-                im.crop((x0, y0, x1, y1)).save(p)
+                rgb.crop((x0, y0, x1, y1)).save(p)
                 tiles.append(
                     Frame(t, p, x1 - x0, y1 - y0, hashlib.sha256(p.read_bytes()).hexdigest())
                 )

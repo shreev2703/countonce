@@ -54,7 +54,7 @@ class Owlv2Detector:
                 self.device = "cpu"
             self._processor = Owlv2Processor.from_pretrained(self.model_id)
             self._model = (
-                Owlv2ForObjectDetection.from_pretrained(self.model_id).to(self.device).eval()
+                Owlv2ForObjectDetection.from_pretrained(self.model_id).to(self.device).eval()  # type: ignore[arg-type]
             )
         return self._model
 
