@@ -800,3 +800,17 @@ Not started; no code changed, no rows added. Task left unticked.
   The existing k=10 decomposition also predates the window-alignment fix.
 - **To unblock:** either ask the Fuji-SfM authors for the photogrammetry camera export (human, optional), or
   measure the geometry share on data with true cameras, e.g. rendered synthetic scenes (P6).
+
+## R1 real demo scenes: BLOCKED, no CUDA GPU in this session (2026-12-08)
+
+- **Wanted:** real-photo `result.json` demo scenes (FruitNeRF real / Fuji-SfM) built with the v2 pipeline
+  (`scripts/build_demo.py --real`, GroundingDINO + VGGT) and wired into `web/public/demo/`.
+- **Why it can't run:** `nvidia-smi` fails (NVML init), `torch.cuda.is_available()` is False (torch 2.15.0+cpu).
+  The VGGT wrapper moves the model and inputs to `"cuda"` unconditionally. The CPU stand-ins (`color_blob`,
+  `fixture`) only work on synthetic scenes and would not be real results, so no real-photo assets were built.
+- **Not done, on purpose:** no download of the 19 GB FruitNeRF archive (nothing could consume it), no fake or
+  stand-in `result.json` on real photos, `web/public/demo/` unchanged (still the synthetic `tiny` scene).
+- **To unblock:** on a GPU host (or the Modal L4 worker), run
+  `scripts/fetch_real_demo_scenes.py --scene <tree> --max-images 40`, then
+  `PYTHONPATH=. .venv/bin/python scripts/build_demo.py --real --scene ID=DIR:PROMPT`, then
+  `scripts/build_demo.py --check` and `npm run build` in `web/`. Weights are already in the HF cache.
