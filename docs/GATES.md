@@ -865,3 +865,10 @@ Not started; no code changed, no rows added. Task left unticked.
 - **Environment note:** `.venv` torch is now 2.11.0+cu128 and `torch.cuda.is_available()` is True, so R2-R4 and R1 can be retried; the sweeps are multi-hour jobs.
 - **Not done, on purpose:** no test-tree run, no CSV rows, no site sync, no G3 decision, no docs table. Nothing fabricated.
 - **To unblock:** rerun R1, R2, R3, R4 in order on this GPU, then R5.
+
+## R7 FruitNeRF zero-shot evaluation: BLOCKED, no data and no frozen config (2026-12-09)
+
+- **Wanted:** frozen R5 config with only the text prompt changed per fruit, plus Sum/Max/Median, at k=10 and k=20, with per-scene wall-clock (detector, VGGT, association), a `fruitnerf` block in `results/benchmark_summary.csv`, and `docs/RESULTS_FRUITNERF.md`.
+- **Why it can't run:** (1) `data/fruitnerf/` does not exist (26.9 GB Zenodo 10869455 not downloaded; R6 only verified the loader on fixtures). (2) R5 is `[!]`, so there is no frozen config to apply (see the R5 entry). Running an unfrozen config would break the zero-shot protocol.
+- **Not done, on purpose:** no rows, no docs, and no "published, not rerun" reference rows either, because their paper table/page citations could not be verified offline in this session. Nothing fabricated.
+- **To unblock:** download both Zenodo zips into `data/fruitnerf/`, run `python -m bench.datasets.fruitnerf`, finish R1-R5, then run R7.
