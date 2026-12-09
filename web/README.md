@@ -44,3 +44,12 @@ Google sign-in: create an OAuth web client with redirect URI
 
 Tests: `npm run test:e2e` (mocked API) and `npm run test:e2e:live` (real API, sqlite, fake
 worker; needs the repo `.venv`).
+
+## Vercel deployment (gallery mode)
+
+`vercel.json` sets the framework, security headers and `no-store` on `/api/*`. This is a Next.js
+app, so routing needs no SPA rewrite. With none of `GOOGLE_CLIENT_ID`, `COUNTONCE_DEV_AUTH` and
+`NEXT_PUBLIC_WORKER_URL` set, the site is a static gallery: the header shows no upload link, `/new`
+and `/history` redirect to `/signin`, and `/api/backend/*` answers 401 except the open `share/*`,
+`health` and `status` reads. `COUNTONCE_DEV_AUTH` is ignored when `VERCEL_ENV=production`.
+Do not set `NEXT_PUBLIC_WORKER_URL` on a public deployment unless the worker is guarded.

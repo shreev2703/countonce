@@ -25,6 +25,8 @@ export function googleConfig(): { clientId: string; clientSecret: string } | nul
 
 /** The no-Google test sign-in. Never enable it on a public deployment. */
 export function devAuthEnabled(): boolean {
+  // Hard-off on Vercel production even if the variable leaks in: the public site is gallery-only.
+  if (process.env.VERCEL_ENV === "production") return false;
   return process.env.COUNTONCE_DEV_AUTH === "1";
 }
 
