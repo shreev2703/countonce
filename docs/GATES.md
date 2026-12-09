@@ -879,3 +879,11 @@ Not started; no code changed, no rows added. Task left unticked.
 - **Status:** R5 is `[!]` (blocked, no frozen R3+R4 config; see the R5 entry), so no k=10 breakdown exists and the condition cannot be shown to hold. Not established as the largest error source per R5.
 - **Not done, on purpose:** no `lift_region: mask` run, no SAM2 weights fetched, no rows. Nothing fabricated.
 - **To unblock:** finish R1-R5; if the R5 breakdown names duplicates first, run R9.
+
+## D1 Real-photo demo gallery without Fuji images: BLOCKED (2026-12-09)
+
+- **License:** R6 confirmed FruitNeRF is CC BY 4.0, so its images may be shown publicly with attribution.
+- **Why it can't run:** `data/fruitnerf/` does not exist (26.9 GB Zenodo 10869455 not downloaded), so there are no scenes to export with `scripts/build_demo.py`. The multi-GB download is out of scope for an unattended run. Synthetic exports are also impossible without the data, and no own captures exist.
+- **Checked:** `web/public` contains zero Fuji-named files; the only demo is `demo/tiny`.
+- **Not done, on purpose:** no `render-posters.mjs` and no new scenes, because nothing could be tested against real output. Nothing fabricated.
+- **To unblock:** download the FruitNeRF zips into `data/fruitnerf/`, then export 2-3 scenes (real trees first, one synthetic), label each in `provenance.json`, and add the poster script.
