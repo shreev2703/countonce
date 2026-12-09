@@ -220,6 +220,20 @@ ruff check .
 pytest -m "not slow and not gpu"
 ```
 
+## Vercel deployment (gallery mode)
+
+The web app in `web/` deploys as a read-only gallery. Leave `NEXT_PUBLIC_WORKER_URL` unset on
+public deploys. Config lives in `web/vercel.json`.
+
+```bash
+scripts/deploy_vercel.sh
+```
+
+With `VERCEL_TOKEN` exported (create one at vercel.com/account/tokens, optionally with
+`VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`) it runs `vercel deploy --prod --yes`. Without a token it
+runs `vercel deploy --temporary`, a throwaway preview that needs no login. Requires the CLI:
+`npm i -g vercel`.
+
 ## Development
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, test markers and how to add a detector or baseline.
