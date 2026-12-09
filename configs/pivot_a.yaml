@@ -1,0 +1,24 @@
+# Pivot A controlled sweep (P5): k in {3,5,10,20} on the FruitNeRF synthetic + real scenes, CountOnce
+# v2 against Max / Sum / Median / Tracking on the same sampled views. Run via
+# scripts/run_pivot_a_sweeps.sh, which overrides `csv` with a .partial path and renames it when done.
+# Nothing here is a result.
+scenes_dir: data/fruitnerf       # not scanned: bench.pivot_a loads scenes from `datasets` only
+csv: results/pivot_a/sweep.csv
+runs_dir: results/pivot_a/runs
+cache_dir: results/cache
+prompt: fruit
+split: test
+datasets:
+  - {name: fruitnerf, root: data/fruitnerf, enabled: true}
+views: [3, 5, 10, 20]
+random_samples: 3
+even_sample: true
+seed: 0
+order: [ordered]
+spread: [all]
+methods:
+  - {name: sum, kind: baseline, baseline: sum}
+  - {name: max, kind: baseline, baseline: max}
+  - {name: median, kind: baseline, baseline: median}
+  - {name: tracking, kind: baseline, baseline: tracking}
+  - {name: co_v2_vggt, kind: countonce, config: {assoc: v2, backbone: vggt}}

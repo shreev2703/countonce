@@ -1240,3 +1240,9 @@ Read-only check of the Zenodo 3712808 download for the oracle-geometry arm of th
 - `data/fruitnerf/` is not on disk and `bench/datasets/fruitnerf.py` loads images/poses without exact masks or depth, so `bench/oracle_curve.py` works on any `SceneBundle` and its CLI uses the synthetic episode generator as the stand-in. No FruitNeRF numbers exist; a FruitNeRF `SceneBundle` builder is the missing piece. No curve has been run for the report (nothing fabricated: `TODO: fill from results`).
 - Grid uses default `V2Config` (optionally `v2_params` for tuned settings); only `hallucination` differs between the two v2 arms. With estimated geometry untuned v2 over-counts on the synthetic fixture, so tests use oracle geometry for the clean-oracle check.
 - Spurious detections: uniform random position in a random frame, median oracle box size, score ~ U(0.3, 0.9). Degradation is nested and seeded.
+
+## P5 Pivot A sweep runner (2026-12-09)
+- `scripts/run_pivot_a_sweeps.sh` wraps `bench/pivot_a.py` and `configs/pivot_a.yaml`; `fruitnerf` added to `DatasetSpec` so the existing sweep loads it. Real and synthetic scenes come from one `load_fruitnerf` call (tiers `real`/`synthetic`).
+- Methods: v2 (`co_v2_vggt`), Max, Sum, Median, Tracking; order `ordered` only (tracking needs ordered views), spread `all`. Chosen to keep the GPU budget bounded; widen in the yaml if wanted.
+- Oracle stage calls `bench.oracle_curve` (synthetic episodes, see the P4 deviation); it does not yet consume FruitNeRF bundles.
+- Wall-clock per scene = sum of per-job `runtime_s`, written to `results/pivot_a/sweep_wall_clock.csv`. No sweep has been run (`data/fruitnerf/` is empty); no numbers claimed.
