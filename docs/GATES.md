@@ -857,3 +857,11 @@ Not started; no code changed, no rows added. Task left unticked.
   `torch.cuda.is_available()`, then run the steps in the "Joint Fuji v3 rerun" proposal (diagnose west
   overview, validity gate, `fuji_core_v4`, `overview --force`, re-tune, rerun, `fuji_report`,
   `npm run sync:results`) as a multi-hour job outside the 25 min task window.
+
+## R5 test-tree run with frozen R3+R4 config: BLOCKED, upstream inputs missing (2026-12-08)
+
+- **Wanted:** test-tree run (v2, sync, Sum/Max/Median from the same detections) for k=3,5,10,20 with the frozen R3+R4 config, paired-MAE CIs, k=10 failure breakdown, G3 per k, "before vs after" table.
+- **Why it can't run:** R2, R3 and R4 are marked `[!]` (wip commits only). `configs/fuji_core_tiled.yaml`, `results/detector_sweep_fuji_train.csv` and `results/ghost_sweep_fuji_train.csv` do not exist, so there is no frozen config to evaluate. Freezing it requires training-split sweeps, and running the test trees with an unfrozen config would break the train/test protocol. The R1 rerun (the "before" column) is also still `[!]`.
+- **Environment note:** `.venv` torch is now 2.11.0+cu128 and `torch.cuda.is_available()` is True, so R2-R4 and R1 can be retried; the sweeps are multi-hour jobs.
+- **Not done, on purpose:** no test-tree run, no CSV rows, no site sync, no G3 decision, no docs table. Nothing fabricated.
+- **To unblock:** rerun R1, R2, R3, R4 in order on this GPU, then R5.
