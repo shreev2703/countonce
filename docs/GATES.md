@@ -938,3 +938,6 @@ No web page or README says "unordered photos" outright. The instances below make
 - Outside the scope of P1 but carrying the same wording: `docs/REPORT.md:15`, `docs/REPORT.md:29`, `docs/CAPTURE_GUIDE.md:3`, `docs/EXPLAINER.md:292,300`, `docs/PLAN.md:221,225,1405` (PLAN §0.6/DEVIATIONS already narrow it). The public pitch line in PLAN §14 (`PLAN.md:1405`) still says "count objects across unordered photos".
 
 P1 change: `/`, `/research`, `/benchmark` now show a "Pre-fix alignment — rerun in progress" notice linking to the alignment note in `docs/RESULTS_FUJI.md`. The home heading "Honest numbers" became "Numbers so far (pre-fix)". Remove `PreFixNotice` (`web/src/components/benchmark/prefix-notice.tsx`) once post-fix CSVs are synced.
+
+## P7 (Real FruitNeRF demo scenes) — blocked 2026-12-09
+`data/fruitnerf/` is empty (not extracted), same root cause as R7. Nothing exported; no Fuji images were added under `web/public`. Unblock: download and extract FruitNeRF (CC BY 4.0, keep attribution) into `data/fruitnerf/`, then rerun P7.
