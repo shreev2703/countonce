@@ -4,8 +4,6 @@
  */
 import type { components, paths } from "./schema.gen";
 
-import { parseResult, type Result } from "@/lib/schemas/result";
-
 export type { components, paths };
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "";
@@ -37,10 +35,4 @@ export async function apiFetch(path: string, init?: RequestInit): Promise<Respon
     );
   }
   return res;
-}
-
-/** Fetch a result document and validate it by its `schema_version`. */
-export async function fetchResult(url: string): Promise<Result> {
-  const res = await apiFetch(url);
-  return parseResult(await res.json());
 }

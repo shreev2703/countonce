@@ -38,12 +38,6 @@ def peak_allocated_mb() -> float:
     return float(torch.cuda.max_memory_allocated() / MB)
 
 
-def peak_reserved_mb() -> float:
-    import torch
-
-    return float(torch.cuda.max_memory_reserved() / MB)
-
-
 @contextmanager
 def gpu_timer() -> Iterator[dict[str, float]]:
     """Wall-clock timer that waits for queued GPU work before and after.

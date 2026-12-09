@@ -162,10 +162,6 @@ _TRACER: contextvars.ContextVar[Tracer | None] = contextvars.ContextVar("co_trac
 _CURRENT: contextvars.ContextVar[Span | None] = contextvars.ContextVar("co_span", default=None)
 
 
-def current_span() -> Span | None:
-    return _CURRENT.get()
-
-
 def active() -> bool:
     return _TRACER.get() is not None
 

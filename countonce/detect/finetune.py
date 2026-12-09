@@ -127,16 +127,6 @@ def adapter_state(model: nn.Module) -> dict[str, torch.Tensor]:
     return {n: p.detach().cpu().clone() for n, p in model.named_parameters() if p.requires_grad}
 
 
-def load_adapter_state(model: nn.Module, state: dict[str, torch.Tensor]) -> None:
-    params = dict(model.named_parameters())
-    missing = [k for k in state if k not in params]
-    if missing:
-        raise KeyError(f"adapter keys not in model: {missing}")
-    with torch.no_grad():
-        for k, v in state.items():
-            params[k].copy_(v)
-
-
 def state_sha256(state: dict[str, torch.Tensor]) -> str:
     """Hash of a tensor dict (names + values), independent of the container format."""
     h = hashlib.sha256()

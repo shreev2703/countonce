@@ -26,16 +26,6 @@ def list_images(scene_dir: Path, subdir: str = "images") -> list[Path]:
     return sorted(p for p in (scene_dir / subdir).iterdir() if p.suffix.lower() in IMAGE_EXTS)
 
 
-def select_frames(scene_dir: Path, num_frames: int) -> list[Path]:
-    """An evenly spaced subset of a scene's frames; all of them when num_frames <= 0.
-
-    Evenly spaced rather than the first N, so a subset still spans the whole
-    camera trajectory. That is what makes the view count, and not the amount of
-    the scene covered, the variable under test.
-    """
-    return sample_frames(list_images(scene_dir), num_frames, None)
-
-
 def sample_frames(paths: list[Path], n: int, seed: int | None) -> list[Path]:
     """Pick n frames from an ordered list, identically for every method.
 

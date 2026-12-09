@@ -25,7 +25,6 @@ export const DemoManifest = z.strictObject({
   files: z.record(z.string(), z.string().regex(/^[0-9a-f]{64}$/)),
 });
 
-export type DemoManifestDoc = z.infer<typeof DemoManifest>;
 
 export const EvidenceFile = z.strictObject({
   schema_version: z.literal(CURRENT_VERSION),

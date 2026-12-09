@@ -110,12 +110,6 @@ export function intervalText(result: Result): string {
   return `likely ${low}–${high}, ${pct}% range, ${how}${cal}`;
 }
 
-export function statusLabel(d: Detection): string {
-  if (d.status === "new") return `NEW ${objectLabel(d.objectId ?? 0)}`;
-  if (d.status === "duplicate") return `DUPLICATE of ${objectLabel(d.objectId ?? 0)}`;
-  return d.reason ? `REJECTED (${d.reason})` : "REJECTED";
-}
-
 export function csvForResult(result: Result): string {
   const rows = ["object,x,y,z,size,n_views,confidence"];
   for (const i of result.instances) {
