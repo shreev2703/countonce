@@ -1,5 +1,7 @@
 """Privacy-mask producer: blur, mask shape through the grid map, lift rejection (PLAN 14.8)."""
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 from PIL import Image
@@ -118,3 +120,62 @@ def test_pipeline_blur_off_by_default_and_on_masks_frames(tmp_path):
     )  # fmt: skip
     assert len(list((tmp_path / "out" / "privacy").glob("*.png"))) == 4
     assert res.count < 5  # objects in the masked left half cannot be lifted
+
+
+# --- E7: upload / worker ingest path ------------------------------------------------------
+
+
+def test_upload_options_default_on_with_opt_out_and_model_path():
+    from countonce.ingest.privacy import upload_privacy_options
+
+    assert upload_privacy_options({}) == {"privacy_blur": True}
+    on = upload_privacy_options({"COUNTONCE_PRIVACY_MODEL": "/m/face.onnx"})
+    assert on == {"privacy_blur": True, "privacy_model_path": Path("/m/face.onnx")}
+    for off in ("0", "false", "OFF", "no"):
+        assert upload_privacy_options({"COUNTONCE_PRIVACY_BLUR": off}) == {"privacy_blur": False}
+    assert Config().privacy_blur is False  # library/bench default is untouched
+
+
+def test_upload_path_fails_closed_without_a_model(tmp_path):
+    from countonce.ingest.privacy import upload_privacy_options
+
+    img_dir, script = make_scene(tmp_path)
+    cfg = Config(out_dir=tmp_path / "out", max_frames=0, **upload_privacy_options({}))
+    with pytest.raises(ValueError, match="privacy_model_path"):
+        run(img_dir, "widgets", cfg, detector=FakeDetector(script), reconstructor=PlaneRecon())
+
+
+def test_uploaded_images_pass_through_privacy_filter(tmp_path):
+    from countonce.ingest.privacy import upload_privacy_options
+
+    img_dir, script = make_scene(tmp_path)
+    seen: list[int] = []
+
+    class Spy:
+        def regions(self, image):
+            seen.append(image.shape[0])
+            return [(0, 0, 32, 48)]
+
+    cfg = Config(out_dir=tmp_path / "out", max_frames=0, **upload_privacy_options({}))
+    run(
+        img_dir, "widgets", cfg, detector=FakeDetector(script), reconstructor=PlaneRecon(),
+        privacy_detector=Spy(),
+    )  # fmt: skip
+    n_in = len(list(img_dir.glob("*.*")))
+    assert len(seen) == n_in  # every uploaded frame went through the filter
+    assert len(list((tmp_path / "out" / "privacy").glob("*.png"))) == n_in
+
+
+def test_job_worker_runner_applies_privacy_options(tmp_path, monkeypatch):
+    import json
+
+    import countonce.pipeline as pipeline
+    from countonce.jobs.worker import pipeline_runner
+
+    captured = {}
+    monkeypatch.setattr(pipeline, "run", lambda arg, prompt, cfg: captured.update(cfg=cfg))
+    monkeypatch.setenv("COUNTONCE_PRIVACY_MODEL", str(tmp_path / "f.xml"))
+    job = {"id": "j1", "prompt": "apple", "options_json": json.dumps({"privacy_blur": False})}
+    pipeline_runner(tmp_path)(job, [tmp_path / "a.jpg"], lambda *_: None)
+    assert captured["cfg"].privacy_blur is True  # a job cannot opt itself out
+    assert captured["cfg"].privacy_model_path == tmp_path / "f.xml"

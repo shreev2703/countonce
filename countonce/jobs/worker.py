@@ -70,6 +70,7 @@ def pipeline_runner(out_root: Path) -> Runner:
         job: dict[str, Any], inputs: list[Path], progress: Callable[[str, float], None]
     ) -> CountResult:
         from countonce.config import Config
+        from countonce.ingest.privacy import upload_privacy_options
         from countonce.pipeline import run
 
         options = json.loads(job["options_json"])
@@ -77,6 +78,7 @@ def pipeline_runner(out_root: Path) -> Runner:
         for hint in UI_ONLY_OPTIONS:
             options.pop(hint, None)
         options["out_dir"] = str(out_root / job["id"])
+        options.update(upload_privacy_options())  # E7: deployment policy, not a per-job choice
         progress("pipeline", 0.1)
         arg: Path | list[Path] = inputs[0] if len(inputs) == 1 else inputs
         res = run(arg, job["prompt"], Config(**options))

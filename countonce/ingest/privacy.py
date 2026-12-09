@@ -8,6 +8,8 @@ downloaded: the OpenCV adapter loads only from an explicit path given in ``Confi
 
 from __future__ import annotations
 
+import os
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
@@ -135,3 +137,25 @@ def build_privacy_detector(model_path: str | Path | None) -> PrivacyRegionDetect
     if model_path is None:
         raise ValueError("privacy_blur is on but privacy_model_path is not set")
     return OpenCVRegionDetector(model_path)
+
+
+PRIVACY_BLUR_ENV = "COUNTONCE_PRIVACY_BLUR"
+PRIVACY_MODEL_ENV = "COUNTONCE_PRIVACY_MODEL"
+
+
+def upload_privacy_options(env: Mapping[str, str] | None = None) -> dict[str, object]:
+    """``Config`` overrides for the upload/worker ingest path (E7).
+
+    Blurring is ON by default there; set ``COUNTONCE_PRIVACY_BLUR=0`` (or false/off/no) to turn it
+    off. ``COUNTONCE_PRIVACY_MODEL`` names the OpenCV model file. With blur on and no model the
+    pipeline refuses to run (fail closed) rather than store unblurred uploads. The library
+    default ``Config.privacy_blur=False`` is unchanged so benchmark pixels stay untouched.
+    """
+    e = os.environ if env is None else env
+    if e.get(PRIVACY_BLUR_ENV, "1").strip().lower() in {"0", "false", "off", "no"}:
+        return {"privacy_blur": False}
+    opts: dict[str, object] = {"privacy_blur": True}
+    model = e.get(PRIVACY_MODEL_ENV)
+    if model:
+        opts["privacy_model_path"] = Path(model)
+    return opts

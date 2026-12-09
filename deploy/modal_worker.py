@@ -82,6 +82,9 @@ image = (
         {
             "HF_HOME": HF_CACHE,
             "COUNTONCE_ALLOWED_ORIGINS": os.environ.get("COUNTONCE_ALLOWED_ORIGINS", ""),
+            # E7: face/plate blur is on by default; set COUNTONCE_PRIVACY_BLUR=0 to opt out.
+            "COUNTONCE_PRIVACY_BLUR": os.environ.get("COUNTONCE_PRIVACY_BLUR", "1"),
+            "COUNTONCE_PRIVACY_MODEL": os.environ.get("COUNTONCE_PRIVACY_MODEL", ""),
         }
     )
     # The countonce package from this checkout (it is not published to PyPI).
@@ -191,6 +194,7 @@ def count_payload(
 ) -> dict[str, Any]:
     """Validate the request, run the pipeline, return the result.json payload."""
     from countonce.config import Config
+    from countonce.ingest.privacy import upload_privacy_options
     from countonce.pipeline import run
 
     token = os.environ.get("WORKER_TOKEN")
@@ -230,7 +234,12 @@ def count_payload(
             result = run(
                 inputs,
                 prompt.strip(),
-                Config(assoc=assoc, out_dir=root / "out", max_frames=MAX_FRAMES),
+                Config(
+                    assoc=assoc,
+                    out_dir=root / "out",
+                    max_frames=MAX_FRAMES,
+                    **upload_privacy_options(),
+                ),
                 detector=detector,
                 reconstructor=reconstructor,
                 export=False,

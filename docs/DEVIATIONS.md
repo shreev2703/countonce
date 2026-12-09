@@ -1188,3 +1188,8 @@ Read-only check of the Zenodo 3712808 download for the oracle-geometry arm of th
 - Frame cap lowered 64 -> 32 to match the pipeline's `max_frames` default and the worker docstring; env-overridable.
 - Concurrency is a per-container semaphore (429 + Retry-After) plus Modal `max_containers` / `@modal.concurrent`; no external queue was added.
 - Web request-size check estimates the base64 size from blob sizes before encoding (cheap), the worker checks `Content-Length`.
+
+## E7 Upload privacy and face blur (2026-12-09)
+- Blur is ON by default only on the upload/worker paths (`jobs/worker.py` runner and `deploy/modal_worker.py`) via `ingest.privacy.upload_privacy_options()`; `Config.privacy_blur` stays False so benchmark pixels are untouched. Flags: `COUNTONCE_PRIVACY_BLUR=0` opts out, `COUNTONCE_PRIVACY_MODEL=<path>` names the OpenCV model. A per-job option cannot opt out.
+- Fail closed: with blur on and no model the run raises rather than processing unblurred uploads. The installed cv2 ships no cascade files and nothing is downloaded, so a deployment must supply a model or set the opt-out. Not deployed or run with a real model here.
+- Blur applies to working copies used for counting; the sanitized original stays in the job store until deleted. `/privacy` says exactly this, and says blur is imperfect.

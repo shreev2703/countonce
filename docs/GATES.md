@@ -906,3 +906,6 @@ Not started; no code changed, no rows added. Task left unticked.
 ## E3 `make reproduce-fruitnerf` stops at the missing R7 runner (2026-12-09)
 - `make reproduce-fuji` and `make reproduce-fruitnerf` exist and are verified only by `make -n` (`tests/test_makefile_repro.py`); no real run was made (needs GPU, raw data, hours).
 - `reproduce-fruitnerf` runs the loader check, then exits 2 because `scripts/run_fruitnerf.py` does not exist (R7 is blocked, see the R7 entry). It never fakes a run. Add that script and the target works as written.
+
+## E7: privacy model file needed for real blurring
+- Blur is wired and default-on for uploads, but no face/plate model is bundled (cv2 ships none; no downloads allowed). Set `COUNTONCE_PRIVACY_MODEL` to an OpenCV `.xml` cascade or YuNet `.onnx` in the worker environment (Modal: bake into the image), or set `COUNTONCE_PRIVACY_BLUR=0` knowingly. Until then upload jobs fail with "privacy_model_path is not set".

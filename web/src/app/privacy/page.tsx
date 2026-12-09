@@ -28,7 +28,9 @@ const SECTIONS: { title: string; points: string[] }[] = [
     points: [
       "Photos are re-encoded when the upload completes, which removes embedded metadata such as GPS location and camera details, before they are stored with your job.",
       "Video files are checked but stored as uploaded, so any metadata inside a video, including location, is kept. Remove it first if that matters.",
-      "Faces and licence plates are NOT blurred automatically. Do not upload photos of people or plates you would not want stored.",
+      "Photos go through a face and licence-plate blurring step before they are counted; the blurred copies are what the counting pipeline works with. It is on by default, and the owner of the processing computer can switch it off, so check with them if it matters. Blurring is automatic and not perfect: it can miss faces or plates, so do not upload photos of people or plates you would not want stored.",
+      "Your original upload (with metadata removed, but not blurred) is still kept with your job until it is deleted, as described below. Only the working copies used for counting are blurred.",
+      "Video frames are blurred the same way once extracted, but the video file itself is stored as uploaded.",
       "Processing runs on the project owner’s GPU computer, which can therefore access uploaded files.",
     ],
   },
