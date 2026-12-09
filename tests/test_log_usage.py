@@ -40,3 +40,43 @@ def test_write_usage_roundtrip(tmp_path):
     assert rec["five_hour_pct"] == 90.0
     assert "seven_day_pct" not in rec
     assert rec["updated_at"] > 0
+
+
+def test_extract_resets_tolerates_missing_null_and_ms():
+    p = {
+        "rate_limits": {
+            "five_hour": {"used_percentage": 99, "resets_at": 1765300000},
+            "seven_day": {"used_percentage": 50, "resets_at": None},
+        }
+    }
+    assert log_usage.extract_resets(p) == {"five_hour": 1765300000}
+    ms = {"rate_limits": {"seven_day": {"resets_at": 1765300000123}}}
+    assert log_usage.extract_resets(ms) == {"seven_day": 1765300000}
+    assert log_usage.extract_resets({"rate_limits": {"five_hour": None}}) == {}
+    assert log_usage.extract_resets({"rate_limits": {"five_hour": {"resets_at": True}}}) == {}
+
+
+def test_main_writes_resets_and_recorded_at(tmp_path):
+    cfg = str(tmp_path / "cfg")
+    payload = {
+        "rate_limits": {
+            "five_hour": {"used_percentage": 97.5, "resets_at": 1765300000},
+            "seven_day": {"used_percentage": 12, "resets_at": "1765800000"},
+        }
+    }
+    out = subprocess.run(
+        [sys.executable, str(ROOT / ".claude/hooks/log_usage.py")],
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        env={"CLAUDE_CONFIG_DIR": cfg, "PATH": "/usr/bin:/bin"},
+    )
+    assert out.returncode == 0
+    path = log_usage.usage_path(cfg)
+    try:
+        rec = json.loads(path.read_text())
+    finally:
+        path.unlink(missing_ok=True)
+    assert rec["five_hour_pct"] == 97.5 and rec["five_hour_resets_at"] == 1765300000
+    assert rec["seven_day_resets_at"] == 1765800000
+    assert rec["recorded_at"] > 0
