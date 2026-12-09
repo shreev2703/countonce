@@ -841,3 +841,19 @@ Not started; no code changed, no rows added. Task left unticked.
 - **To unblock:** on a GPU host, `scripts/fetch_real_demo_scenes.py --scene <tree> --max-images 40`, then
   `PYTHONPATH=. .venv/bin/python scripts/build_demo.py --real --scene ID=DIR:PROMPT`, `scripts/build_demo.py --check`,
   then wire the manifest into the homepage/`/demo/` and run `npm run build` in `web/`. Shares steps with R1.
+
+## R1 joint Fuji rerun after the alignment fix: BLOCKED (2026-12-08)
+
+- **Wanted:** bump `fc.PROTOCOL`, `overview --force`, re-tune on training trees, rerun v1/v2/sync/v3 and
+  Sum/Max/Median on test trees for k=3,5,10,20, then rebuild reports and the site.
+- **Why it can't run here:** `nvidia-smi` now sees an RTX 5070 Laptop GPU, but the venv has torch 2.15.0+cpu
+  (`torch.cuda.is_available()` is False), and the VGGT wrapper requires CUDA. Nothing that reconstructs
+  windows can run. Also, `fuji_core_v3` is already the current protocol and its west overview was found
+  degenerate (see "Joint Fuji v3 rerun" entries above), so a v4 protocol with an a-priori validity gate is
+  needed first. The full rerun is hours of GPU time, longer than this session's 25 min timeout.
+- **Not done, on purpose:** no protocol bump, no rows, no table edits, no "unreliable" notes removed, G3 not
+  re-decided. Nothing fabricated.
+- **To unblock:** install a CUDA build of torch for Blackwell (cu128+) into `.venv`, confirm
+  `torch.cuda.is_available()`, then run the steps in the "Joint Fuji v3 rerun" proposal (diagnose west
+  overview, validity gate, `fuji_core_v4`, `overview --force`, re-tune, rerun, `fuji_report`,
+  `npm run sync:results`) as a multi-hour job outside the 25 min task window.
