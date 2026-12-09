@@ -887,3 +887,6 @@ Not started; no code changed, no rows added. Task left unticked.
 - **Checked:** `web/public` contains zero Fuji-named files; the only demo is `demo/tiny`.
 - **Not done, on purpose:** no `render-posters.mjs` and no new scenes, because nothing could be tested against real output. Nothing fabricated.
 - **To unblock:** download the FruitNeRF zips into `data/fruitnerf/`, then export 2-3 scenes (real trees first, one synthetic), label each in `provenance.json`, and add the poster script.
+
+## W1 consistency pass (2026-12-09)
+- R1 is `[!]`, so no post-R1 k=10 result exists; the Fuji numbers in README, `docs/RESULTS_FUJI.md`, `docs/GATES.md`, the home "Honest numbers" copy and `web/content/benchmark/benchmark_summary.csv` all match `results/benchmark_summary.csv` (protocol `fuji_core_v2`; k=10 MAE v2 40.1, Max 31.1, Sum 68.2). The home copy ("beats adding up the photos, biggest single photo still does better") agrees. These are the pre-R1 numbers and remain the latest; re-run this pass after R1 lands.
