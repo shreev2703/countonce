@@ -1402,7 +1402,7 @@ If CountOnce runs over budget two weeks in a row, cut the current tier's optiona
 **Resume / LinkedIn (real numbers only):**
 
 > **CountOnce: Open-Vocabulary 3D Counting from a Few Photos**
-> Combined an open-vocabulary counter with feed-forward 3D reconstruction (VGGT, CVPR 2025 Best Paper) to count objects across unordered photos without double counting.
+> Combined an open-vocabulary counter with feed-forward 3D reconstruction (VGGT, CVPR 2025 Best Paper) to count objects across a few photos of one scene without double counting.
 > • Trained a multi-view graph matching model on [N]k synthetic Kubric scenes; raised association F1 from [A] to [B] on a real apple orchard (Fuji-SfM)
 > • Cut count error from [X]% (summing per-photo counts) to [Y]% on [M] hand-counted scenes; [Z]× faster end-to-end after profiling and compiling the GPU pipeline
 > • Deployed a web app (FastAPI, Postgres job queue, GPU workers, three.js 3D viewer) used by [U] pilot users; released the model and a synthetic dataset on Hugging Face

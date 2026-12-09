@@ -12,7 +12,7 @@ Related: [[HANDOFF]] [[DECISIONS]].
 
 ## Abstract
 
-CountOnce counts unique objects (here, apples on a tree) from a small set of unordered photos by detecting
+CountOnce counts unique objects (here, apples on a tree) from a small set of photos of one static scene by detecting
 objects per image, lifting detections to 3D with a feed-forward reconstruction (VGGT), and merging detections
 of the same object across views. The hypothesis under test (PLAN §2.4) is that geometry-aware association
 improves unique-object counting from sparse views over per-image baselines (Sum, Max, Median), over simple 3D
@@ -26,7 +26,7 @@ No claim of superiority over video tracking is made: CountVid and DG-Net were no
 
 ## Problem
 
-Given k unordered photos of one scene and a text prompt ("apple"), output one integer: the number of distinct
+Given k photos of one scene (association is order-invariant given a reconstruction; end-to-end counts can still change with photo order because VGGT is order-sensitive) and a text prompt ("apple"), output one integer: the number of distinct
 physical objects, with an uncertainty range. Per-image detectors count each object once per view in which it
 appears, so naive sums over-count, and taking the maximum over images under-counts occluded objects. Headline
 metrics are count metrics (MAE, signed bias, MAPE with 95% bootstrap CIs over trees); association F1 is used

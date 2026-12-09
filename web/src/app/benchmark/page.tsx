@@ -162,7 +162,7 @@ export default function BenchmarkPage() {
           <h2 id="missing" className="text-2xl font-semibold">Not measured yet</h2>
           <ul className="mt-2 list-disc pl-5 text-sm text-muted-foreground">
             <li>Our own captured scenes, including scenes with none of the target object.</li>
-            <li>Ordered against shuffled photos, and results by scene type.</li>
+            <li>End-to-end count variance when the photos are reordered, and results by scene type.</li>
             <li>A vision-language model baseline.</li>
             <li>A failure gallery and a public leaderboard.</li>
           </ul>

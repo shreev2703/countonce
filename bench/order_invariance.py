@@ -286,3 +286,44 @@ def smallest_merging_gate(
         if all(r["frac_with_merge"] >= min_frac for s in sweeps for r in s if r["gate"] == g)
     ]
     return ok[0] if ok else None
+
+
+@dataclass(frozen=True)
+class OrderEnsemble:
+    """Counts from one end-to-end run per photo order (the first order is the identity)."""
+
+    counts: tuple[int, ...]
+    orders: tuple[tuple[int, ...], ...]
+
+    @property
+    def median(self) -> int:
+        return int(round(float(np.median(self.counts))))
+
+    @property
+    def spread(self) -> int:
+        return max(self.counts) - min(self.counts)
+
+    @property
+    def mean(self) -> float:
+        return float(np.mean(self.counts))
+
+
+def ensemble_orders(n: int, size: int = 3, seed: int = 0) -> list[np.ndarray]:
+    """Identity plus ``size - 1`` seeded distinct shuffles of ``n`` photos (deterministic)."""
+    if size < 1:
+        raise ValueError("size must be >= 1")
+    return [np.arange(n), *distinct_permutations(n, size - 1, seed)]
+
+
+def order_ensemble(
+    n: int, count_for_order: Callable[[np.ndarray], int], size: int = 3, seed: int = 0
+) -> OrderEnsemble:
+    """Run ``count_for_order(order)`` once per photo order and aggregate.
+
+    ``order[i]`` is the original index of the photo placed at position ``i``. The callback should
+    re-run the full pipeline (including VGGT) on photos in that order; the median across orders is
+    the consensus count and ``spread`` measures order sensitivity.
+    """
+    orders = ensemble_orders(n, size, seed)
+    counts = tuple(int(count_for_order(o)) for o in orders)
+    return OrderEnsemble(counts=counts, orders=tuple(tuple(int(x) for x in o) for o in orders))
