@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PageShell } from "@/components/chrome/site-chrome";
 import { ResearchHeader } from "@/components/research/research-tabs";
 import { ErrorVsViews } from "@/components/research/error-vs-views";
+import { PreFixNotice } from "@/components/benchmark/prefix-notice";
 import { loadErrorViews, loadFuji } from "@/lib/benchmark";
 
 export const metadata: Metadata = {
@@ -107,6 +108,7 @@ export default function ResearchOverview() {
             Average miss in apples on the held-out Fuji-SfM test trees, by number of photos. Lower is better; the best
             method in each column is in bold. Settings were frozen on other trees first.
           </p>
+          {fuji && <PreFixNotice className="mt-4 max-w-2xl" />}
           {fuji ? (
             <div className="surface mt-6 overflow-x-auto rounded-[22px]" tabIndex={0} role="region" aria-label="Results by number of photos">
               <table className="tabular w-full min-w-[36rem] text-sm">

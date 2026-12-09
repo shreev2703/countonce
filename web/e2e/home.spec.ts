@@ -11,8 +11,9 @@ test("home renders and has no serious accessibility violations", async ({ page }
   expect(serious, JSON.stringify(serious, null, 2)).toEqual([]);
 });
 
-test("honest numbers show measured values, and the demo link works", async ({ page }) => {
+test("numbers show measured values with the pre-fix label, and the demo link works", async ({ page }) => {
   await page.goto("/");
+  await expect(page.getByText("Pre-fix alignment — rerun in progress").first()).toBeVisible();
   // Fuji numbers come from the committed benchmark summary.
   await expect(page.getByText("40.1 apples")).toBeVisible();
   await expect(page.getByText("68.2 apples")).toBeVisible();

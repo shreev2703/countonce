@@ -1,3 +1,4 @@
+import { PreFixNotice } from "@/components/benchmark/prefix-notice";
 import Link from "next/link";
 
 import { PageShell } from "@/components/chrome/site-chrome";
@@ -113,7 +114,7 @@ export default function Home() {
           <div className="grid gap-10 md:grid-cols-[1fr_1.2fr] md:items-start">
             <div>
               <h2 id="proof" className="font-display text-4xl font-semibold sm:text-5xl">
-                Honest numbers
+                Numbers so far (pre-fix)
               </h2>
               <p className="mt-4 max-w-md text-muted-foreground">
                 CountOnce is a research prototype. On real apple trees it beats adding up the photos, but the biggest
@@ -126,6 +127,7 @@ export default function Home() {
             </div>
             {ev ? (
               <figure className="surface rounded-[22px] p-6 sm:p-8">
+                <PreFixNotice className="mb-5" />
                 <figcaption className="text-sm text-muted-foreground">
                   Average miss on {ev.n} held-out apple trees, {PHOTOS} photos each. Lower is better.
                 </figcaption>

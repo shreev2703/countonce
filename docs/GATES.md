@@ -928,3 +928,13 @@ Not started; no code changed, no rows added. Task left unticked.
   deeper fix (for example a camera-path prior in ICP). Do not relax the limits after seeing counts.
 - After the sweeps: summarize R2 under "Detector" and the R4 k=10 training bias in `docs/RESULTS_FUJI.md`,
   commit `configs/fuji_core_tiled.yaml`, and tick R2-R4.
+
+## P1 audit: "unordered photos" claim instances, flagged for P6 (2026-12-09)
+
+No web page or README says "unordered photos" outright. The instances below make or touch the claim and should be re-checked against the post-fix R2-R5 results in P6.
+- `README.md:138` (Photo order bullet): already narrowed to the association step; says end-to-end order invariance does not hold (VGGT is order-sensitive). Keep, but update numbers if reruns change them. Its evidence CSVs were produced with the pre-fix alignment.
+- `web/src/app/research/page.tsx:55`: "VGGT is sensitive to photo order, so re-running with shuffled photos can change the count." Consistent with the evidence; confirm after rerun.
+- `web/src/app/benchmark/page.tsx:163`: "Ordered against shuffled photos, and results by scene type." Listed as a planned experiment; no end-to-end result backs it. Reword or remove in P6.
+- Outside the scope of P1 but carrying the same wording: `docs/REPORT.md:15`, `docs/REPORT.md:29`, `docs/CAPTURE_GUIDE.md:3`, `docs/EXPLAINER.md:292,300`, `docs/PLAN.md:221,225,1405` (PLAN §0.6/DEVIATIONS already narrow it). The public pitch line in PLAN §14 (`PLAN.md:1405`) still says "count objects across unordered photos".
+
+P1 change: `/`, `/research`, `/benchmark` now show a "Pre-fix alignment — rerun in progress" notice linking to the alignment note in `docs/RESULTS_FUJI.md`. The home heading "Honest numbers" became "Numbers so far (pre-fix)". Remove `PreFixNotice` (`web/src/components/benchmark/prefix-notice.tsx`) once post-fix CSVs are synced.

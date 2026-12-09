@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { BenchmarkExplorer } from "@/components/benchmark/explorer";
 import { PageShell } from "@/components/chrome/site-chrome";
 import { ResearchHeader } from "@/components/research/research-tabs";
+import { PreFixNotice } from "@/components/benchmark/prefix-notice";
 import { loadFuji, loadSynth, type FujiSummary, type SynthRow } from "@/lib/benchmark";
 
 export const metadata: Metadata = {
@@ -120,6 +121,7 @@ export default function BenchmarkPage() {
             <h2 id="fuji" className="text-2xl font-semibold">Apples on real trees (Fuji-SfM)</h2>
             {fuji ? (
               <>
+                <PreFixNotice className="mt-3 max-w-2xl" />
                 <p className="mb-4 mt-2 max-w-2xl text-sm text-muted-foreground">
                   Held-out test trees of the public Fuji-SfM dataset (research use, CC BY-NC-SA; no images shown), with settings frozen on other trees first. Errors
                   are large, and no method here is accurate enough to rely on.
