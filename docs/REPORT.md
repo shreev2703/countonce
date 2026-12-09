@@ -188,6 +188,14 @@ COLMAP backbone: 14 of 16 windows fail at k=3 and k=5 (`no_model`); at k=20 COLM
 VGGT's, CI [36.2, 96.6] <!-- docs/RESULTS_FUJI_ANALYSIS.md, "COLMAP backbone on the test trees"; results/bench.csv -->.
 These rows share the alignment problem and are unreliable.
 
+### Labelled failure gallery (A7)
+
+Ten real k=10 windows, labelled `bad_geometry` (2), `missed` (3), `duplicate` (3) and `false_positive` (2),
+in `docs/FAILURE_GALLERY.md` <!-- results/failure_gallery.csv, from results/failure_sources_fuji_rows.csv -->.
+Records are text only (window id, input hash, counts): no Fuji image is shown, per PLAN §0.1 rule 4. R5 is
+`[!]`, so the source is the pre-R1 M6 breakdown above, not R5's own; the export script reruns on R5's rows
+file once it exists. Labels are each window's dominant error term, not a hand audit of boxes.
+
 ## Limitations
 
 - All real-data numbers are pre-alignment-fix; the headline result is pending R1/R5.

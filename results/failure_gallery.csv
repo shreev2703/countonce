@@ -1,0 +1,11 @@
+case_id,label,scene,condition,method,input_hash,pred,gt,signed_err,missed,duplicates,false_positives,wrong_merges,n_lift_failed
+FG01,bad_geometry,Tree01/east/k10,oracle_det__est_geom,v1,43fdad838ae1fe7b,74.0,62.0,12.0,11.0,24.0,0.0,1.0,0
+FG02,bad_geometry,Tree03/west/k10,oracle_det__est_geom,v1,b79a538954cefe5e,301.0,201.0,100.0,28.0,129.0,0.0,1.0,0
+FG03,missed,Tree03/west/k10,full,v2,edd73b5647a3657c,128.0,201.0,-73.0,199.0,0.0,126.0,0.0,0
+FG04,missed,Tree07/west/k10,full,v2,8c5b424baa8ff943,149.0,148.0,1.0,145.0,2.0,144.0,0.0,1
+FG05,missed,Tree04/east/k10,oracle_det__est_geom,v2,cbed4a8244712421,4.0,4.0,0.0,2.0,2.0,0.0,0.0,0
+FG06,duplicate,Tree06/west/k10,oracle_det__est_geom,v2,6908776967706d2a,236.0,136.0,100.0,23.0,123.0,0.0,0.0,0
+FG07,duplicate,Tree07/west/k10,oracle_det__est_geom,v2,c90fa930dba50214,207.0,148.0,59.0,30.0,89.0,0.0,0.0,0
+FG08,duplicate,Tree08/west/k10,oracle_det__est_geom,v2,103db00f39f1d9c1,100.0,53.0,47.0,6.0,53.0,0.0,0.0,0
+FG09,false_positive,Tree04/west/k10,full,v1,e6cc767f9b9e6426,178.0,19.0,159.0,19.0,0.0,178.0,0.0,1
+FG10,false_positive,Tree05/west/k10,full,v2,a9977981ebcf0401,170.0,46.0,124.0,44.0,1.0,167.0,0.0,1

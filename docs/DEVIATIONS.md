@@ -1198,3 +1198,8 @@ Read-only check of the Zenodo 3712808 download for the oracle-geometry arm of th
 - Hypothesis written as a falsifiable sentence (k=10, 8 test trees, tree-level paired CI excludes 0) in `docs/RELATED_WORK.md` §1; the existing PLAN §2.4 sentence is kept above it.
 - Audit result: every Fuji CI (`bench/fuji_report.py`, `scripts/decide_assoc_fuji_val.py`, `bench/figures.py`, `scripts/make_site.py`, `scripts/make_paper_tables.py`) resamples trees (Fuji `scene_id` is the tree; sides and k are averaged first). No code change needed; `tests/test_fuji_report.py` now pins n = 8 trees, not 16 windows.
 - `scripts/audit_claims.py` + `tests/test_claims_audit.py`: REPORT numbers need a provenance comment or TODO, cited paths exist, the pre-R1 table matches `results/benchmark_summary.csv`, and the web CSV copy matches. Web numbers are read from the CSV at build time; only qualitative copy is hand-written. The coverage check is block-level (a comment anywhere in the block), not per number.
+
+## A7 failure gallery uses the pre-R1 k=10 breakdown, not R5's (2026-12-09)
+- **Spec:** export ~10 failure records from the R5 k=10 error breakdown.
+- **Done:** R5 is `[!]`, so no R5 breakdown exists. The gallery uses the real M6 k=10 rows (`results/failure_sources_fuji_rows.csv`, protocol `fuji_core_v2`), labelled as pre-R1 in `docs/FAILURE_GALLERY.md` and REPORT. `scripts/export_failure_gallery.py` regenerates it from R5's rows file when that exists.
+- **Labels** are each window's dominant error term (bad_geometry first), not a hand audit. Records are text only; no Fuji image is published (PLAN §0.1 rule 4).
