@@ -147,6 +147,63 @@ than v2 at k=10 (paired diff 25.5 [9.8, 40.2]) <!-- docs/RESULTS_FUJI.md paired 
 Synthetic component results are in `docs/RESULTS_V3_SYNTH.md`
 <!-- results/synth_component_summary.csv, results/v3_capped_synth_eval.csv -->.
 
+## Pivot A: controlled FruitNeRF sweep (F1)
+
+**Finding.** On 9 FruitNeRF scenes (6 synthetic, 3 real), CountOnce v2 (VGGT) beats the Max-per-photo baseline at k = 3, 5, 10 views (MAPE 56.3%, 54.4%, 62.1% vs 77.1%, 78.5%, 74.8%) but loses at k = 20 (174.3% vs 72.4%), so 3D association is not better than Max overall (86.8% vs 75.7% pooled over all runs).
+
+<!-- results/pivot_a/finding.json, made by `python -m bench.pivot_a_report` from results/pivot_a/sweep.csv -->
+
+Check: `results/pivot_a/sweep.csv` has 720 rows, 0 errors (all `status=ok`), and the same
+144-run grid for each of `sum`, `max`, `median`, `tracking` and `co_v2_vggt` (9 scenes x k in 3, 5, 10, 20 x 4
+view samples). `oracle_curve.csv` has 1920 finite rows (8 synthetic episodes).
+Metric: mean absolute percentage error (MAPE) of the unique-object count, averaged over the view samples.
+
+![Where 3D beats Max](assets/pivot_a_where_3d_beats_max.png)
+
+*Left: MAPE(Max) minus MAPE(CountOnce v2) per scene and k, in points (blue = 3D better). Right: the same
+contrast on oracle detections that are randomly dropped and padded with false positives.*
+
+| k | Max MAPE | v2 MAPE | scenes where v2 beats Max | mean scene advantage (points) [95% CI, scenes bootstrapped] |
+|---|---|---|---|---|
+| 3 | 77.1% | 56.3% | 9 of 9 | +20.8 [+11.4, +30.8] |
+| 5 | 78.5% | 54.4% | 9 of 9 | +24.1 [+14.1, +34.0] |
+| 10 | 74.8% | 62.1% | 7 of 9 | +12.7 [-23.4, +44.6] |
+| 20 | 72.4% | 174.3% | 2 of 9 | -101.9 [-195.5, -24.4] |
+
+Per tree, MAPE in percent as `Max / v2` (`results/pivot_a/per_tree.csv`, all five methods):
+
+| scene | domain | true count | k=3 | k=5 | k=10 | k=20 |
+|---|---|---|---|---|---|---|
+| real_tree_01 | real | 179 | 79 / 60 | 71 / 21 | 71 / 37 | 68 / 167 |
+| real_tree_02 | real | 113 | 57 / 21 | 56 / 22 | 53 / 133 | 47 / 383 |
+| real_tree_03 | real | 291 | 84 / 64 | 83 / 46 | 79 / 18 | 78 / 113 |
+| synth_apple | synthetic | 283 | 60 / 10 | 61 / 40 | 61 / 136 | 58 / 405 |
+| synth_lemon | synthetic | 326 | 76 / 55 | 78 / 47 | 80 / 10 | 75 / 115 |
+| synth_mango | synthetic | 1150 | 100 / 100 | 100 / 100 | 100 / 100 | 100 / 99 |
+| synth_peach | synthetic | 152 | 73 / 58 | 92 / 77 | 61 / 13 | 61 / 81 |
+| synth_pear | synthetic | 250 | 68 / 43 | 69 / 45 | 71 / 25 | 68 / 131 |
+| synth_plum | synthetic | 781 | 98 / 97 | 97 / 92 | 97 / 87 | 96 / 73 |
+
+Per view sample (pooled over scenes and k, `results/pivot_a/per_seed.csv`): Max is 75.5, 75.7, 75.6 and 76.1%
+for `random0`, `random1`, `random2` and `even`; v2 is 86.0, 87.3, 91.3 and 82.5%. v2 beats Max in 107 of 144 individual runs.
+The sign of the k-dependence does not change with the view sample.
+
+By domain (pooled over k): on the 6 synthetic trees Max is 79.1% and v2 85.0%; on the 3 real
+trees Max is 68.9%, v2 90.4% and Tracking 55.3%.
+
+**Caveats.** The sample is 9 scenes: **6 synthetic trees and 3 real trees**. Scenes, not runs, are the unit
+of analysis, because the runs on one scene share its detections and geometry; the 144 runs per method are not
+independent. The bootstrap CIs over 9 scenes are wide, and the k=10 interval includes 0. Mango and plum
+(true counts 1150 and 781) are undercounted by about 100% by every method, so they carry no signal either
+way. One detector, one prompt and one VGGT checkpoint, single sweep. v2 tracks the Sum baseline at k=20
+(over-counting), which suggests the merge radius is not holding up at 20 views; that is a hypothesis, not tested here.
+The Fuji-SfM results above are a separate, pre-fix dataset and are not comparable.
+
+**Oracle degradation map.** On synthetic matching episodes (true counts 10 to 20), Max with
+perfect detections has a mean error of 4.0 objects against 41.1 for v2 (drop). v2 beats Max in
+0 of 16 drop x false-positive cells. At these small counts per-photo Max is already nearly
+exact, so this grid shows where 3D does not help, not where it does.
+
 ## Failure analysis
 
 M6 harness, k=10, 16 test windows, v1/v2 tuned on 6 training windows; mean per window

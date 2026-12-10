@@ -8,6 +8,14 @@ Count objects in 3D from a few photos or a short video, without counting any obj
 errors are large (table below), and the project's own "geometry beats simple baselines" gate was not
 met. What has and has not been run is listed per component in [docs/STATUS.md](docs/STATUS.md).
 
+## Main finding (Pivot A)
+
+On 9 FruitNeRF scenes (6 synthetic, 3 real), CountOnce v2 (VGGT) beats the Max-per-photo baseline at k = 3, 5, 10 views (MAPE 56.3%, 54.4%, 62.1% vs 77.1%, 78.5%, 74.8%) but loses at k = 20 (174.3% vs 72.4%), so 3D association is not better than Max overall (86.8% vs 75.7% pooled over all runs). The sample is small (6 synthetic and 3 real trees; scene-level 95% CI of the k=10 advantage includes 0),
+so this is descriptive, not a general claim. Details, per-tree and per-seed tables:
+[docs/REPORT.md](docs/REPORT.md#pivot-a-controlled-fruitnerf-sweep-f1).
+
+![Where 3D beats Max](docs/assets/pivot_a_where_3d_beats_max.png)
+
 **Live demo:** not hosted yet. To run the demo site locally, `cd web && npm ci && npm run dev`, then
 open <http://localhost:3000/demo/tiny> (synthetic scene, CPU stand-in outputs).
 
