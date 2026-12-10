@@ -204,6 +204,15 @@ def finding_sentence(s: Mapping[str, Any]) -> str:
     low = ", ".join(str(k) for k in KS[:3])
     v = ", ".join(pct(bk[k]["mape"][THREE_D]) for k in KS[:3])
     mx = ", ".join(pct(bk[k]["mape"][RIVAL]) for k in KS[:3])
+    real = s["domain_mape"]["real"]
+    best_real = min(METHODS, key=lambda m: real[m])
+    track = (
+        f" Tracking is the best of the five methods on the {s['n_real']} real trees pooled "
+        f"({pct(real['tracking'])} vs Max {pct(real[RIVAL])} and v2 {pct(real[THREE_D])}), "
+        f"but not at k = 3 ({pct(bk[3]['mape']['tracking'])}) and not on the synthetic trees."
+        if best_real == "tracking"
+        else ""
+    )
     return (
         f"On {s['n_scenes']} FruitNeRF scenes ({s['n_synthetic']} synthetic, {s['n_real']} real), "
         f"CountOnce v2 (VGGT) beats the Max-per-photo baseline at k = {low} views "
@@ -211,6 +220,7 @@ def finding_sentence(s: Mapping[str, Any]) -> str:
         f"({pct(bk[20]['mape'][THREE_D])} vs {pct(bk[20]['mape'][RIVAL])}), so 3D association "
         f"is not better than Max overall ({pct(s['pooled_mape'][THREE_D])} vs "
         f"{pct(s['pooled_mape'][RIVAL])} pooled over all runs)."
+        + track
     )
 
 
@@ -250,16 +260,17 @@ def fig_where_3d_beats_max(tree_rows: Sequence[Row], oracle_rows: Sequence[Row],
 
     apply_style()
     fig, (a, b) = plt.subplots(1, 2, figsize=(12, 4.8), gridspec_kw={"width_ratios": [1.1, 1]})
-    lim = 1.0  # clip the colour scale at +-100 points of MAPE so k=20 blow-ups do not wash it out
-    im = a.imshow(np.clip(mat, -lim, lim), cmap="coolwarm_r", vmin=-lim, vmax=lim, aspect="auto")
-    for i in range(mat.shape[0]):
-        for j in range(mat.shape[1]):
-            a.text(j, i, f"{100 * mat[i, j]:+.0f}", ha="center", va="center", fontsize=8)
+    pts = 100 * mat  # cells and colour bar both in MAPE points
+    lim = 100.0  # clip the colour scale at +-100 points so k=20 blow-ups do not wash it out
+    im = a.imshow(np.clip(pts, -lim, lim), cmap="coolwarm_r", vmin=-lim, vmax=lim, aspect="auto")
+    for i in range(pts.shape[0]):
+        for j in range(pts.shape[1]):
+            a.text(j, i, f"{pts[i, j]:+.0f}", ha="center", va="center", fontsize=8)
     a.set_xticks(range(len(KS)), [f"k={k}" for k in KS])
     a.set_yticks(range(len(scenes)), [s.replace("fruitnerf_", "") for s in scenes])
     a.grid(False)
     a.set_title("FruitNeRF scenes: MAPE(Max) − MAPE(CountOnce v2), points\nblue = 3D wins")
-    fig.colorbar(im, ax=a, fraction=0.046)
+    fig.colorbar(im, ax=a, fraction=0.046, label="MAPE points (clipped at ±100)")
     lim2 = float(np.abs(gap).max())
     im2 = b.imshow(gap, origin="lower", cmap="coolwarm_r", vmin=-lim2, vmax=lim2)
     for i in range(gap.shape[0]):
@@ -271,7 +282,7 @@ def fig_where_3d_beats_max(tree_rows: Sequence[Row], oracle_rows: Sequence[Row],
     b.set_ylabel("drop rate (missed)")
     b.grid(False)
     b.set_title("Oracle detections degraded: MAE(Max) − MAE(v2), objects\nblue = 3D wins (none)")
-    fig.colorbar(im2, ax=b, fraction=0.046)
+    fig.colorbar(im2, ax=b, fraction=0.046, label="objects")
     fig.suptitle(
         "Where 3D beats Max: 9 scenes (6 synthetic, 3 real), single run per cell; "
         "small sample, descriptive only",

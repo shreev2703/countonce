@@ -10,7 +10,7 @@ met. What has and has not been run is listed per component in [docs/STATUS.md](d
 
 ## Main finding (Pivot A)
 
-On 9 FruitNeRF scenes (6 synthetic, 3 real), CountOnce v2 (VGGT) beats the Max-per-photo baseline at k = 3, 5, 10 views (MAPE 56.3%, 54.4%, 62.1% vs 77.1%, 78.5%, 74.8%) but loses at k = 20 (174.3% vs 72.4%), so 3D association is not better than Max overall (86.8% vs 75.7% pooled over all runs). The sample is small (6 synthetic and 3 real trees; scene-level 95% CI of the k=10 advantage includes 0),
+On 9 FruitNeRF scenes (6 synthetic, 3 real), CountOnce v2 (VGGT) beats the Max-per-photo baseline at k = 3, 5, 10 views (MAPE 56.3%, 54.4%, 62.1% vs 77.1%, 78.5%, 74.8%) but loses at k = 20 (174.3% vs 72.4%), so 3D association is not better than Max overall (86.8% vs 75.7% pooled over all runs). Tracking is the best of the five methods on the 3 real trees pooled (55.3% vs Max 68.9% and v2 90.4%), but not at k = 3 (90.3%) and not on the synthetic trees. The sample is small (6 synthetic and 3 real trees; scene-level 95% CI of the k=10 advantage includes 0),
 so this is descriptive, not a general claim. Details, per-tree and per-seed tables:
 [docs/REPORT.md](docs/REPORT.md#pivot-a-controlled-fruitnerf-sweep-f1).
 

@@ -119,7 +119,7 @@ export default function Home() {
               <p className="mt-4 max-w-md text-muted-foreground">
                 CountOnce is a research prototype. In a controlled sweep on 9 FruitNeRF scenes it beats the biggest single
                 photo when given 3 to 10 views, but loses at 20, and pooled over every run it is not better (86.8% vs 75.7%
-                error). The Fuji apple-tree numbers below are from before a bug fix and are being rerun. Every result,
+                error). A video-tracking baseline is the best method on the 3 real trees pooled (55.3% error vs 68.9% for the biggest photo). The Fuji apple-tree numbers below are from before a bug fix and are being rerun. Every result,
                 including where CountOnce loses, is on the research page.
               </p>
               <Link href="/research" className="mt-6 inline-flex font-medium text-cobalt underline-offset-4 hover:underline">

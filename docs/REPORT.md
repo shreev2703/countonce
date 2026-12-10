@@ -22,7 +22,7 @@ Status of the evidence: TODO: fill from results (R1, R5, R7 are blocked, see `do
 real-data evidence so far is the pre-R1 Fuji-SfM run, which is mixed: gate G3 is recommended *not met*, and
 the per-image Max baseline has the lowest MAE at k=10
 <!-- results/benchmark_summary.csv: fuji_sfm,max,10,mae = 31.06; countonce_v2,10,mae = 40.12 (protocol fuji_core_v2, superseded) -->.
-No claim of superiority over video tracking is made: CountVid and DG-Net were not run.
+No claim of superiority over video tracking is made: CountVid and DG-Net were not run, and the in-repo tracking baseline is best on the 3 real FruitNeRF trees pooled (Pivot A).
 
 ## Problem
 
@@ -196,6 +196,7 @@ Synthetic component results are in `docs/RESULTS_V3_SYNTH.md`
 ## Pivot A: controlled FruitNeRF sweep (F1)
 
 **Finding.** On 9 FruitNeRF scenes (6 synthetic, 3 real), CountOnce v2 (VGGT) beats the Max-per-photo baseline at k = 3, 5, 10 views (MAPE 56.3%, 54.4%, 62.1% vs 77.1%, 78.5%, 74.8%) but loses at k = 20 (174.3% vs 72.4%), so 3D association is not better than Max overall (86.8% vs 75.7% pooled over all runs).
+Tracking is the best of the five methods on the 3 real trees pooled (55.3% vs Max 68.9% and v2 90.4%), but not at k = 3 (90.3%) and not on the synthetic trees.
 <!-- results/pivot_a/finding.json, per_tree.csv, per_seed.csv (bench.pivot_a_report) -->
 
 <!-- results/pivot_a/finding.json, made by `python -m bench.pivot_a_report` from results/pivot_a/sweep.csv -->
@@ -209,7 +210,8 @@ Metric: mean absolute percentage error (MAPE) of the unique-object count, averag
 ![Where 3D beats Max](assets/pivot_a_where_3d_beats_max.png)
 
 *Left: MAPE(Max) minus MAPE(CountOnce v2) per scene and k, in points (blue = 3D better). Right: the same
-contrast on oracle detections that are randomly dropped and padded with false positives.*
+contrast on oracle detections that are randomly dropped and padded with false positives. Both colour bars use the units printed in the cells (left: MAPE points, clipped at ±100; right: objects).*
+<!-- docs/assets/pivot_a_where_3d_beats_max.png, made by bench.pivot_a_report from results/pivot_a/per_tree.csv -->
 
 | k | Max MAPE | v2 MAPE | scenes where v2 beats Max | mean scene advantage (points) [95% CI, scenes bootstrapped] |
 |---|---|---|---|---|
@@ -299,8 +301,8 @@ file once it exists. Labels are each window's dominant error term, not a hand au
 - Fuji has no per-pixel depth or own camera poses, so oracle-geometry ablations are impossible there.
 - v3 was trained on synthetic data only with no Fuji fine-tune; synthetic gains do not transfer yet
   <!-- results/bench.csv vs results/v3_capped_synth_eval.csv -->.
-- No own captures, no video-tracking baseline (CountVid) and no DG-Net run; H-a of PLAN §2.4 is untested.
-- No FruitNeRF evaluation (data not downloaded).
+- No own captures and no DG-Net run. The only tracking baseline is the in-repo `tracking` method (Pivot A); CountVid was not run, so H-a of PLAN §2.4 is untested.
+- FruitNeRF evaluation is the 9-scene Pivot A sweep only (small sample, one detector); there is no full-benchmark FruitNeRF number.
 - Fuji images are not redistributed; web demos use synthetic or CC BY content only.
 
 ## Related work

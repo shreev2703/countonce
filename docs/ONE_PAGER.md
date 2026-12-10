@@ -18,6 +18,8 @@ occluded or out-of-frame fruit. Neither knows which detections are the same phys
 On 9 FruitNeRF scenes (6 synthetic, 3 real), 3D merging (CountOnce v2) beats the Max-per-photo baseline
 with 3, 5 and 10 views (MAPE 56.3, 54.4, 62.1% vs 77.1, 78.5, 74.8%) but loses with 20 views
 (174.3% vs 72.4%), so it is **not** better than Max overall (86.8% vs 75.7% pooled).
+Tracking is the best of the five methods on the 3 real trees pooled (55.3% vs Max 68.9% and v2 90.4%),
+but not at k = 3 (90.3%) and not on the synthetic trees.
 
 Main figure: [`docs/assets/pivot_a_where_3d_beats_max.png`](assets/pivot_a_where_3d_beats_max.png)
 (also at the top of the [README](../README.md)).
