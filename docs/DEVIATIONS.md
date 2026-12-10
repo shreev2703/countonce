@@ -1268,3 +1268,6 @@ Read-only check of the Zenodo 3712808 download for the oracle-geometry arm of th
 - Added `bench/reference/` (`fruitnerf_published.json`, loader `fruitnerf_reference_rows`) with Table I of arXiv 2408.06190 (PDF p.6), transcribed from the PDF text. Page numbers are PDF pages (no printed folio).
 - Fig. 8 real-tree bars (PDF p.7) NOT transcribed: text extraction cannot map labels to bars; needs a by-eye read. Real GT (179/113/291) lives in the dataset Readme.
 - The paper's recall for plum/mango differs from matched/gt by ~0.02; kept verbatim.
+
+## B2 Tracking baseline & zero-target support
+- Tracking baseline hook (`bench/baselines/tracking.py`, ByteTrack default, `TrackerFn` hook) already existed and is CPU-tested; no code change. Added `tests/test_zero_target.py` covering empty-frame tracking, gt == 0 metrics (no warnings, NaN MAPE), and figures on an all-zero-GT CSV. Existing code already guarded every division, so no source changes were needed.
