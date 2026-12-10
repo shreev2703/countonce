@@ -120,6 +120,19 @@ def test_check_alignment_flags_bad_scale_and_bad_fit() -> None:
         fc.check_alignment(straight, straight, Sim3(1.0, roll, np.zeros(3)))
 
 
+def test_rotation_gate_is_10_degrees_and_fails_the_window() -> None:
+    assert fc.MAX_ROT_ERR_DEG == 10.0
+    straight = np.tile(np.eye(3, 4), (5, 1, 1))
+    straight[:, 0, 3] = -np.linspace(0, 1.0, 5)  # centres on a line; a roll about it moves none
+
+    def roll(deg: float) -> Sim3:
+        return Sim3(1.0, Rotation.from_euler("x", deg, degrees=True).as_matrix(), np.zeros(3))
+
+    assert fc.check_alignment(straight, straight, roll(9.0))["cam_rot_deg"] == pytest.approx(9.0)
+    with pytest.raises(fc.AlignmentError, match="rotation"):
+        fc.check_alignment(straight, straight, roll(11.0))  # passed the old 30 deg gate
+
+
 # ----------------------------------------------------------------------------- evaluate_window
 
 

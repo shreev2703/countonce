@@ -1255,3 +1255,9 @@ Read-only check of the Zenodo 3712808 download for the oracle-geometry arm of th
 - Reframed `docs/RELATED_WORK.md` §1 around "when does multi-view counting beat single-view counting, and why?". FruitNeRF / FruitNeRF++ are primary related work (§2.0) and tracking-based counting (CountVid, DG-Net) is second. Added experiment E0 and relabelled the tracking rows H-c.
 - FruitNeRF / FruitNeRF++ were not read in this repo. §2.0 is marked as unverified and states no numbers. Fetching the papers is left for a later task.
 - Audit of `web/` and `README.md`: no "unordered photos" claim in `web/`. The research page already lists VGGT order sensitivity as a limit. README's "unordered photos is supported for the association step only" was reworded to make no pipeline-level claim. 3-shuffle averaging is not implemented.
+
+## R1-prep: window rotation gate tightened to 10 degrees (2026-12-09)
+
+- `bench/fuji_core.py::MAX_ROT_ERR_DEG` 30 -> 10: a window whose aligned median camera orientation error exceeds 10 degrees raises `AlignmentError`, which `run_fuji_core.py` records as a `failed` row instead of counting it. Chosen a priori from the task, not tuned on counts. Unit test: `test_rotation_gate_is_10_degrees_and_fails_the_window`.
+- Expect more `failed` windows: cached replays in GATES.md had Tree04 east k=10 at 10.2 deg. `PROTOCOL` was not bumped (the GPU rerun is a later task); rows made under the 30 deg gate are not comparable with the new gate.
+- West overview diagnosis (CPU, `check-overview` on saved `overview_west.json`): camera span 0.87 m vs 10.40 m GT row, monotonic fraction 0.54, trees Tree01-06 share window@259 and Tree08-11 share window@0. The registration collapsed to a small cluster (scale 1.49 vs 3.98 pre-v3, 16th candidate); the tree-window gate already rejects it. The cause inside ICP candidate selection is not fixed; a camera-path prior is the suggested next step.

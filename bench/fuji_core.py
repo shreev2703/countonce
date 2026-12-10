@@ -259,7 +259,7 @@ class AlignmentError(RuntimeError):
 
 
 MAX_CAM_RMS_FRAC = 0.5  # camera RMS misfit above this share of the window's camera span fails
-MAX_ROT_ERR_DEG = 30.0  # median camera orientation error above this fails (set a priori, not tuned)
+MAX_ROT_ERR_DEG = 10.0  # median camera rotation error above this fails (a priori, was 30)
 
 
 def registered_views(extrinsics: np.ndarray) -> np.ndarray:
