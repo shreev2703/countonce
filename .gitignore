@@ -65,9 +65,8 @@ scripts/morning_review.sh
 scripts/overnight_orchestrator.sh
 *handoff*.md
 
-# Local agent / scratch artifacts
-.claude/settings.local.json
-.claude/scratch/
+# Local agent / scratch artifacts (whole dir untracked: hooks, skills, settings are per-machine)
+.claude/
 .hypothesis/
 .vercel/
 node_modules/

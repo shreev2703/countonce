@@ -74,6 +74,7 @@ def test_example_box_option_is_not_passed_to_config(tmp_path, monkeypatch):
         return "result"
 
     monkeypatch.setattr("countonce.pipeline.run", fake_run)
+    monkeypatch.setenv("COUNTONCE_PRIVACY_BLUR", "0")
     job = {
         "id": "j1",
         "prompt": "apples",

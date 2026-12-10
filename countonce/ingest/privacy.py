@@ -147,15 +147,21 @@ def upload_privacy_options(env: Mapping[str, str] | None = None) -> dict[str, ob
     """``Config`` overrides for the upload/worker ingest path (E7).
 
     Blurring is ON by default there; set ``COUNTONCE_PRIVACY_BLUR=0`` (or false/off/no) to turn it
-    off. ``COUNTONCE_PRIVACY_MODEL`` names the OpenCV model file. With blur on and no model the
-    pipeline refuses to run (fail closed) rather than store unblurred uploads. The library
-    default ``Config.privacy_blur=False`` is unchanged so benchmark pixels stay untouched.
+    off. ``COUNTONCE_PRIVACY_MODEL`` names the OpenCV model file. With blur on and no model this
+    raises ``ValueError`` immediately (fail fast, fail closed) rather than store unblurred
+    uploads. The library default ``Config.privacy_blur=False`` is unchanged so
+    benchmark pixels stay untouched.
     """
     e = os.environ if env is None else env
     if e.get(PRIVACY_BLUR_ENV, "1").strip().lower() in {"0", "false", "off", "no"}:
         return {"privacy_blur": False}
     opts: dict[str, object] = {"privacy_blur": True}
-    model = e.get(PRIVACY_MODEL_ENV)
-    if model:
-        opts["privacy_model_path"] = Path(model)
+    model = (e.get(PRIVACY_MODEL_ENV) or "").strip()
+    if not model:
+        raise ValueError(
+            f"Upload face blurring is enabled but {PRIVACY_MODEL_ENV} is not set. Set "
+            f"{PRIVACY_MODEL_ENV} to an OpenCV face model (.onnx or Haar .xml), or set "
+            f"{PRIVACY_BLUR_ENV}=0 to explicitly disable blurring."
+        )
+    opts["privacy_model_path"] = Path(model)
     return opts

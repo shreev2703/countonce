@@ -128,7 +128,8 @@ def test_pipeline_blur_off_by_default_and_on_masks_frames(tmp_path):
 def test_upload_options_default_on_with_opt_out_and_model_path():
     from countonce.ingest.privacy import upload_privacy_options
 
-    assert upload_privacy_options({}) == {"privacy_blur": True}
+    with pytest.raises(ValueError, match="COUNTONCE_PRIVACY_MODEL"):
+        upload_privacy_options({})
     on = upload_privacy_options({"COUNTONCE_PRIVACY_MODEL": "/m/face.onnx"})
     assert on == {"privacy_blur": True, "privacy_model_path": Path("/m/face.onnx")}
     for off in ("0", "false", "OFF", "no"):
@@ -140,7 +141,9 @@ def test_upload_path_fails_closed_without_a_model(tmp_path):
     from countonce.ingest.privacy import upload_privacy_options
 
     img_dir, script = make_scene(tmp_path)
-    cfg = Config(out_dir=tmp_path / "out", max_frames=0, **upload_privacy_options({}))
+    with pytest.raises(ValueError, match="COUNTONCE_PRIVACY_BLUR=0"):
+        upload_privacy_options({})
+    cfg = Config(out_dir=tmp_path / "out", max_frames=0, privacy_blur=True)
     with pytest.raises(ValueError, match="privacy_model_path"):
         run(img_dir, "widgets", cfg, detector=FakeDetector(script), reconstructor=PlaneRecon())
 
@@ -156,7 +159,8 @@ def test_uploaded_images_pass_through_privacy_filter(tmp_path):
             seen.append(image.shape[0])
             return [(0, 0, 32, 48)]
 
-    cfg = Config(out_dir=tmp_path / "out", max_frames=0, **upload_privacy_options({}))
+    opts = upload_privacy_options({"COUNTONCE_PRIVACY_MODEL": str(tmp_path / "f.xml")})
+    cfg = Config(out_dir=tmp_path / "out", max_frames=0, **opts)
     run(
         img_dir, "widgets", cfg, detector=FakeDetector(script), reconstructor=PlaneRecon(),
         privacy_detector=Spy(),
