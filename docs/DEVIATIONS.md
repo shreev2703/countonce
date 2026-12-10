@@ -1271,3 +1271,10 @@ Read-only check of the Zenodo 3712808 download for the oracle-geometry arm of th
 
 ## B2 Tracking baseline & zero-target support
 - Tracking baseline hook (`bench/baselines/tracking.py`, ByteTrack default, `TrackerFn` hook) already existed and is CPU-tested; no code change. Added `tests/test_zero_target.py` covering empty-frame tracking, gt == 0 metrics (no warnings, NaN MAPE), and figures on an all-zero-GT CSV. Existing code already guarded every division, so no source changes were needed.
+
+## P7 Real FruitNeRF demo scenes & CC BY 4.0 attribution (2026-12-10)
+- Built `fruitnerf-tree-01..03` (real, hand-counted trees) with `scripts/build_demo.py --fruitnerf-real data/fruitnerf/FruitNeRF_Dataset --skip-tiny` (GroundingDINO + VGGT, score 0.35, A1 confidence math). 12 of the 25 photos per tree, downscaled to 1600 px wide, so the count covers a photo subset while the hand count is for the whole tree.
+- Results (measured, one run each): tree 1 counted 156 vs hand 179; tree 2 counted 196 vs hand 113 (over-count); tree 3 counted 189 vs hand 291. Single runs; no accuracy claim.
+- Overlay PNGs are not shipped for these scenes (`keep_overlays=False`; the web never reads them; 40 MB -> 1.2 MB per scene). Synthetic FruitNeRF scene not added (task asked for real trees).
+- `provenance.json` gains an optional `source` block (authors, URL, DOI record, CC BY 4.0, changes). Scene pages, the gallery and `/about` render `FruitNerfAttribution` (`web/src/lib/attribution.ts`). `web/scripts/render-posters.mjs` renders 3:2 posters at 2x with toolbar/object bar hidden; marker labels are cluttered on dense trees.
+- No Fuji images under `web/public` (tested in `tests/test_build_demo.py`). The `[!]` P7 entry in GATES is obsolete: data is now extracted.

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { FruitNerfAttribution } from "@/components/attribution";
 import { PageShell } from "@/components/chrome/site-chrome";
 
 export const metadata: Metadata = {
@@ -36,6 +37,14 @@ export default function About() {
             </li>
           ))}
         </ul>
+        <section className="mt-10" aria-labelledby="credits">
+          <h2 id="credits" className="text-xl font-semibold">Photo credits</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            The real-tree demo scenes use photographs and hand counts from the FruitNeRF dataset
+            (Zenodo 10.5281/zenodo.10869455). The counts shown next to them are CountOnce results, not the authors’ own.
+          </p>
+          <FruitNerfAttribution className="mt-2" />
+        </section>
       </div>
     </PageShell>
   );

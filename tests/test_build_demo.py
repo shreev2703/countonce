@@ -71,3 +71,35 @@ def test_backend_web_version_mismatch_fails(
     with pytest.raises(DemoVersionError, match="mismatch"):
         demo.assert_versions_match(tmp_path)
     assert demo.assert_versions_match(ROOT) == demo.CURRENT_VERSION
+
+
+def test_source_recorded_and_overlays_optional(tmp_path: Path) -> None:
+    src = {"dataset": "FruitNeRF", "license": "CC BY 4.0"}
+    build_scene(
+        TINY, tmp_path, scene_id="s", prompt="red sphere", label="synthetic test scene",
+        gt_count=5, extra_config={"dedup_threshold": 0}, source=src,
+        keep_overlays=False, repo_root=ROOT,
+    )  # fmt: skip
+    d = tmp_path / "s"
+    assert json.loads((d / "provenance.json").read_text())["source"] == src
+    assert not (d / "overlays").exists() and len(list((d / "thumbs").iterdir())) == 5
+    assert check_demo(tmp_path, ROOT) == ["s"]
+
+
+def test_committed_fruitnerf_scenes_are_attributed_and_fuji_free() -> None:
+    """FruitNeRF scenes carry the CC BY 4.0 source; nothing Fuji is under web/public."""
+    web = ROOT / "web"
+    for prov in (web / "public" / "demo").glob("*/provenance.json"):
+        meta = json.loads(prov.read_text())
+        assert "fuji" not in prov.read_text().lower()
+        if "fruitnerf" in prov.parent.name:
+            s = meta["source"]
+            assert s["license"] == "CC BY 4.0" and s["url"] == "https://meyerls.github.io/fruit_nerf"
+            assert "Lukas Meyer" in s["authors"] and "Marc Stamminger" in s["authors"]
+            assert meta["synthetic"] is False
+    assert not [p for p in (web / "public").rglob("*") if "fuji" in p.name.lower()]
+    # the pages that show FruitNeRF photos render the shared credit
+    attribution = (web / "src" / "lib" / "attribution.ts").read_text()
+    assert "meyerls.github.io/fruit_nerf" in attribution and "CC BY 4.0" in attribution
+    for page in ("components/result-view/results-experience.tsx", "app/about/page.tsx"):
+        assert "FruitNerfAttribution" in (web / "src" / page).read_text()

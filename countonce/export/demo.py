@@ -120,6 +120,8 @@ def build_scene(
     assoc: str = Config.model_fields["assoc"].default,
     gt_count: int | None = None,
     extra_config: dict[str, Any] | None = None,
+    source: dict[str, Any] | None = None,
+    keep_overlays: bool = True,
     repo_root: Path = Path("."),
 ) -> Path:
     """Run the pipeline on ``scene_dir`` and write the static assets; returns the scene folder."""
@@ -172,14 +174,16 @@ def build_scene(
     )
     n_points = write_points_bin(xyz, rgb, out / "points.bin")
 
-    (out / "overlays").mkdir(exist_ok=True)
+    if keep_overlays:
+        (out / "overlays").mkdir(exist_ok=True)
     (out / "thumbs").mkdir(exist_ok=True)
     overlay_names = []
     # Thumbnails come from the clean input photos: the web viewer draws its own numbered boxes,
     # so a thumbnail cut from the overlay would show two sets of labels.
     for src, image in zip(sorted((run_dir / "overlays").iterdir()), images, strict=False):
         with Image.open(src) as raw:
-            raw.convert("RGB").save(out / "overlays" / f"{src.stem}.png")
+            if keep_overlays:
+                raw.convert("RGB").save(out / "overlays" / f"{src.stem}.png")
         with Image.open(image) as photo:
             im = photo.convert("RGB")
             h = max(1, round(im.height * THUMB_WIDTH / im.width))
@@ -204,6 +208,7 @@ def build_scene(
         {
             "scene_id": scene_id,
             "synthetic": "synthetic" in label.lower(),
+            **({"source": source} if source else {}),
             "input_hash": result.input_hash,
             "inputs": {p.name: sha256_file(p) for p in images},
             "run": run_metadata(cfg.to_dict()),

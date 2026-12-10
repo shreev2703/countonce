@@ -12,7 +12,7 @@ export function loadDemoSceneServer(scene: string): DemoScene {
   const json = (name: string): unknown => JSON.parse(readFileSync(join(dir, name), "utf8"));
   const manifest = DemoManifest.parse(json("manifest.json"));
   EvidenceFile.parse(json("evidence.json"));
-  const prov = json("provenance.json") as { synthetic?: boolean; run?: { git_commit?: string; timestamp_utc?: string } };
+  const prov = json("provenance.json") as { synthetic?: boolean; source?: { dataset?: string }; run?: { git_commit?: string; timestamp_utc?: string } };
   return {
     base: `/demo/${encodeURIComponent(scene)}`,
     manifest,
@@ -20,6 +20,7 @@ export function loadDemoSceneServer(scene: string): DemoScene {
     markers: parseMarkers(json("markers.json")),
     provenance: {
       synthetic: Boolean(prov.synthetic),
+      fruitnerf: prov.source?.dataset === "FruitNeRF",
       commit: prov.run?.git_commit ?? "unknown",
       timestamp: prov.run?.timestamp_utc ?? "unknown",
     },

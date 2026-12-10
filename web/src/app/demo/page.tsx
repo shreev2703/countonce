@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { FruitNerfAttribution } from "@/components/attribution";
 import { DemoSceneCard } from "@/components/chrome/demo-card";
 import { PageShell } from "@/components/chrome/site-chrome";
 import { listDemoScenes } from "@/lib/demo-index";
@@ -54,8 +55,9 @@ export default function DemoGallery() {
           </section>
         )}
         <p className="mt-8 text-sm text-muted-foreground">
-          Real-photo scenes (Fuji-SfM apple trees, own captures) are added once they have been run and checked.
+          Each real tree uses a subset of its photos, so the count can sit below the hand count for the whole tree.
         </p>
+        {all.some((s) => s.fruitnerf) && <FruitNerfAttribution className="mt-4" />}
       </div>
     </PageShell>
   );

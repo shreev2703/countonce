@@ -8,7 +8,7 @@ export interface DemoScene {
   manifest: ReturnType<typeof DemoManifest.parse>;
   result: Result;
   markers: MarkersDoc;
-  provenance: { synthetic: boolean; commit: string; timestamp: string };
+  provenance: { synthetic: boolean; commit: string; timestamp: string; fruitnerf: boolean };
 }
 
 /**

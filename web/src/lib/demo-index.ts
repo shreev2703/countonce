@@ -15,6 +15,7 @@ export interface DemoCard {
   /** A still of the 3D view (`poster.png`), when one has been rendered for the scene. */
   poster: string | null;
   synthetic: boolean;
+  fruitnerf: boolean;
 }
 
 export function listDemoScenes(root = join(process.cwd(), "public", "demo")): DemoCard[] {
@@ -31,8 +32,13 @@ export function listDemoScenes(root = join(process.cwd(), "public", "demo")): De
       ? `/demo/${e.name}/thumbs/${first}.jpg`
       : null;
     let synthetic = false;
+    let fruitnerf = false;
     const provPath = join(dir, "provenance.json");
-    if (existsSync(provPath)) synthetic = Boolean(JSON.parse(readFileSync(provPath, "utf8")).synthetic);
+    if (existsSync(provPath)) {
+      const prov = JSON.parse(readFileSync(provPath, "utf8"));
+      synthetic = Boolean(prov.synthetic);
+      fruitnerf = prov.source?.dataset === "FruitNeRF";
+    }
     cards.push({
       id: m.scene_id,
       label: m.label,
@@ -43,6 +49,7 @@ export function listDemoScenes(root = join(process.cwd(), "public", "demo")): De
       thumb,
       poster: existsSync(join(dir, "poster.png")) ? `/demo/${e.name}/poster.png` : null,
       synthetic,
+      fruitnerf,
     });
   }
   return cards.sort((a, b) => a.id.localeCompare(b.id));

@@ -1,5 +1,6 @@
 "use client";
 
+import { FruitNerfAttribution } from "@/components/attribution";
 import { useQuery } from "@tanstack/react-query";
 import { m } from "framer-motion";
 import dynamic from "next/dynamic";
@@ -174,6 +175,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
             {scene.provenance.synthetic && " This is a synthetic test scene, not a real photo capture."}
           </p>
         </header>
+        {scene.provenance.fruitnerf && <FruitNerfAttribution />}
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
           <div className="lg:sticky lg:top-24 lg:self-start">

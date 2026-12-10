@@ -1,0 +1,1176 @@
+{
+  "schema_version": "1.1",
+  "scene_id": "fruitnerf-tree-01",
+  "evidence": [
+    {
+      "det_a": "9:3",
+      "det_b": "8:0",
+      "dist_3d_norm": 0.6490728172563824,
+      "reproj_error_px": 61.24540330453461,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:0",
+      "det_b": "8:1",
+      "dist_3d_norm": 5.033161072929719,
+      "reproj_error_px": 482.64383677439497,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:27",
+      "det_b": "8:10",
+      "dist_3d_norm": 1.8848697768584413,
+      "reproj_error_px": 172.44240083764376,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:13",
+      "det_b": "8:11",
+      "dist_3d_norm": 3.2289131419880075,
+      "reproj_error_px": 223.95035855968868,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:13",
+      "det_b": "8:12",
+      "dist_3d_norm": 11.449954241747445,
+      "reproj_error_px": 513.0784858259636,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:0",
+      "det_b": "8:13",
+      "dist_3d_norm": 28.014343474476533,
+      "reproj_error_px": 641.3631438925445,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:13",
+      "det_b": "8:14",
+      "dist_3d_norm": 0.9884538890465777,
+      "reproj_error_px": 54.825243205616154,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:0",
+      "det_b": "8:15",
+      "dist_3d_norm": 22.658851918498765,
+      "reproj_error_px": 673.6699160054161,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:0",
+      "det_b": "8:16",
+      "dist_3d_norm": 13.737617408497888,
+      "reproj_error_px": 476.55951510190573,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:13",
+      "det_b": "8:17",
+      "dist_3d_norm": 0.5049334143179768,
+      "reproj_error_px": 25.774153671089863,
+      "appearance_sim": 0.0,
+      "match_prob": 0.2409608306027985,
+      "merged": true,
+      "reason": "matched"
+    },
+    {
+      "det_a": "9:0",
+      "det_b": "8:18",
+      "dist_3d_norm": 12.400831202715995,
+      "reproj_error_px": 447.89375691828394,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:0",
+      "det_b": "8:19",
+      "dist_3d_norm": 28.022607846384425,
+      "reproj_error_px": 608.3370291261508,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:3",
+      "det_b": "8:2",
+      "dist_3d_norm": 0.801940426354191,
+      "reproj_error_px": 62.365977465206846,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:0",
+      "det_b": "8:20",
+      "dist_3d_norm": 7.747210057442783,
+      "reproj_error_px": 156.5018738473132,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "8:17",
+      "det_b": "8:21",
+      "dist_3d_norm": 10.86036950975652,
+      "reproj_error_px": 458.21463477995206,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:0",
+      "det_b": "8:24",
+      "dist_3d_norm": 32.688390082647615,
+      "reproj_error_px": 663.5844151963565,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:0",
+      "det_b": "8:25",
+      "dist_3d_norm": 3.2408241038667476,
+      "reproj_error_px": 195.80514384667777,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:0",
+      "det_b": "8:27",
+      "dist_3d_norm": 1.838700095158553,
+      "reproj_error_px": 146.75658138147648,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "8:17",
+      "det_b": "8:3",
+      "dist_3d_norm": 13.943072333285897,
+      "reproj_error_px": 613.2531092097604,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "8:17",
+      "det_b": "8:4",
+      "dist_3d_norm": 1.3145384882044568,
+      "reproj_error_px": 97.86997252148876,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:0",
+      "det_b": "8:5",
+      "dist_3d_norm": 19.000899628419063,
+      "reproj_error_px": 590.9191540732388,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:0",
+      "det_b": "8:6",
+      "dist_3d_norm": 3.038292514465405,
+      "reproj_error_px": 292.8149924430858,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:27",
+      "det_b": "8:7",
+      "dist_3d_norm": 1.9291253572040175,
+      "reproj_error_px": 128.93300501702632,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "8:17",
+      "det_b": "8:8",
+      "dist_3d_norm": 7.140121534551856,
+      "reproj_error_px": 447.99839060359926,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:0",
+      "det_b": "8:9",
+      "dist_3d_norm": 1.1624707735274127,
+      "reproj_error_px": 71.7359798651282,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:16",
+      "det_b": "10:0",
+      "dist_3d_norm": 0.8292529512888533,
+      "reproj_error_px": 36.008704559177644,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:0",
+      "det_b": "10:1",
+      "dist_3d_norm": 0.17620634588253178,
+      "reproj_error_px": 15.580492387332546,
+      "appearance_sim": 0.0,
+      "match_prob": 0.5235814301219179,
+      "merged": true,
+      "reason": "matched"
+    },
+    {
+      "det_a": "9:4",
+      "det_b": "10:10",
+      "dist_3d_norm": 0.1890004594761256,
+      "reproj_error_px": 6.079209475693444,
+      "appearance_sim": 0.0,
+      "match_prob": 0.7986755108052173,
+      "merged": true,
+      "reason": "matched"
+    },
+    {
+      "det_a": "9:1",
+      "det_b": "10:11",
+      "dist_3d_norm": 1.0354513749580334,
+      "reproj_error_px": 40.47912920121261,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:6",
+      "det_b": "10:111",
+      "dist_3d_norm": 0.3626740804141346,
+      "reproj_error_px": 14.026328223770559,
+      "appearance_sim": 0.0,
+      "match_prob": 0.43444911334984126,
+      "merged": true,
+      "reason": "matched"
+    },
+    {
+      "det_a": "9:6",
+      "det_b": "10:12",
+      "dist_3d_norm": 0.8209800133147757,
+      "reproj_error_px": 32.93329022029935,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:16",
+      "det_b": "10:13",
+      "dist_3d_norm": 11.363813461085964,
+      "reproj_error_px": 189.39155186078366,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:2",
+      "det_b": "10:2",
+      "dist_3d_norm": 0.40619027849988976,
+      "reproj_error_px": 30.27932627201694,
+      "appearance_sim": 0.0,
+      "match_prob": 0.12826702410982993,
+      "merged": true,
+      "reason": "matched"
+    },
+    {
+      "det_a": "9:12",
+      "det_b": "10:3",
+      "dist_3d_norm": 0.5129816022001804,
+      "reproj_error_px": 17.735029250674582,
+      "appearance_sim": 0.0,
+      "match_prob": 0.2569360003940454,
+      "merged": true,
+      "reason": "matched"
+    },
+    {
+      "det_a": "9:1",
+      "det_b": "10:4",
+      "dist_3d_norm": 0.38125874554411004,
+      "reproj_error_px": 14.832084307447523,
+      "appearance_sim": 0.0,
+      "match_prob": 0.5470038683950681,
+      "merged": true,
+      "reason": "matched"
+    },
+    {
+      "det_a": "9:16",
+      "det_b": "10:5",
+      "dist_3d_norm": 11.609059767144975,
+      "reproj_error_px": 189.81265844441677,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:16",
+      "det_b": "10:6",
+      "dist_3d_norm": 4.939281913331865,
+      "reproj_error_px": 212.69159626786,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:17",
+      "det_b": "10:7",
+      "dist_3d_norm": 0.9633893954365285,
+      "reproj_error_px": 20.886954420560308,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:16",
+      "det_b": "10:8",
+      "dist_3d_norm": 6.58959019681298,
+      "reproj_error_px": 311.5566929468352,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:17",
+      "det_b": "10:9",
+      "dist_3d_norm": 1.5197769437270805,
+      "reproj_error_px": 38.44641601036927,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:5",
+      "det_b": "11:0",
+      "dist_3d_norm": 11.062864569681706,
+      "reproj_error_px": 581.506472368351,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:5",
+      "det_b": "11:1",
+      "dist_3d_norm": 9.970029814169093,
+      "reproj_error_px": 314.4959494570445,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:5",
+      "det_b": "11:10",
+      "dist_3d_norm": 5.094451981217859,
+      "reproj_error_px": 224.44840215630086,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "10:5",
+      "det_b": "11:11",
+      "dist_3d_norm": 0.6674754701778948,
+      "reproj_error_px": 33.97857694252518,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "10:5",
+      "det_b": "11:12",
+      "dist_3d_norm": 15.463490647850076,
+      "reproj_error_px": 475.45824275057714,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:5",
+      "det_b": "11:13",
+      "dist_3d_norm": 10.990213676365729,
+      "reproj_error_px": 435.318291248637,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:11",
+      "det_b": "11:14",
+      "dist_3d_norm": 0.5350273379578043,
+      "reproj_error_px": 16.222460631195187,
+      "appearance_sim": 0.0,
+      "match_prob": 0.2896690475874337,
+      "merged": true,
+      "reason": "matched"
+    },
+    {
+      "det_a": "10:5",
+      "det_b": "11:15",
+      "dist_3d_norm": 12.1615531243281,
+      "reproj_error_px": 182.91930986157794,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "8:19",
+      "det_b": "11:16",
+      "dist_3d_norm": 25.274266089979115,
+      "reproj_error_px": 102.21750086069304,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:25",
+      "det_b": "11:17",
+      "dist_3d_norm": 13.443588643072323,
+      "reproj_error_px": 271.66037344305863,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "8:19",
+      "det_b": "11:18",
+      "dist_3d_norm": 26.4118217819174,
+      "reproj_error_px": 107.04917117499814,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:5",
+      "det_b": "11:19",
+      "dist_3d_norm": 16.87080909489399,
+      "reproj_error_px": 713.1653527239821,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:18",
+      "det_b": "11:2",
+      "dist_3d_norm": 24.377108185306188,
+      "reproj_error_px": 902.875234610613,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:18",
+      "det_b": "11:20",
+      "dist_3d_norm": 12.332815360052981,
+      "reproj_error_px": 303.8856059835387,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:7",
+      "det_b": "11:21",
+      "dist_3d_norm": 23.83607520637484,
+      "reproj_error_px": 369.5587237165088,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:5",
+      "det_b": "11:22",
+      "dist_3d_norm": 11.17036049439581,
+      "reproj_error_px": 440.1837327044816,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "10:5",
+      "det_b": "11:23",
+      "dist_3d_norm": 10.27544355553741,
+      "reproj_error_px": 347.20772003151313,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:25",
+      "det_b": "11:24",
+      "dist_3d_norm": 2.164117582153958,
+      "reproj_error_px": 58.3768190631503,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:7",
+      "det_b": "11:26",
+      "dist_3d_norm": 6.271053011473316,
+      "reproj_error_px": 189.84369271869153,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:5",
+      "det_b": "11:27",
+      "dist_3d_norm": 10.553370134919074,
+      "reproj_error_px": 477.3427033598469,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:7",
+      "det_b": "11:29",
+      "dist_3d_norm": 0.5868193410743004,
+      "reproj_error_px": 21.34528914529069,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "8:6",
+      "det_b": "11:3",
+      "dist_3d_norm": 1.5498507630511749,
+      "reproj_error_px": 92.50158971303003,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:21",
+      "det_b": "11:30",
+      "dist_3d_norm": 0.6612700507079657,
+      "reproj_error_px": 7.558245605486326,
+      "appearance_sim": 0.0,
+      "match_prob": 0.5087431960035173,
+      "merged": true,
+      "reason": "matched"
+    },
+    {
+      "det_a": "9:5",
+      "det_b": "11:32",
+      "dist_3d_norm": 11.175522705244259,
+      "reproj_error_px": 455.5330247102741,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "10:5",
+      "det_b": "11:35",
+      "dist_3d_norm": 9.571104426880082,
+      "reproj_error_px": 418.2154472776471,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:18",
+      "det_b": "11:36",
+      "dist_3d_norm": 0.7351398324044084,
+      "reproj_error_px": 19.331200857820026,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "10:5",
+      "det_b": "11:4",
+      "dist_3d_norm": 13.247574360505968,
+      "reproj_error_px": 432.44865868878054,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "10:5",
+      "det_b": "11:5",
+      "dist_3d_norm": 3.180034290671881,
+      "reproj_error_px": 140.32942203246552,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:5",
+      "det_b": "11:6",
+      "dist_3d_norm": 3.35268647592642,
+      "reproj_error_px": 156.26277020613628,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:25",
+      "det_b": "11:7",
+      "dist_3d_norm": 7.760355444086355,
+      "reproj_error_px": 240.09775951623672,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "10:5",
+      "det_b": "11:8",
+      "dist_3d_norm": 6.671501352968141,
+      "reproj_error_px": 288.01160367809103,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "10:5",
+      "det_b": "11:9",
+      "dist_3d_norm": 1.6711943841063719,
+      "reproj_error_px": 25.31765021452286,
+      "appearance_sim": 0.0,
+      "match_prob": 0.3073277037018103,
+      "merged": true,
+      "reason": "matched"
+    },
+    {
+      "det_a": "10:0",
+      "det_b": "7:0",
+      "dist_3d_norm": 8.592367118660418,
+      "reproj_error_px": 345.8719440799635,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "10:0",
+      "det_b": "7:1",
+      "dist_3d_norm": 7.661833339673572,
+      "reproj_error_px": 305.6793173801257,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:16",
+      "det_b": "7:2",
+      "dist_3d_norm": 11.849699855754922,
+      "reproj_error_px": 229.5958854859545,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:16",
+      "det_b": "7:3",
+      "dist_3d_norm": 9.513777167417642,
+      "reproj_error_px": 213.00476955731443,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "10:0",
+      "det_b": "7:4",
+      "dist_3d_norm": 5.850186520236557,
+      "reproj_error_px": 92.02173270662823,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "10:0",
+      "det_b": "7:5",
+      "dist_3d_norm": 7.029250606410766,
+      "reproj_error_px": 256.79609682613767,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "10:0",
+      "det_b": "7:6",
+      "dist_3d_norm": 29.559080357627685,
+      "reproj_error_px": 717.6356669838626,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "7:1",
+      "det_b": "6:0",
+      "dist_3d_norm": 0.9091227830835936,
+      "reproj_error_px": 25.255808145568867,
+      "appearance_sim": 0.0,
+      "match_prob": 0.08511374452633391,
+      "merged": true,
+      "reason": "matched"
+    },
+    {
+      "det_a": "6:0",
+      "det_b": "6:4",
+      "dist_3d_norm": 20.559887167801897,
+      "reproj_error_px": 671.4562065653747,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "11:4",
+      "det_b": "6:6",
+      "dist_3d_norm": 4.833678637360086,
+      "reproj_error_px": 205.38579694073246,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "6:0",
+      "det_b": "6:9",
+      "dist_3d_norm": 18.664719587890552,
+      "reproj_error_px": 629.6697158421445,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "11:4",
+      "det_b": "5:0",
+      "dist_3d_norm": 57.83018214889064,
+      "reproj_error_px": 777.7979987098881,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "11:4",
+      "det_b": "5:1",
+      "dist_3d_norm": 7.889807807129456,
+      "reproj_error_px": 271.48335018004735,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "11:4",
+      "det_b": "5:2",
+      "dist_3d_norm": 8.174316708494956,
+      "reproj_error_px": 211.51340042773072,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "11:4",
+      "det_b": "5:3",
+      "dist_3d_norm": 9.802811578132863,
+      "reproj_error_px": 571.2852039355656,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "5:1",
+      "det_b": "4:0",
+      "dist_3d_norm": 0.14899080924340571,
+      "reproj_error_px": 17.91094944584411,
+      "appearance_sim": 0.0,
+      "match_prob": 0.6150787442424015,
+      "merged": true,
+      "reason": "matched"
+    },
+    {
+      "det_a": "5:3",
+      "det_b": "4:1",
+      "dist_3d_norm": 0.5639620445667182,
+      "reproj_error_px": 43.63593204818603,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "5:2",
+      "det_b": "4:2",
+      "dist_3d_norm": 0.6085663137832193,
+      "reproj_error_px": 8.253488016248715,
+      "appearance_sim": 0.0,
+      "match_prob": 0.7444495728778213,
+      "merged": true,
+      "reason": "matched"
+    },
+    {
+      "det_a": "5:3",
+      "det_b": "4:3",
+      "dist_3d_norm": 0.8639917557071611,
+      "reproj_error_px": 63.44140292200823,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "4:0",
+      "det_b": "4:4",
+      "dist_3d_norm": 1.1686798734184762,
+      "reproj_error_px": 120.64592993392307,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "4:2",
+      "det_b": "4:6",
+      "dist_3d_norm": 66.67566945797039,
+      "reproj_error_px": 281.96186167612376,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "4:0",
+      "det_b": "4:7",
+      "dist_3d_norm": 5.083799580548648,
+      "reproj_error_px": 113.02009757017936,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "11:27",
+      "det_b": "4:8",
+      "dist_3d_norm": 18.712444574419823,
+      "reproj_error_px": 205.1369185111142,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "4:8",
+      "det_b": "3:0",
+      "dist_3d_norm": 4.434071663360828,
+      "reproj_error_px": 229.09829339748757,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "4:8",
+      "det_b": "3:1",
+      "dist_3d_norm": 12.135305862161283,
+      "reproj_error_px": 627.1118557312395,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "4:8",
+      "det_b": "3:11",
+      "dist_3d_norm": 6.867393447340998,
+      "reproj_error_px": 200.25220332210412,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "4:8",
+      "det_b": "3:2",
+      "dist_3d_norm": 5.691455830156969,
+      "reproj_error_px": 464.97155852879865,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "4:8",
+      "det_b": "3:3",
+      "dist_3d_norm": 11.245933192236974,
+      "reproj_error_px": 506.34639024362764,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "4:8",
+      "det_b": "3:4",
+      "dist_3d_norm": 6.933680412898333,
+      "reproj_error_px": 406.3173512332586,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "4:8",
+      "det_b": "3:5",
+      "dist_3d_norm": 13.136499702020366,
+      "reproj_error_px": 595.6464136580832,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "4:8",
+      "det_b": "3:6",
+      "dist_3d_norm": 18.41715322417061,
+      "reproj_error_px": 700.1547730254251,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "4:8",
+      "det_b": "3:7",
+      "dist_3d_norm": 20.088097298115787,
+      "reproj_error_px": 895.2560045934839,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "4:8",
+      "det_b": "3:8",
+      "dist_3d_norm": 5.1627867075528915,
+      "reproj_error_px": 322.59610815126547,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "4:8",
+      "det_b": "3:9",
+      "dist_3d_norm": 7.593281080267868,
+      "reproj_error_px": 176.5646617186979,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "3:1",
+      "det_b": "2:0",
+      "dist_3d_norm": 6.810658438562406,
+      "reproj_error_px": 515.1884256603405,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "3:1",
+      "det_b": "2:1",
+      "dist_3d_norm": 4.2747934253066875,
+      "reproj_error_px": 314.9842350282711,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:14",
+      "det_b": "2:15",
+      "dist_3d_norm": 1.9750023748997365,
+      "reproj_error_px": 63.32268430277834,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "3:1",
+      "det_b": "2:17",
+      "dist_3d_norm": 4.441922504353171,
+      "reproj_error_px": 234.27513206814348,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "3:4",
+      "det_b": "2:2",
+      "dist_3d_norm": 0.652046602799459,
+      "reproj_error_px": 28.68569578590058,
+      "appearance_sim": 0.0,
+      "match_prob": 0.263418028887036,
+      "merged": true,
+      "reason": "matched"
+    },
+    {
+      "det_a": "3:5",
+      "det_b": "2:3",
+      "dist_3d_norm": 0.4305591478841019,
+      "reproj_error_px": 19.993263409355038,
+      "appearance_sim": 0.0,
+      "match_prob": 0.37765136211949935,
+      "merged": true,
+      "reason": "matched"
+    },
+    {
+      "det_a": "3:1",
+      "det_b": "2:4",
+      "dist_3d_norm": 9.352657992780745,
+      "reproj_error_px": 478.94166039804173,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "2:3",
+      "det_b": "2:5",
+      "dist_3d_norm": 11.688559074395014,
+      "reproj_error_px": 471.60026376747186,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "9:14",
+      "det_b": "2:6",
+      "dist_3d_norm": 7.692408163478112,
+      "reproj_error_px": 310.2955685915691,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "3:1",
+      "det_b": "2:8",
+      "dist_3d_norm": 1.4648055685774464,
+      "reproj_error_px": 35.38485384357128,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    },
+    {
+      "det_a": "2:2",
+      "det_b": "2:9",
+      "dist_3d_norm": 8.532407719437817,
+      "reproj_error_px": 179.38934536453453,
+      "appearance_sim": 0.0,
+      "match_prob": 0.0,
+      "merged": false,
+      "reason": "above_threshold"
+    }
+  ]
+}
