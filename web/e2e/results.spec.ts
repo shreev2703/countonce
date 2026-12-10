@@ -72,7 +72,7 @@ test.describe("results experience on the tiny demo (no backend)", () => {
   });
 
   test("photo status filter", async ({ page }) => {
-    await page.getByRole("button", { name: "First sighting", exact: true }).click();
+    await page.getByRole("button", { name: "Counted here", exact: true }).click();
     await expect(page.locator('[data-testid^="box-"][data-status="duplicate"]')).toHaveCount(0);
     await expect(page.locator('[data-testid^="box-"][data-status="new"]')).toHaveCount(5);
   });

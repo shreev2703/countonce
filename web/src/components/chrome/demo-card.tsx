@@ -20,20 +20,25 @@ export function DemoSceneCard({ scene }: { scene: DemoCard }) {
         <div>
           <h3 className="font-display text-lg font-semibold first-letter:uppercase">
             <Link href={`/demo/${scene.id}`} className="after:absolute after:inset-0">
-              {scene.label}
+              {scene.synthetic ? `${scene.label}` : scene.label}
             </Link>
           </h3>
+          <p data-testid="scene-kind" className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {scene.synthetic ? "Synthetic" : "Real"}
+          </p>
           <p className="text-sm text-muted-foreground">
             Counting &ldquo;{scene.prompt}&rdquo; from {scene.nFrames} photos
           </p>
         </div>
         <p className="tabular mt-auto text-sm">
-          <span className="font-display text-3xl font-semibold text-cobalt">{scene.count}</span> counted
+          <span className="font-display text-3xl font-semibold text-cobalt">{scene.count}</span> predicted
           {scene.gtCount !== null ? (
             <span className="text-muted-foreground">
               , {scene.synthetic ? "true count" : "hand count"} {scene.gtCount}
             </span>
-          ) : null}
+          ) : (
+            <span className="text-muted-foreground">, no hand count</span>
+          )}
         </p>
         {scene.synthetic ? <p className="text-xs text-muted-foreground">Synthetic test scene, not a real-world capture.</p> : null}
       </div>

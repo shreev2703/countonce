@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import type { DemoScene } from "@/lib/result-view/demo";
 import { confidenceBadge, csvForResult } from "@/lib/result-view/model";
-import { plainInterval, usesTestBackends } from "@/lib/result-view/plain";
+import { groundTruthLine, plainInterval, usesTestBackends } from "@/lib/result-view/plain";
 import { cn } from "@/lib/utils";
 
 const BADGE = {
@@ -22,6 +22,7 @@ export function CountCard({ scene }: { scene: DemoScene }) {
   const [shared, setShared] = useState(false);
   const sightings = Object.values(result.per_frame_counts).reduce((s, n) => s + n, 0);
   const photos = scene.manifest.frames.length;
+  const truth = groundTruthLine(result.count, scene.manifest.gt_count, scene.provenance.synthetic);
 
   const downloadCsv = () => {
     const url = URL.createObjectURL(new Blob([csvForResult(result)], { type: "text/csv" }));
@@ -47,6 +48,17 @@ export function CountCard({ scene }: { scene: DemoScene }) {
         <h2 id="count-heading" className="sr-only">
           Count result
         </h2>
+        {truth && (
+          <p
+            data-testid="ground-truth"
+            className={cn(
+              "mb-3 inline-flex rounded-full border-2 px-3 py-1 text-sm font-semibold",
+              result.count === scene.manifest.gt_count ? "border-solid text-status-new" : "border-dashed text-status-duplicate",
+            )}
+          >
+            {truth}
+          </p>
+        )}
         <p className="text-sm text-muted-foreground">Counting &ldquo;{result.prompt}&rdquo;</p>
         <p
           data-testid="count"
@@ -77,7 +89,7 @@ export function CountCard({ scene }: { scene: DemoScene }) {
       </p>
 
       <div className="border-t border-border pt-5 text-sm">
-        <p className="font-medium">How sure is this?</p>
+        <p className="font-medium">How much this depends on settings</p>
         <p className="mt-2">
           <span
             data-testid="confidence"

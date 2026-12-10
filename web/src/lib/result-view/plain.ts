@@ -23,3 +23,11 @@ export function usesTestBackends(result: Result): boolean {
   const { detector, backbone } = result.model_versions;
   return detector.startsWith("color_blob") || backbone.startsWith("fixture");
 }
+
+/** Ground-truth verdict line ("Matches the true count (5)"), or null when no hand count is known. */
+export function groundTruthLine(count: number, gt: number | null | undefined, synthetic: boolean): string | null {
+  if (gt === null || gt === undefined) return null;
+  const noun = synthetic ? "true count" : "hand count";
+  if (count === gt) return `Matches the ${noun} (${gt})`;
+  return `Off by ${Math.abs(count - gt)} from the ${noun} (${gt})`;
+}

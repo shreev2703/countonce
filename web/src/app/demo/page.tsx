@@ -10,7 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default function DemoGallery() {
-  const scenes = listDemoScenes();
+  const all = listDemoScenes();
+  // Real scenes first; synthetic ones (e.g. the sphere fixture) sit below as a merging explainer.
+  const scenes = all.filter((s) => !s.synthetic);
+  const synthetic = all.filter((s) => s.synthetic);
   return (
     <PageShell>
       <div className="mx-auto max-w-6xl px-5 py-12">
@@ -19,7 +22,7 @@ export default function DemoGallery() {
           Precomputed runs of the real pipeline. Open one to orbit the 3D scene, stand where each photo was taken, and
           see why every object was counted once. No sign-in needed.
         </p>
-        {scenes.length === 0 ? (
+        {all.length === 0 ? (
           <p className="mt-10 rounded-[22px] border border-dashed border-border p-6 text-muted-foreground">
             No demo scenes have been exported yet. Run <code>scripts/build_demo.py</code>.
           </p>
@@ -31,6 +34,24 @@ export default function DemoGallery() {
               </li>
             ))}
           </ul>
+        )}
+        {synthetic.length > 0 && (
+          <section aria-labelledby="synthetic-heading" className="mt-14">
+            <h2 id="synthetic-heading" className="font-display text-2xl font-semibold">
+              How merging works (synthetic)
+            </h2>
+            <p className="mt-2 max-w-2xl text-muted-foreground">
+              Built scenes with a known true count. They show how repeat sightings are merged, not how accurate CountOnce is
+              on real photos.
+            </p>
+            <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {synthetic.map((s) => (
+                <li key={s.id}>
+                  <DemoSceneCard scene={s} />
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
         <p className="mt-8 text-sm text-muted-foreground">
           Real-photo scenes (Fuji-SfM apple trees, own captures) are added once they have been run and checked.

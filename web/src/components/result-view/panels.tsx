@@ -43,7 +43,7 @@ export function PhotosTab({
   const [filter, setFilter] = useState<Status | "all">("all");
   const filters: [Status | "all", string][] = [
     ["all", "All"],
-    ["new", "First sighting"],
+    ["new", "Counted here"],
     ["duplicate", "Seen again"],
     ["rejected", "Discarded"],
   ];
@@ -94,10 +94,10 @@ export function PhotosTab({
                   className="group mt-1.5 flex w-full items-baseline justify-between gap-2 rounded-md text-left text-xs"
                 >
                   <span>
-                    <span className="font-medium">Photo {cam.view + 1}</span>{" "}
-                    <span className="text-muted-foreground">
-                      {all.length} found, {fresh} new
-                    </span>
+                    <span className="font-medium">
+                      Photo {cam.view + 1} · {all.length} found
+                    </span>{" "}
+                    <span className="text-muted-foreground">· {fresh} counted here</span>
                   </span>
                   <span className={cn("shrink-0 font-medium text-cobalt", !here && "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100")}>
                     {here ? "Back" : "Stand here"}
@@ -105,7 +105,7 @@ export function PhotosTab({
                 </button>
               ) : (
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Photo {cam.view + 1}: {dets.length} found
+                  Photo {cam.view + 1} · {dets.length} found
                 </p>
               )}
             </li>
