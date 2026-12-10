@@ -1,3 +1,4 @@
+import { PreFixNotice } from "@/components/benchmark/prefix-notice";
 import type { ErrorViews, ErrorViewsPanel } from "@/lib/benchmark";
 
 const W = 440;
@@ -17,6 +18,7 @@ function Panel({ panel, methods }: { panel: ErrorViewsPanel; methods: ErrorViews
   return (
     <figure className="surface rounded-[22px] p-4">
       <figcaption className="font-display text-lg font-semibold">{panel.title}</figcaption>
+      {panel.dataset === "fuji_sfm" && panel.points.length > 0 && <PreFixNotice className="mt-3" />}
       {panel.points.length === 0 ? (
         <p className="mt-4 rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
           No results for this dataset yet. They appear here once the run has produced them.

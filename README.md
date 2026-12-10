@@ -62,6 +62,9 @@ Measured 2026-11-25 on an RTX 5070 Laptop GPU (8 GB).
 Mean absolute count error **in apples** (lower is better) with 95% bootstrap CIs over the 8 test
 trees, by number of views `k`. Thresholds were frozen on training trees first.
 
+> **Pre-fix numbers, rerun in progress.** These Fuji-SfM rows were measured before the window-alignment
+> bug was fixed ([note](docs/RESULTS_FUJI.md)) and are not final. Do not cite them as results.
+
 | Method | k=3 | k=5 | k=10 | k=20 |
 |---|---|---|---|---|
 | CountOnce v1 | 61.6 [21.7, 110.1] | 67.2 [27.2, 114.8] | 52.6 [39.4, 69.9] | 100.0 [66.1, 130.1] |

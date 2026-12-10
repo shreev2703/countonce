@@ -1246,3 +1246,7 @@ Read-only check of the Zenodo 3712808 download for the oracle-geometry arm of th
 - Methods: v2 (`co_v2_vggt`), Max, Sum, Median, Tracking; order `ordered` only (tracking needs ordered views), spread `all`. Chosen to keep the GPU budget bounded; widen in the yaml if wanted.
 - Oracle stage calls `bench.oracle_curve` (synthetic episodes, see the P4 deviation); it does not yet consume FruitNeRF bundles.
 - Wall-clock per scene = sum of per-job `runtime_s`, written to `results/pivot_a/sweep_wall_clock.csv`. No sweep has been run (`data/fruitnerf/` is empty); no numbers claimed.
+
+## D1 pre-fix number audit (2026-12-09)
+- Home, `/research` table and `/benchmark` already carried `PreFixNotice`. Added it to the R8 error-vs-photos chart (Fuji panel, only when it has points; empty panel already shows an empty state) and a blockquote above the README Fuji table.
+- Left `tests/test_mypy_clean.py` failing: pre-existing unused `type: ignore` at `countonce/ingest/privacy.py:113` (cv2 stubs differ by env), unrelated to D1; also the transient `test_zero_suite` setup error.
