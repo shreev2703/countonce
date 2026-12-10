@@ -1,3 +1,4 @@
+import { PivotAPanel } from "@/components/benchmark/pivot-a-panel";
 import type { Metadata } from "next";
 
 import { BenchmarkExplorer } from "@/components/benchmark/explorer";
@@ -114,6 +115,7 @@ export default function BenchmarkPage() {
           title="Benchmark"
           intro="CountOnce against the obvious shortcuts: adding up per-photo counts (Sum), taking the largest (Max) or the middle one (Median). Results are shown as measured, including where CountOnce does worse."
         />
+        <PivotAPanel />
         {!fuji && !synth && <Empty />}
 
         {(fuji || synth) && (

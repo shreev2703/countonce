@@ -9,6 +9,7 @@ const MOCK_PORT = Number(process.env.MOCK_API_PORT ?? 4010);
 export const SECRET = "e2e-secret";
 
 export const webEnv = {
+  NEXT_PUBLIC_UPLOADS_ENABLED: "1",
   COUNTONCE_AUTH_SECRET: SECRET,
   COUNTONCE_SESSION_SECRET: "e2e-session-secret-not-for-prod",
   COUNTONCE_DEV_AUTH: "1",

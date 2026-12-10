@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/public-origin";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
@@ -15,7 +16,7 @@ const bricolage = localFont({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.COUNTONCE_PUBLIC_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(publicOrigin()),
   title: "CountOnce: count things from a few photos",
   description:
     "Take a few photos of anything. CountOnce works out which ones show the same object, so each thing is counted once.",

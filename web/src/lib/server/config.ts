@@ -32,5 +32,5 @@ export function devAuthEnabled(): boolean {
 
 /** Public origin used for OAuth redirects (behind a proxy `request.url` is internal). */
 export function publicOrigin(req: Request): string {
-  return (process.env.COUNTONCE_PUBLIC_URL ?? new URL(req.url).origin).replace(/\/$/, "");
+  return (process.env.COUNTONCE_PUBLIC_URL?.trim() || new URL(req.url).origin).replace(/\/$/, "");
 }

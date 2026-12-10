@@ -1,0 +1,81 @@
+{
+ "source": "bench.pivot_a_report on results/pivot_a/sweep.csv (720 rows, 0 errors)",
+ "metric": "MAPE of the unique-object count; lower is better",
+ "n_scenes": 9,
+ "n_synthetic": 6,
+ "n_real": 3,
+ "pooled_mape": {
+  "sum": 0.921416631092782,
+  "max": 0.7569753891090324,
+  "median": 0.8749594067517327,
+  "tracking": 0.7821837679914186,
+  "co_v2_vggt": 0.8676644307846156
+ },
+ "runs_3d_beats_max": [
+  107,
+  144
+ ],
+ "by_k": {
+  "3": {
+   "mape": {
+    "sum": 0.5481848287386053,
+    "max": 0.7714360431422196,
+    "median": 0.850260035132806,
+    "tracking": 0.9030290905550962,
+    "co_v2_vggt": 0.5632109140273406
+   },
+   "scenes_3d_beats_max": 9,
+   "n_scenes": 9,
+   "advantage_ci95": [
+    0.113783727033477,
+    0.30845393464294285
+   ]
+  },
+  "5": {
+   "mape": {
+    "sum": 0.5347016687710763,
+    "max": 0.7850806986809451,
+    "median": 0.8827731408212152,
+    "tracking": 0.8418529274695838,
+    "co_v2_vggt": 0.5441194162845165
+   },
+   "scenes_3d_beats_max": 9,
+   "n_scenes": 9,
+   "advantage_ci95": [
+    0.14121013401004598,
+    0.3401684001912194
+   ]
+  },
+  "10": {
+   "mape": {
+    "sum": 0.6762776785381844,
+    "max": 0.7477602353224887,
+    "median": 0.8849734531713146,
+    "tracking": 0.7038912449715247,
+    "co_v2_vggt": 0.6205357762085496
+   },
+   "scenes_3d_beats_max": 7,
+   "n_scenes": 9,
+   "advantage_ci95": [
+    -0.2342288745883545,
+    0.44613697792063994
+   ]
+  },
+  "20": {
+   "mape": {
+    "sum": 1.9265023483232622,
+    "max": 0.723624579290476,
+    "median": 0.8818309978815947,
+    "tracking": 0.6799618089694701,
+    "co_v2_vggt": 1.7427916166180557
+   },
+   "scenes_3d_beats_max": 2,
+   "n_scenes": 9,
+   "advantage_ci95": [
+    -1.9549968482713322,
+    -0.2441638229498933
+   ]
+  }
+ },
+ "finding": "On 9 FruitNeRF scenes (6 synthetic, 3 real), CountOnce v2 (VGGT) beats the Max-per-photo baseline at k = 3, 5, 10 views (MAPE 56.3%, 54.4%, 62.1% vs 77.1%, 78.5%, 74.8%) but loses at k = 20 (174.3% vs 72.4%), so 3D association is not better than Max overall (86.8% vs 75.7% pooled over all runs)."
+}

@@ -1281,3 +1281,8 @@ Read-only check of the Zenodo 3712808 download for the oracle-geometry arm of th
 
 ## F2 Fuji R2-R4 summary: nothing to summarize yet (2026-12-10)
 - The task assumed completed R2-R4 CSVs. None exist (`results/detector_pr_fuji_train.csv`, `detector_sweep_fuji_train.csv`, `ghost_sweep_fuji_train.csv`, `configs/fuji_core_tiled.yaml`), and `check-overview` still fails west. No GPU job was started (the sweeps are hours long and the script refuses to run). REPORT now states TODOs per section and carries the R1 -> R5 manual commands. R5 not run.
+
+## 2026-12-10 F3 Vercel readiness
+- `/new` gate is an explicit build-time env (`NEXT_PUBLIC_WORKER_URL` or `NEXT_PUBLIC_UPLOADS_ENABLED=1`), not NODE_ENV, so the e2e production build (mock API) still exercises the form; `web/playwright.config.ts` sets it.
+- `metadataBase` now uses `publicOrigin()` (COUNTONCE_PUBLIC_URL, else VERCEL_PROJECT_PRODUCTION_URL, else localhost) so share-preview images stay absolute on Vercel even if the var is forgotten. Documented in `docs/DEPLOY.md`.
+- Pivot A numbers are a trimmed copy of `results/pivot_a/finding.json` in `web/content/pivot_a/` (results/ is gitignored); figure copied to `web/public/figures/`. Fuji stays labeled pre-fix; R1-R5 not run.

@@ -91,3 +91,9 @@ with `npm run sync:results` after `python -m bench.web_summary`.
   hourly. `/privacy` says so.
 
 Local equivalent without Vercel: see `web/README.md` (fake worker + dev sign-in).
+
+## Vercel production checklist (F3)
+
+- `COUNTONCE_PUBLIC_URL`: set to the production origin (for example `https://countonce.vercel.app`, no trailing slash) in the Production environment, then redeploy. It feeds `metadataBase`, so `og:image` / `twitter:image` URLs on `/s/<token>` are absolute and link-preview crawlers can fetch them. If unset, the site falls back to `VERCEL_PROJECT_PRODUCTION_URL`, then to `http://localhost:3000` (which breaks previews, so set it).
+- `/new` shows "coming soon" until `NEXT_PUBLIC_WORKER_URL` (GPU worker) or `NEXT_PUBLIC_UPLOADS_ENABLED=1` (self-hosted API) is set at build time. Leave both unset on Vercel until a worker is deployed.
+- Fuji numbers stay labeled "Pre-fix alignment — rerun in progress" until R1 to R5 finish (`docs/REPORT.md`, "R1 readiness"); Pivot A numbers come from `web/content/pivot_a/finding.json`, copied from `results/pivot_a/finding.json` after `python -m bench.pivot_a_report`.
