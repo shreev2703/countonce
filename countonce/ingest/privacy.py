@@ -110,7 +110,7 @@ class OpenCVRegionDetector:
                 )
             else:
                 # cv2 5.x stubs omit CascadeClassifier, though it still exists at runtime.
-                clf = cv2.CascadeClassifier(str(self.model_path))  # type: ignore[attr-defined]
+                clf = cv2.CascadeClassifier(str(self.model_path))
                 if clf.empty():
                     raise ValueError(f"could not load cascade: {self.model_path}")
                 self._model = clf

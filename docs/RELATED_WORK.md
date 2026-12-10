@@ -15,24 +15,43 @@ Statements of the form "X is not used" appear only for **[full]** papers and des
 in Sources, not later code. Numbers are copied from the papers and were **not reproduced** here. None of the
 comparator systems has been run by CountOnce.
 
-## 1. The hypothesis (PLAN §2.4)
+## 1. The research question and hypothesis (R0 rewrite, 2026-12-09)
 
-> Geometry-aware association improves unique-object counting from sparse views compared with video tracking and
-> with simpler geometric matching.
+> **When does multi-view counting beat single-view counting, and why?**
 
-**Testable form (A2):** *On the eight Fuji-SfM test trees at k = 10 photos, with settings frozen on the training
-trees, CountOnce's best geometry-aware association (v2, sync or v3) has a lower count MAE than each of the
-per-image Sum and Max baselines and than v1, with the 95% tree-level paired bootstrap CI of the MAE difference
-excluding 0.* It is falsified if any of those CIs includes 0 or favours the comparator; the pre-R1 run already
-falsifies the Max comparison (`results/benchmark_summary.csv`, k=10: Max 31.1 < v2 40.1), pending the R1/R5
-rerun.
+"Single-view" means counting each photo on its own (the per-image Sum, Max and Median baselines).
+"Multi-view" means reconstructing camera geometry and counting each physical object once across photos.
+The question is regime-dependent: multi-view counting should help only where one image cannot see the whole
+scene and views overlap, and should not help (or should hurt) where a single view already covers the scene or
+where estimated geometry is too noisy to merge detections correctly. CountOnce is a vehicle for measuring
+that boundary, not a claim that multi-view always wins.
 
-This is a hypothesis, not a result, and no novelty claim is made until it has been tested. It has two halves:
+**Variables that define the regimes** (each is swept, not assumed): number of views k; overlap between views;
+object count and density; occlusion; detector quality; pose-estimation error (VGGT vs COLMAP vs oracle poses).
+
+**Testable form (A2):** *On the eight Fuji-SfM test trees at k = 10 photos, with settings frozen on the
+training trees, CountOnce's best geometry-aware association (v2, sync or v3) has a lower count MAE than each of
+the per-image Sum and Max baselines and than v1, with the 95% tree-level paired bootstrap CI of the MAE
+difference excluding 0.* It is falsified if any of those CIs includes 0 or favours the comparator; the pre-R1
+run already falsifies the Max comparison (`results/benchmark_summary.csv`, k=10: Max 31.1 < v2 40.1), pending
+the R1/R5 rerun. A negative answer at k=10 is still an answer to the research question: it locates where
+multi-view does not pay.
+
+This is a hypothesis, not a result, and no novelty claim is made until it has been tested.
+
+### 1.0 Related work, in priority order
+
+| Priority | Family | Works | Why it matters here |
+|---|---|---|---|
+| **Primary** | Multi-view fruit counting through 3D reconstruction | FruitNeRF, FruitNeRF++ (§2.0) | Closest in problem and setting: count fruit in orchards from posed multi-view images by reconstructing in 3D. The multi-view-vs-single-view comparison is their implicit premise |
+| **Second** | Tracking-based counting in video | CountVid, DG-Net / DG-Track (§2.1, §2.2) | The alternative way to count unique objects across frames: associate in image space (plus depth) instead of in 3D |
+| Supporting | Geometric matching and cross-view merging | v1, C-DOG, ROM, open-vocabulary multi-view detectors (§3) | Simpler or neighbouring association mechanisms |
 
 | Half | Comparators | Status |
 |---|---|---|
-| **H-a:** better than video tracking | CountVid (SAM 2.1 tracking), DG-Track (DG-Net) | **Untested.** Neither has been run |
-| **H-b:** better than simpler geometric matching | v1 3D clustering, C-DOG-style epipolar grouping | **Partly measured, mixed** (§1.1). C-DOG has not been run |
+| **H-a:** multi-view geometry vs FruitNeRF-style 3D reconstruction counting | FruitNeRF, FruitNeRF++ | **Untested.** Neither has been run |
+| **H-b:** multi-view vs single-view, and geometry-aware vs simpler geometric matching | Sum / Max / Median per image; v1 3D clustering; C-DOG-style epipolar grouping | **Partly measured, mixed** (§1.1). C-DOG has not been run |
+| **H-c:** multi-view geometry vs video tracking | CountVid (SAM 2.1 tracking), DG-Track | **Untested.** Neither has been run |
 
 For H-b we read "geometry-aware association" as v2, synchronization and v3, and "simpler" as v1 and C-DOG
 (see DEVIATIONS).
@@ -47,7 +66,26 @@ For H-b we read "geometry-aware association" as v2, synchronization and v3, and 
   the tuned-baseline re-run (task M5) is not complete, so it does not support H-b on real data.
 - **Against video tracking:** no evidence either way.
 
-## 2. The three closest works (read in full)
+## 2. The closest works (FruitNeRF family unread, §2.0; CountVid, DG-Net, OneScene-Bench read in full)
+
+### 2.0 FruitNeRF and FruitNeRF++ (primary related work) **[not read in this repo]**
+Meyer et al., *FruitNeRF: A Unified Neural Radiance Field based Fruit Counting Framework*, IROS 2024, arXiv
+2408.06190; and its follow-up FruitNeRF++, arXiv 2505.19863.
+
+**Evidence level.** Neither paper has been read or run in this repository. The summary below is from the
+author's recollection of the abstracts and must be checked against the papers before it is cited in a report.
+Nothing here is a number and nothing about their limitations is asserted.
+
+**What they are (to verify).** Fruit counting from posed multi-view images of a tree: segment fruit in each
+image with a foundation segmentation model, fit a neural radiance field with a semantic field on the
+camera poses, extract fruit as 3D points or instances, and count the 3D clusters. FruitNeRF++ is described as
+moving towards fruit-shape-agnostic, instance-level counting. Poses come from structure-from-motion.
+
+**Why they are primary for us.** They are the established reconstruction-based answer to the same question,
+"count unique fruit from many views by lifting to 3D". CountOnce differs in using feed-forward geometry (VGGT)
+and detection-level association over few photos rather than per-scene radiance-field optimisation, so the
+useful comparison is *accuracy versus number of views and compute*, and where each degrades. Their datasets,
+and whether CountOnce's Fuji-SfM trees are a like-for-like benchmark, are to be checked. Added to §4 as E0.
 
 ### 2.1 CountVid **[full]**
 Amini-Naieni and Zisserman, *Open-World Object Counting in Videos*, AAAI 2026, arXiv 2506.15368v2.
@@ -71,7 +109,7 @@ uses no camera poses, depth or 3D reconstruction.
 - Frame rate is not monotonic. In their Table 9 (text only), Penguins MAE is 0.7 at 1 fps against 4.0 at 3 and
   6 fps, while Crystals is slightly worse at 1 fps than at 3 fps. So **it cannot be assumed that CountVid gets
   worse with fewer frames**; the sparse-view sweep has to measure it. This is a small study (3 penguin and
-  7 crystal videos) on continuous footage, not on unordered wide-baseline photos.
+  7 crystal videos) on continuous footage, not on sparse wide-baseline photos.
 - The authors name false negatives from the counter and tracker re-identification as error sources, with more of
   both under heavy occlusion and similar-looking instances. SAM 2 treats objects independently, so masks can
   overlap.
@@ -323,16 +361,17 @@ baseline implementation details were not read verbatim.
 
 These benchmark VLMs or reconstruction rather than associating detections across views, so they are peripheral.
 
-## 4. Experiments that test the hypothesis (none run yet)
+## 4. Experiments that test the hypothesis (none run yet; E0 is the primary one)
 
 Rules for all rows: same images, same prompt, same ROI where there is one; count MAE and signed bias with paired
 bootstrap CIs on a frozen test split; settings chosen on validation only; failed runs kept as rows.
 
 | ID | Tests | Comparison | Hypothesis not supported if |
 |---|---|---|---|
-| E1 | H-a, association only | Identical detections into CountOnce association vs SAM 2.1 propagation and ByteTrack, over 3-40 views and increasing viewpoint gap | The tracker's error is equal or lower in the sparse regime |
-| E2 | H-a, end to end | CountOnce vs CountVid (with and without the temporal filter) on video versions of own captures at matched frame budgets; a VideoCount static-scene subset if one can be identified | Same |
-| E3 | H-a, depth-aided tracking | CountOnce (RGB) vs DG-Net with estimated depth on RGBD-VideoCount; DG-Net with sensor depth shown as a reference | Same |
+| E0 | Primary: multi-view vs single-view, and vs FruitNeRF-style 3D counting | Per-image Sum/Max/Median vs CountOnce vs FruitNeRF / FruitNeRF++ (if code runs) on the same orchard images, swept over k, overlap, density and pose source; report the regime where each wins | Single-view Max or Sum matches multi-view in every regime tested, or FruitNeRF-style counting is equal or better at matched view budgets |
+| E1 | H-c, association only | Identical detections into CountOnce association vs SAM 2.1 propagation and ByteTrack, over 3-40 views and increasing viewpoint gap | The tracker's error is equal or lower in the sparse regime |
+| E2 | H-c, end to end | CountOnce vs CountVid (with and without the temporal filter) on video versions of own captures at matched frame budgets; a VideoCount static-scene subset if one can be identified | Same |
+| E3 | H-c, depth-aided tracking | CountOnce (RGB) vs DG-Net with estimated depth on RGBD-VideoCount; DG-Net with sensor depth shown as a reference | Same |
 | E4 | H-b | v1 vs v2 vs sync vs v3 vs C-DOG on identical detections and cameras, on Fuji-SfM, own captures and synthetic data with pose noise | No geometry-aware method beats v1 and C-DOG on real data |
 | E5 | Cross-view dedup in general | CountOnce on OneScene-Bench counting, by split, beside Max and a frontier VLM on identical images | No gain over Max on complementary views |
 
@@ -346,10 +385,12 @@ that assumption (VideoCount has moving objects by design).
 
 ## 5. What can be said today
 
+- Reconstruction-based fruit counting from multi-view images exists (FruitNeRF, FruitNeRF++; unread here, §2.0).
+  CountOnce is not the first to count fruit through 3D.
 - Counting unique instances across video frames exists (CountVid; DG-Net), including from estimated depth
   (DG-Net †). CountOnce is not the first to de-duplicate counts.
 - CountOnce differs in design from CountVid and DG-Net by associating detections through camera geometry
-  estimated from unordered photos. Whether that **counts better** is the untested part.
+  estimated from a few photos with VGGT. Whether that **counts better** is the untested part.
 - The matcher architecture follows ROM (§3.5); use of VGGT for multi-view tasks has precedent (VGGT-Det §3.1/§4.1, MVDG).
 - Cross-view merging of boxes by 3D geometry exists in open-vocabulary multi-view detectors (See and Detect §3.2 Eq. 1; SMOV3D §3.3; OpenM3D §3 for training labels). None of them reports a unique-object count or a duplicate rate (§3).
 - No "first to" or "only" wording anywhere until E1-E4 have results. The detection papers have now been read (§3), and they do not remove that condition.

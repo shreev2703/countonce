@@ -1250,3 +1250,8 @@ Read-only check of the Zenodo 3712808 download for the oracle-geometry arm of th
 ## D1 pre-fix number audit (2026-12-09)
 - Home, `/research` table and `/benchmark` already carried `PreFixNotice`. Added it to the R8 error-vs-photos chart (Fuji panel, only when it has points; empty panel already shows an empty state) and a blockquote above the README Fuji table.
 - Left `tests/test_mypy_clean.py` failing: pre-existing unused `type: ignore` at `countonce/ingest/privacy.py:113` (cv2 stubs differ by env), unrelated to D1; also the transient `test_zero_suite` setup error.
+
+## R0 — research direction and order-invariance audit (2026-12-09)
+- Reframed `docs/RELATED_WORK.md` §1 around "when does multi-view counting beat single-view counting, and why?". FruitNeRF / FruitNeRF++ are primary related work (§2.0) and tracking-based counting (CountVid, DG-Net) is second. Added experiment E0 and relabelled the tracking rows H-c.
+- FruitNeRF / FruitNeRF++ were not read in this repo. §2.0 is marked as unverified and states no numbers. Fetching the papers is left for a later task.
+- Audit of `web/` and `README.md`: no "unordered photos" claim in `web/`. The research page already lists VGGT order sensitivity as a limit. README's "unordered photos is supported for the association step only" was reworded to make no pipeline-level claim. 3-shuffle averaging is not implemented.
