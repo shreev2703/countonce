@@ -129,16 +129,62 @@ for v2, v1, sync, Max and Median, and highest at k=20 for every method
 
 ## Ablations
 
+### R2: detector precision/recall baseline (training split)
+
+TODO: fill from results. the R2 train CSV (`detector_pr_fuji_train`) does not exist (checked 2026-12-10): the
+GPU sweep has not completed because `scripts/run_cv_gpu_sweeps.sh` refuses to start while the west overview
+fails the validity gate (see "R1 readiness" below). The 2026-12-08 partial CSV is quarantined in
+`results/stale_pre_overview_gate/` and is not quoted.
+
 ### R3: detector tiling (per-frame precision/recall, training split)
 
-TODO: fill from results. The earlier partial sweep was withdrawn (2026-12-09): its west frames were scored
-against GT projected through the degenerate `fuji_core_v3` west overview, where every training tree falls into
-the same window, so its precision and recall are not valid. The overview now has an a-priori validity gate
-(`run_fuji_core.py check-overview`) and `scripts/run_cv_gpu_sweeps.sh` refuses to sweep a side that fails it.
+TODO: fill from results. the R3 sweep CSV and the frozen tiled config do not
+exist (checked 2026-12-10), so no tiling conclusion is drawn. The earlier partial sweep was withdrawn
+(2026-12-09): its west frames were scored against GT projected through the degenerate `fuji_core_v3` west
+overview, where every training tree falls into the same window. `scripts/run_cv_gpu_sweeps.sh` refuses to
+sweep a side that fails the gate.
 
 ### R4: ghost filter (`hallucination: drop`)
 
-TODO: fill from results (R4 is `[!]`; `results/ghost_sweep_fuji_train.csv` does not exist).
+TODO: fill from results. the R4 ghost-sweep CSV does not exist (checked 2026-12-10), so the
+train-split signed bias at k=10 and the frozen ghost settings are not available.
+
+### R1 readiness (west-overview gate, no R5)
+
+State on 2026-12-10, from `run_fuji_core.py check-overview` on the saved overviews
+<!-- runs/fuji_core overview_east.json / overview_west.json, check-overview output 2026-12-10 -->:
+
+| Side | Gate | Detail |
+|---|---|---|
+| east | ok | |
+| west | FAIL | camera span 0.87 m vs 10.40 m GT row (needs >= 0.5x); monotonic fraction 0.54 (needs >= 0.75); Tree01-06 share window 259 and Tree08-11 share window 0 |
+
+So the west overview frame is still degenerate, R2-R4 are not summarized (above), and R5 must not run. Only the
+east side passes; `CV_SIDES=east scripts/run_cv_gpu_sweeps.sh` would sweep east alone, but a joint rerun needs west.
+
+Manual order (each step is GPU time, nothing here was run by this task):
+
+1. Rebuild the west overview and re-check the gate. Stop here if west still fails.
+   <!-- check-overview thresholds 0.5x span, 0.75 monotonic: bench/fuji_core.py overview_problems -->
+   ```
+   PYTHONPATH=. .venv/bin/python scripts/run_fuji_core.py overview --sides west --force
+   PYTHONPATH=. .venv/bin/python scripts/run_fuji_core.py check-overview
+   ```
+   The registration change that prefers candidates whose camera path passes the gate is in place but untested
+   on GPU; if west still fails, the fix belongs in `register_to_gt` candidate selection (log it in `docs/GATES.md`).
+2. Only after both sides pass, run R2 -> R3 -> R4 on the training trees (resumable, detached):
+   ```
+   setsid nohup scripts/run_cv_gpu_sweeps.sh > runs/cv_sweeps/driver.log 2>&1 &
+   ```
+3. R1 (`fuji_core_v4`): set `PROTOCOL = "fuji_core_v4"` in `bench/fuji_core.py`, add `"fuji_core_v3"` to
+   `STALE_PROTOCOLS`, re-tune on the training trees with the `run_fuji_core.py bench --split val` grid
+   printed by `scripts/run_cv_gpu_sweeps.sh` (`print_r1`), and refreeze `configs/fuji_core.yaml`.
+4. R5, once, only after steps 1-3 pass and the frozen config is committed:
+   ```
+   PYTHONPATH=. .venv/bin/python scripts/run_fuji_core.py bench --split test --ks 3 5 10 20 --assocs v1 v2 sync v3 --budget-min 600
+   PYTHONPATH=. .venv/bin/python -m bench.fuji_report && (cd web && npm run sync:results)
+   ```
+   Never re-run the test split to tune anything; Tree01-08 are read once.
 
 ### Association variants
 
@@ -150,6 +196,7 @@ Synthetic component results are in `docs/RESULTS_V3_SYNTH.md`
 ## Pivot A: controlled FruitNeRF sweep (F1)
 
 **Finding.** On 9 FruitNeRF scenes (6 synthetic, 3 real), CountOnce v2 (VGGT) beats the Max-per-photo baseline at k = 3, 5, 10 views (MAPE 56.3%, 54.4%, 62.1% vs 77.1%, 78.5%, 74.8%) but loses at k = 20 (174.3% vs 72.4%), so 3D association is not better than Max overall (86.8% vs 75.7% pooled over all runs).
+<!-- results/pivot_a/finding.json, per_tree.csv, per_seed.csv (bench.pivot_a_report) -->
 
 <!-- results/pivot_a/finding.json, made by `python -m bench.pivot_a_report` from results/pivot_a/sweep.csv -->
 
@@ -157,6 +204,7 @@ Check: `results/pivot_a/sweep.csv` has 720 rows, 0 errors (all `status=ok`), and
 144-run grid for each of `sum`, `max`, `median`, `tracking` and `co_v2_vggt` (9 scenes x k in 3, 5, 10, 20 x 4
 view samples). `oracle_curve.csv` has 1920 finite rows (8 synthetic episodes).
 Metric: mean absolute percentage error (MAPE) of the unique-object count, averaged over the view samples.
+<!-- results/pivot_a/finding.json, per_tree.csv, per_seed.csv (bench.pivot_a_report) -->
 
 ![Where 3D beats Max](assets/pivot_a_where_3d_beats_max.png)
 
@@ -169,8 +217,10 @@ contrast on oracle detections that are randomly dropped and padded with false po
 | 5 | 78.5% | 54.4% | 9 of 9 | +24.1 [+14.1, +34.0] |
 | 10 | 74.8% | 62.1% | 7 of 9 | +12.7 [-23.4, +44.6] |
 | 20 | 72.4% | 174.3% | 2 of 9 | -101.9 [-195.5, -24.4] |
+<!-- results/pivot_a/finding.json, per_tree.csv, per_seed.csv (bench.pivot_a_report) -->
 
 Per tree, MAPE in percent as `Max / v2` (`results/pivot_a/per_tree.csv`, all five methods):
+<!-- results/pivot_a/finding.json, per_tree.csv, per_seed.csv (bench.pivot_a_report) -->
 
 | scene | domain | true count | k=3 | k=5 | k=10 | k=20 |
 |---|---|---|---|---|---|---|
@@ -183,13 +233,16 @@ Per tree, MAPE in percent as `Max / v2` (`results/pivot_a/per_tree.csv`, all fiv
 | synth_peach | synthetic | 152 | 73 / 58 | 92 / 77 | 61 / 13 | 61 / 81 |
 | synth_pear | synthetic | 250 | 68 / 43 | 69 / 45 | 71 / 25 | 68 / 131 |
 | synth_plum | synthetic | 781 | 98 / 97 | 97 / 92 | 97 / 87 | 96 / 73 |
+<!-- results/pivot_a/finding.json, per_tree.csv, per_seed.csv (bench.pivot_a_report) -->
 
 Per view sample (pooled over scenes and k, `results/pivot_a/per_seed.csv`): Max is 75.5, 75.7, 75.6 and 76.1%
 for `random0`, `random1`, `random2` and `even`; v2 is 86.0, 87.3, 91.3 and 82.5%. v2 beats Max in 107 of 144 individual runs.
 The sign of the k-dependence does not change with the view sample.
+<!-- results/pivot_a/finding.json, per_tree.csv, per_seed.csv (bench.pivot_a_report) -->
 
 By domain (pooled over k): on the 6 synthetic trees Max is 79.1% and v2 85.0%; on the 3 real
 trees Max is 68.9%, v2 90.4% and Tracking 55.3%.
+<!-- results/pivot_a/finding.json, per_tree.csv, per_seed.csv (bench.pivot_a_report) -->
 
 **Caveats.** The sample is 9 scenes: **6 synthetic trees and 3 real trees**. Scenes, not runs, are the unit
 of analysis, because the runs on one scene share its detections and geometry; the 144 runs per method are not
@@ -198,11 +251,13 @@ independent. The bootstrap CIs over 9 scenes are wide, and the k=10 interval inc
 way. One detector, one prompt and one VGGT checkpoint, single sweep. v2 tracks the Sum baseline at k=20
 (over-counting), which suggests the merge radius is not holding up at 20 views; that is a hypothesis, not tested here.
 The Fuji-SfM results above are a separate, pre-fix dataset and are not comparable.
+<!-- results/pivot_a/finding.json, per_tree.csv, per_seed.csv (bench.pivot_a_report) -->
 
 **Oracle degradation map.** On synthetic matching episodes (true counts 10 to 20), Max with
 perfect detections has a mean error of 4.0 objects against 41.1 for v2 (drop). v2 beats Max in
 0 of 16 drop x false-positive cells. At these small counts per-photo Max is already nearly
 exact, so this grid shows where 3D does not help, not where it does.
+<!-- results/pivot_a/finding.json, per_tree.csv, per_seed.csv (bench.pivot_a_report) -->
 
 ## Failure analysis
 

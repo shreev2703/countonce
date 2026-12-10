@@ -1278,3 +1278,6 @@ Read-only check of the Zenodo 3712808 download for the oracle-geometry arm of th
 - Overlay PNGs are not shipped for these scenes (`keep_overlays=False`; the web never reads them; 40 MB -> 1.2 MB per scene). Synthetic FruitNeRF scene not added (task asked for real trees).
 - `provenance.json` gains an optional `source` block (authors, URL, DOI record, CC BY 4.0, changes). Scene pages, the gallery and `/about` render `FruitNerfAttribution` (`web/src/lib/attribution.ts`). `web/scripts/render-posters.mjs` renders 3:2 posters at 2x with toolbar/object bar hidden; marker labels are cluttered on dense trees.
 - No Fuji images under `web/public` (tested in `tests/test_build_demo.py`). The `[!]` P7 entry in GATES is obsolete: data is now extracted.
+
+## F2 Fuji R2-R4 summary: nothing to summarize yet (2026-12-10)
+- The task assumed completed R2-R4 CSVs. None exist (`results/detector_pr_fuji_train.csv`, `detector_sweep_fuji_train.csv`, `ghost_sweep_fuji_train.csv`, `configs/fuji_core_tiled.yaml`), and `check-overview` still fails west. No GPU job was started (the sweeps are hours long and the script refuses to run). REPORT now states TODOs per section and carries the R1 -> R5 manual commands. R5 not run.
