@@ -1263,3 +1263,8 @@ Read-only check of the Zenodo 3712808 download for the oracle-geometry arm of th
 - West overview diagnosis (CPU, `check-overview` on saved `overview_west.json`): camera span 0.87 m vs 10.40 m GT row, monotonic fraction 0.54, trees Tree01-06 share window@259 and Tree08-11 share window@0. The registration collapsed to a small cluster (scale 1.49 vs 3.98 pre-v3, 16th candidate); the tree-window gate already rejects it. The cause inside ICP candidate selection is not fixed; a camera-path prior is the suggested next step.
 
 - A1: `K_FACTORS` in `countonce/confidence.py` changed from (0.5, 0.75, 1.0, 1.5, 2.0) to (0.75, 1.0, 1.5, 2.0). The 0.5x factor halved the merge radius enough to stop merging near-duplicate views, inflating the sensitivity range. Only the low extreme was dropped; 2.0x kept because over-merging is bounded by the cannot-link rule.
+
+## B1 Published FruitNeRF reference rows (2026-12-09)
+- Added `bench/reference/` (`fruitnerf_published.json`, loader `fruitnerf_reference_rows`) with Table I of arXiv 2408.06190 (PDF p.6), transcribed from the PDF text. Page numbers are PDF pages (no printed folio).
+- Fig. 8 real-tree bars (PDF p.7) NOT transcribed: text extraction cannot map labels to bars; needs a by-eye read. Real GT (179/113/291) lives in the dataset Readme.
+- The paper's recall for plum/mango differs from matched/gt by ~0.02; kept verbatim.
