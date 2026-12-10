@@ -15,7 +15,10 @@ import numpy as np
 
 from countonce.types import Interval
 
-K_FACTORS = (0.5, 0.75, 1.0, 1.5, 2.0)
+# Reasonable merge strictness only. A factor of 0.5 or below shrinks the merge radius so far that
+# near-duplicate views of one object stop merging, so a clean scene's count balloons and the range
+# reads as "Low confidence" for a reason that is not scene ambiguity.
+K_FACTORS = (0.75, 1.0, 1.5, 2.0)
 THRESHOLD_OFFSETS = (-0.1, -0.05, 0.0, 0.05, 0.1)
 LOW_PCT, HIGH_PCT = 10.0, 90.0
 # Nominal share of the grid inside [10th, 90th]; recorded as Interval.level (not a coverage claim).

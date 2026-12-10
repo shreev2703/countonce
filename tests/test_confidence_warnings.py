@@ -112,3 +112,30 @@ def test_narrow_range_is_not_flagged():
 @pytest.mark.parametrize("n_frames", [3, 8])
 def test_enough_frames_not_flagged(n_frames):
     assert TOO_FEW_FRAMES not in codes(n_frames=n_frames)
+
+
+def test_k_grid_excludes_merge_disabling_extremes():
+    from countonce.confidence import K_FACTORS
+
+    assert min(K_FACTORS) >= 0.75
+    assert 1.0 in K_FACTORS
+    assert k_grid(0.5) == pytest.approx([0.375, 0.5, 0.75, 1.0])
+
+
+def test_clean_scene_range_does_not_balloon():
+    """15 well-separated objects, 4 views, mild noise: the range stays tight and does not raise
+    the wide-range (Low confidence) warning. The old 0.5x factor split objects apart."""
+    lifted = scene(0.1, seed=1)
+
+    def count_fn(k, thr):
+        kept = [ld for ld in lifted if ld.det.score >= thr]
+        return len(cluster_detections(kept, k=k).instances)
+
+    r = sensitivity_range(count_fn, k_grid(0.5), threshold_grid(0.3), 0.5, 0.3)
+    assert r.high - r.low <= 3
+    assert r.high < 25
+    assert WIDE_RANGE not in codes(count=r.count, interval_low=r.low, interval_high=r.high)
+    old = sensitivity_range(
+        count_fn, k_grid(0.5, (0.5, 0.75, 1.0, 1.5, 2.0)), threshold_grid(0.3), 0.5, 0.3
+    )
+    assert old.high >= r.high
