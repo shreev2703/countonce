@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Figure + per-condition summary CSV for the SC2 k=20 diagnosis (reads ``runs.csv`` and
 ``residual_hist.csv`` written by ``bench.k20_diagnosis``; nothing is typed in by hand).
 
@@ -85,10 +86,16 @@ def figure(out: Path, summ: list[dict[str, object]], hist: list[dict[str, str]])
 
     # A: residual distributions at the largest k, per condition
     kmax = max(int(r["k"]) for r in hist)
-    conds = [c for c in ("a_vggt", "b_truepose", "c_proxydepth") if any(h["condition"] == c for h in hist)]
-    for i, c in enumerate(conds):
+    conds = [
+        c
+        for c in ("a_vggt", "b_truepose", "c_proxydepth")
+        if any(h["condition"] == c for h in hist)
+    ]
+    for c in conds:
         for kind, ls in (("match", "-"), ("nonmatch", "--")):
-            hh = [h for h in hist if h["condition"] == c and int(h["k"]) == kmax and h["kind"] == kind]
+            hh = [
+                h for h in hist if h["condition"] == c and int(h["k"]) == kmax and h["kind"] == kind
+            ]
             lo = np.array([float(h["bin_lo"]) for h in hh])
             cnt = np.array([float(h["count"]) for h in hh])
             hi = np.array([float(h["bin_hi"]) for h in hh])

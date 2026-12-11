@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """SC2: why does CountOnce v2 collapse at k=20 on the synthetic FruitNeRF trees?
 
 Runs the real pipeline pieces (cached GroundingDINO detections, VGGT, ``lift_detections``,
@@ -227,7 +228,6 @@ def instance_stats(
             fp += max(len(mem) - 1, 0)
             continue
         vals, cnt = np.unique(known, return_counts=True)
-        maj = int(vals[np.argmax(cnt)])
         t += int(cnt.max()) - 1
         f += len(known) - int(cnt.max())
         fp += len(labs) - len(known)
