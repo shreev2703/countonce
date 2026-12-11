@@ -18,7 +18,6 @@ results/*
 !results/pivot_a/
 results/pivot_a/*
 !results/pivot_a/sweep.csv
-!results/pivot_a/oracle_curve.csv
 !results/pivot_a/per_tree.csv
 !results/pivot_a/per_seed.csv
 !results/pivot_a/finding.json

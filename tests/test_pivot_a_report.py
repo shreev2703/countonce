@@ -70,16 +70,6 @@ def test_run_writes_outputs(tmp_path: Path) -> None:
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
-    orows = [
-        {"scene": "s0", "drop_rate": str(d), "fp_rate": str(f), "method": m,
-         "abs_err": str(1.0 if m == "max" else 5.0), "gt": "10"}
-        for d in (0.0, 0.5) for f in (0.0, 0.5) for m in ("max", "v2_drop", "sum", "tracking")
-    ]  # fmt: skip
-    oracle = tmp_path / "oracle.csv"
-    with oracle.open("w", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(orows[0]))
-        w.writeheader()
-        w.writerows(orows)
-    res = pr.run(sweep, oracle, tmp_path, tmp_path / "fig.png")
+    res = pr.run(sweep, tmp_path, tmp_path / "fig.png")
     assert (tmp_path / "per_tree.csv").exists() and (tmp_path / "fig.png").exists()
-    assert res["oracle"]["cells_v2_beats_max"] == 0
+    assert "oracle" not in res and "oracle_check" not in res

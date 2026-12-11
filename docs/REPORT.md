@@ -203,14 +203,13 @@ Tracking is the best of the five methods on the 3 real trees pooled (55.3% vs Ma
 
 Check: `results/pivot_a/sweep.csv` has 720 rows, 0 errors (all `status=ok`), and the same
 144-run grid for each of `sum`, `max`, `median`, `tracking` and `co_v2_vggt` (9 scenes x k in 3, 5, 10, 20 x 4
-view samples). `oracle_curve.csv` has 1920 finite rows (8 synthetic episodes, true cameras, 640 px exact depth).
+view samples).
 Metric: mean absolute percentage error (MAPE) of the unique-object count, averaged over the view samples.
 <!-- results/pivot_a/finding.json, per_tree.csv, per_seed.csv (bench.pivot_a_report) -->
 
 ![Where 3D beats Max](assets/pivot_a_where_3d_beats_max.png)
 
-*Left: MAPE(Max) minus MAPE(CountOnce v2) per scene and k, in points (blue = 3D better). Right: the same
-contrast on oracle detections that are randomly dropped and padded with false positives. Both colour bars use the units printed in the cells (left: MAPE points, clipped at ±100; right: objects).*
+*MAPE(Max) minus MAPE(CountOnce v2) per scene and k, in points (blue = 3D better); the colour bar uses the units printed in the cells (MAPE points, clipped at ±100).*
 <!-- docs/assets/pivot_a_where_3d_beats_max.png, made by bench.pivot_a_report from results/pivot_a/per_tree.csv -->
 
 | k | Max MAPE | v2 MAPE | scenes where v2 beats Max | mean scene advantage (points) [95% CI, scenes bootstrapped] |
@@ -390,14 +389,7 @@ way; they are reported as part of the detector-limited group (SC6 above). One de
 The Fuji-SfM results above are a separate, pre-fix dataset and are not comparable.
 <!-- results/pivot_a/finding.json, per_tree.csv, per_seed.csv (bench.pivot_a_report) -->
 
-**Oracle degradation map.** On synthetic matching episodes (true counts 10 to 20) with true cameras and
-exact full-resolution depth, v2 (drop) is exact at 0% drop and 0% false positives (unit test: within 1
-object on every tested episode). Averaged over the grid, Max has a mean error of 4.0 objects against 4.6
-for v2 (drop); v2 beats Max in 6 of 16 drop x false-positive cells, mostly when detections are dropped
-and few false positives are added, and loses when false positives are heavy. These are synthetic
-episodes with flat-disc objects, not FruitNeRF geometry. An earlier version of this panel used a 64 px
-depth grid and estimated geometry and wrongly showed v2 never winning (41.1 mean error); it was removed
-as an artefact (SC1, DEVIATIONS).
+**Oracle degradation map: withdrawn (X3).** The earlier panel degraded oracle detections on synthetic flat-disc episodes, a stand-in rather than FruitNeRF geometry, so it supports no claim about real scenes and is removed from every figure, doc and page. A rebuild on the SC2 apple truth is not possible here: only 25 of 300 views ship masks, with no instance masks or depth.
 <!-- results/pivot_a/finding.json, per_tree.csv, per_seed.csv (bench.pivot_a_report) -->
 
 ## Analysis plan (pre-registered, written before the SC2 diagnosis and the SC4 rerun)

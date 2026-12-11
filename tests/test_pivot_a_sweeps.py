@@ -25,7 +25,7 @@ def test_dry_run_main_no_data(tmp_path: Path, capsys: pytest.CaptureFixture[str]
     argv = ["--dry-run", "--data-root", str(tmp_path / "missing"), "--out-dir", str(out)]
     assert pivot_a.main(argv) == 0
     text = capsys.readouterr().out
-    assert "k=[3, 5, 10, 20]" in text and "tracking" in text and "oracle_curve.csv" in text
+    assert "k=[3, 5, 10, 20]" in text and "tracking" in text and "oracle" not in text
     assert not out.exists()
 
 

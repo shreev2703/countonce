@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pivot A controlled sweep (P5): k in {3,5,10,20} on the FruitNeRF synthetic + real scenes for
-# CountOnce v2, Max, Sum, Median and Tracking, then the P4 oracle-degradation grid. Per-scene wall
+# CountOnce v2, Max, Sum, Median and Tracking. Per-scene wall
 # clock seconds go to results/pivot_a/sweep_wall_clock.csv.
 #
 #   scripts/run_pivot_a_sweeps.sh --dry-run        # print the plan, touch nothing

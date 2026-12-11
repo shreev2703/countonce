@@ -31,7 +31,7 @@ def plan(cfg: Any) -> dict[str, Any]:
         "methods": methods,
         "data_root": str(next((d.root for d in cfg.datasets if d.enabled), "")),
         "jobs_per_scene": per_scene,
-        "stages": ["sweep", "wall_clock", "oracle"],
+        "stages": ["sweep", "wall_clock"],
     }
 
 
@@ -87,7 +87,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     p.add_argument("--out-dir", type=Path, default=Path("results/pivot_a"))
     p.add_argument("--data-root", type=Path, help="override the FruitNeRF root")
-    p.add_argument("--stage", choices=["sweep", "oracle", "all"], default="all")
+    p.add_argument("--stage", choices=["sweep", "all"], default="all")
     p.add_argument("--dry-run", action="store_true", help="print the plan and exit; no I/O")
     a = p.parse_args(argv)
 
@@ -98,13 +98,12 @@ def main(argv: list[str] | None = None) -> int:
         ds = [d.model_copy(update={"root": a.data_root}) for d in cfg.datasets]
         cfg = cfg.model_copy(update={"datasets": ds})
     sweep_csv = a.out_dir / "sweep.csv"
-    oracle_csv = a.out_dir / "oracle_curve.csv"
     if a.dry_run:
         pl = plan(cfg)
         print(f"pivot_a plan: k={pl['ks']} methods={pl['methods']}")
         print(f"  data root: {pl['data_root']} (not read in dry-run)")
         print(f"  {pl['jobs_per_scene']} jobs per scene; stages: {', '.join(pl['stages'])}")
-        print(f"  outputs: {sweep_csv}, {a.out_dir / 'sweep_wall_clock.csv'}, {oracle_csv}")
+        print(f"  outputs: {sweep_csv}, {a.out_dir / 'sweep_wall_clock.csv'}")
         return 0
 
     a.out_dir.mkdir(parents=True, exist_ok=True)
@@ -118,13 +117,6 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"pivot_a: error: {exc}", file=sys.stderr)
                 return 2
             print(f"sweep: ran {ran}, skipped {skipped}, errored {errored} -> {sweep_csv}")
-    if a.stage in ("oracle", "all"):
-        if oracle_csv.exists():
-            print(f"oracle: {oracle_csv} exists, skipping")
-        else:
-            from bench.oracle_curve import main as oracle_main
-
-            oracle_main(["--out", str(oracle_csv)])  # write_csv is itself atomic (.partial)
     return 0
 
 

@@ -17,8 +17,8 @@ association) against the same-detection baselines **Max**, **Sum**, **Median** a
 baseline (per-frame detections + ByteTrack / IoU-Kalman tracks over ordered frames).
 
 1. **Controlled analysis on FruitNeRF synthetic** (exact GT instances):
-   - oracle-detector degradation: start from perfect detections, then add misses (`drop_rate`) and
-     spurious boxes (`fp_rate`) to map the phase boundary where 3D beats Max and tracking;
+   - oracle-detector degradation panel: **withdrawn** (X3); it ran on synthetic stand-in episodes, and
+     a rebuild on FruitNeRF truth is not possible from the 25 shipped masks;
    - a views x occlusion x density sweep (k in {3, 5, 10, 20}).
 2. **Real-world validation** on FruitNeRF real scenes and own easy-object captures (B1).
 3. **Dense / hard regime:** Fuji-SfM (orchard rows, heavy occlusion, weak detector), reported honestly

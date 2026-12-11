@@ -56,17 +56,6 @@ def verify_sweep(rows: Sequence[Row]) -> dict[str, Any]:
     }
 
 
-def verify_oracle(rows: Sequence[Row]) -> dict[str, Any]:
-    n_nan = sum(1 for r in rows if not np.isfinite(float(r["abs_err"])))
-    return {
-        "n_rows": len(rows),
-        "n_scenes": len({r["scene"] for r in rows}),
-        "methods": sorted({r["method"] for r in rows}),
-        "n_nonfinite": n_nan,
-        "ok": bool(rows) and n_nan == 0,
-    }
-
-
 def ape(r: Row) -> float:
     gt = float(r["gt"])
     if gt <= 0:
@@ -175,26 +164,6 @@ def summarize(rows: Sequence[Row]) -> dict[str, Any]:
     }
 
 
-def oracle_summary(rows: Sequence[Row]) -> dict[str, Any]:
-    from bench.oracle_curve import grid_mae
-
-    typed = [
-        {**r, "drop_rate": float(r["drop_rate"]), "fp_rate": float(r["fp_rate"])} for r in rows
-    ]
-    mae = grid_mae(typed)
-    cells = sorted({(d, f) for (_, d, f) in mae})
-    gap = {c: mae[(RIVAL, *c)] - mae[("v2_drop", *c)] for c in cells}
-    return {
-        "mae_by_method": {
-            m: float(np.mean([float(r["abs_err"]) for r in rows if r["method"] == m]))
-            for m in sorted({r["method"] for r in rows})
-        },
-        "n_cells": len(cells),
-        "cells_v2_beats_max": sum(g > 0 for g in gap.values()),
-        "gt_range": [min(float(r["gt"]) for r in rows), max(float(r["gt"]) for r in rows)],
-    }
-
-
 def finding_sentence(s: Mapping[str, Any]) -> str:
     bk = s["by_k"]
 
@@ -234,9 +203,8 @@ def _write(path: Path, rows: Sequence[Row]) -> None:
         w.writerows(rows)
 
 
-def fig_where_3d_beats_max(tree_rows: Sequence[Row], oracle_rows: Sequence[Row], out: Path) -> Path:
-    """Left: scene x k map of MAPE(Max) - MAPE(v2) (blue = 3D wins). Right: oracle map."""
-    from bench.oracle_curve import grid_mae
+def fig_where_3d_beats_max(tree_rows: Sequence[Row], out: Path) -> Path:
+    """Scene x k map of MAPE(Max) - MAPE(v2) (blue = 3D wins)."""
     from countonce.plotting import apply_style, plt, save
 
     scenes = sorted({r["scene_id"] for r in tree_rows}, key=lambda s: (is_synth(s), s))
@@ -251,17 +219,8 @@ def fig_where_3d_beats_max(tree_rows: Sequence[Row], oracle_rows: Sequence[Row],
             for sc in scenes
         ]
     )
-    typed = [
-        {**r, "drop_rate": float(r["drop_rate"]), "fp_rate": float(r["fp_rate"])}
-        for r in oracle_rows
-    ]
-    mae = grid_mae(typed)
-    drops = sorted({d for (_, d, _) in mae})
-    fps = sorted({f for (_, _, f) in mae})
-    gap = np.array([[mae[("max", d, f)] - mae[("v2_drop", d, f)] for f in fps] for d in drops])
-
     apply_style()
-    fig, (a, b) = plt.subplots(1, 2, figsize=(12, 4.8), gridspec_kw={"width_ratios": [1.1, 1]})
+    fig, a = plt.subplots(figsize=(6.4, 4.8))
     pts = 100 * mat  # cells and colour bar both in MAPE points
     lim = 100.0  # clip the colour scale at +-100 points so k=20 blow-ups do not wash it out
     im = a.imshow(np.clip(pts, -lim, lim), cmap="coolwarm_r", vmin=-lim, vmax=lim, aspect="auto")
@@ -273,46 +232,31 @@ def fig_where_3d_beats_max(tree_rows: Sequence[Row], oracle_rows: Sequence[Row],
     a.grid(False)
     a.set_title("FruitNeRF scenes: MAPE(Max) − MAPE(CountOnce v2), points\nblue = 3D wins")
     fig.colorbar(im, ax=a, fraction=0.046, label="MAPE points (clipped at ±100)")
-    lim2 = float(np.abs(gap).max())
-    im2 = b.imshow(gap, origin="lower", cmap="coolwarm_r", vmin=-lim2, vmax=lim2)
-    for i in range(gap.shape[0]):
-        for j in range(gap.shape[1]):
-            b.text(j, i, f"{gap[i, j]:+.0f}", ha="center", va="center", fontsize=8)
-    b.set_xticks(range(len(fps)), [f"{f:.0%}" for f in fps])
-    b.set_yticks(range(len(drops)), [f"{d:.0%}" for d in drops])
-    b.set_xlabel("false-positive rate")
-    b.set_ylabel("drop rate (missed)")
-    b.grid(False)
-    b.set_title("Oracle detections degraded: MAE(Max) − MAE(v2), objects\nblue = 3D wins (none)")
-    fig.colorbar(im2, ax=b, fraction=0.046, label="objects")
     fig.suptitle(
         "Where 3D beats Max: 9 scenes (6 synthetic, 3 real), single run per cell; "
         "small sample, descriptive only",
-        fontsize=10,
+        fontsize=9,
     )
     save(fig, out)
     return out
 
 
-def run(sweep: Path, oracle: Path, out_dir: Path, fig_path: Path) -> dict[str, Any]:
+def run(sweep: Path, out_dir: Path, fig_path: Path) -> dict[str, Any]:
     rows = read_rows(sweep)
-    orows = read_rows(oracle)
-    vs, vo = verify_sweep(rows), verify_oracle(orows)
-    if not (vs["ok"] and vo["ok"]):
-        raise SystemExit(f"verification failed: sweep={vs} oracle={vo}")
+    vs = verify_sweep(rows)
+    if not vs["ok"]:
+        raise SystemExit(f"verification failed: sweep={vs}")
     pt = per_tree(rows)
     _write(out_dir / "per_tree.csv", pt)
     _write(out_dir / "per_seed.csv", per_seed(rows))
     summary = summarize(rows)
     result = {
         "sweep_check": vs,
-        "oracle_check": vo,
         "summary": summary,
-        "oracle": oracle_summary(orows),
         "finding": finding_sentence(summary),
     }
     (out_dir / "finding.json").write_text(json.dumps(result, indent=2, default=float))
-    fig_where_3d_beats_max(pt, orows, fig_path)
+    fig_where_3d_beats_max(pt, fig_path)
     return result
 
 
@@ -321,11 +265,10 @@ def main(argv: list[str] | None = None) -> int:
 
     p = argparse.ArgumentParser(description="Pivot A finding, per-tree table and map figure")
     p.add_argument("--sweep", type=Path, default=Path("results/pivot_a/sweep.csv"))
-    p.add_argument("--oracle", type=Path, default=Path("results/pivot_a/oracle_curve.csv"))
     p.add_argument("--out-dir", type=Path, default=Path("results/pivot_a"))
     p.add_argument("--fig", type=Path, default=Path("docs/assets/pivot_a_where_3d_beats_max.png"))
     a = p.parse_args(argv)
-    res = run(a.sweep, a.oracle, a.out_dir, a.fig)
+    res = run(a.sweep, a.out_dir, a.fig)
     print(res["finding"])
     return 0
 

@@ -15,19 +15,6 @@
     "identical_grid_across_methods": true,
     "ok": true
   },
-  "oracle_check": {
-    "n_rows": 1920,
-    "n_scenes": 8,
-    "methods": [
-      "max",
-      "sum",
-      "tracking",
-      "v2_downweight",
-      "v2_drop"
-    ],
-    "n_nonfinite": 0,
-    "ok": true
-  },
   "summary": {
     "n_scenes": 9,
     "n_synthetic": 6,
@@ -124,21 +111,6 @@
     "runs_3d_beats_max": [
       107,
       144
-    ]
-  },
-  "oracle": {
-    "mae_by_method": {
-      "max": 4.0,
-      "sum": 92.69791666666667,
-      "tracking": 74.89322916666667,
-      "v2_downweight": 22.734375,
-      "v2_drop": 4.598958333333333
-    },
-    "n_cells": 16,
-    "cells_v2_beats_max": 6,
-    "gt_range": [
-      10.0,
-      20.0
     ]
   },
   "finding": "On 9 FruitNeRF scenes (6 synthetic, 3 real), CountOnce v2 (VGGT) beats the Max-per-photo baseline at k = 3, 5, 10 views (MAPE 56.3%, 54.4%, 62.1% vs 77.1%, 78.5%, 74.8%) but loses at k = 20 (174.3% vs 72.4%), so 3D association is not better than Max overall (86.8% vs 75.7% pooled over all runs). Tracking is the best of the five methods on the 3 real trees pooled (55.3% vs Max 68.9% and v2 90.4%), but not at k = 3 or 5 (Sum and v2 are better there) and not on the synthetic trees, where Max is better. All methods see the same sparse sampled photos; tracking on continuous video was not run."

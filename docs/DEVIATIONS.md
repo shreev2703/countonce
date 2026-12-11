@@ -1321,3 +1321,8 @@ Read-only check of the Zenodo 3712808 download for the oracle-geometry arm of th
 - **Protocol:** `bench/sc3_loso.py`; grid declared in `configs/pivot_a_v2fix.yaml` before the run (7 cells incl. old v2, depth_tol fixed 4.0, k in {3,5,10,20}, 2 view samples). `select` picks per fold the cell with lowest mean MAPE on the other 8 scenes (ties to the earlier cell) and writes `folds:` into the same file.
 - **Status:** grid run is long (real scenes take 80-170 s per row, most of it outside the timed pipeline stages; est. several hours), running detached and resumable into `results/sc3/loso_grid.csv`. Folds, the regression-test verdict and the final numbers are NOT yet recorded. TODO: fill from results.
 - Two view samples (not 4) are used for tuning to bound cost; SC4 reruns with all 4.
+
+## X3 (2026-12-11): oracle degradation panel removed
+- **Decision:** removed rather than rebuilt. The panel (`results/pivot_a/oracle_curve.csv`) ran on synthetic flat-disc episodes, a stand-in for FruitNeRF. A rebuild on SC2 apple truth (true poses, rebuilt IDs, drop x FP grid) would rest on a masks-only voxel carve of 25 of 300 views and a proxy depth, so it would still not be an exact oracle.
+- **Removed:** right panel of `docs/assets/pivot_a_where_3d_beats_max.png`, `oracle`/`oracle_check` keys of `finding.json`, the pivot_a `oracle` stage, the tracked CSV and its `.gitignore` allowlist line, the REPORT/ROADMAP/paper claims. `bench/oracle_curve.py` stays as tooling (synthetic only, unit-tested) with no published result. Earlier SC1 text above is historical.
+- Fuji "oracle detections + estimated geometry" rows are GT boxes on a real reconstruction, not a stand-in Recon, and are unchanged.

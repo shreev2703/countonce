@@ -76,7 +76,7 @@ Not done. The pre-fix Fuji-SfM run (protocol `fuji_core_v2`, 8 test trees) found
 - One detector, one prompt, one VGGT checkpoint; detector-limited scenes measure the detector.
 - The diagnosis covers one scene with a proxy for true depth.
 - No fixed v2, no leave-one-scene-out rerun, no Fuji rerun, no own captures, no held-out real photos, no video tracking, no CountVid run.
-- Static scenes only; the oracle panel is on synthetic flat-disc episodes, where Max has mean error 4.0 objects against 4.6 for v2 (drop). <!-- results/pivot_a/finding.json: oracle.mae_by_method -->
+- Static scenes only; an earlier oracle-degradation panel on synthetic stand-in episodes was withdrawn (see DEVIATIONS, X3); no oracle claim is made. <!-- docs/DEVIATIONS.md: X3 -->
 
 ## References
 FruitNeRF (arXiv 2408.06190), FruitNeRF++ (2505.19863), Liu et al. (1804.00307), VGGT, GroundingDINO; see `docs/RELATED_WORK.md`.
