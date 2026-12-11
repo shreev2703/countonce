@@ -949,3 +949,7 @@ P1 change: `/`, `/research`, `/benchmark` now show a "Pre-fix alignment — reru
 SC3 may only change the algorithm if justified by SC2's diagnosis. SC2 ended with `error_max_turns` (40 turns) and was marked `[!]`: `docs/K20_DIAGNOSIS.md` does not exist, and `results/k20_diagnosis/runs.csv` has 44 rows covering only the `apple` scene (not all synthetic trees, no k=20 conclusion drawn, no figure). The cause (geometry vs association vs resolution/chunking) is therefore unnamed. Picking a fix now would be guessing and would break SC7's rule that algorithm changes need SC2's justification.
 - **Not done:** `configs/pivot_a_v2fix.yaml`, the k=20 vs k=10 regression test, the DEVIATIONS entry. No code changed.
 - **To unblock:** re-run SC2 with a larger turn budget (`bench/k20_diagnosis.py`, `bench/k20_report.py` and `bench/k20_truth.py` are committed; run `.venv/bin/python -m bench.k20_diagnosis --out results/k20_diagnosis` over all synthetic trees, then write the doc and figure), tick SC2, then rerun SC3.
+
+## SC4: blocked, SC3 protocol and fixed v2 do not exist (2026-12-10)
+SC4 reruns Pivot A under SC3's leave-one-scene-out protocol with the fixed v2. `configs/pivot_a_v2fix.yaml` is missing, SC3 is `[!]`, and SC2 produced no `docs/K20_DIAGNOSIS.md`. Running now would only reproduce the old v2 under a new tag, and the before/after table would be meaningless. No code, CSV, figure or site/README change was made.
+- **To unblock:** rerun SC2 (see the SC3 entry), then SC3, then SC4.
