@@ -7,7 +7,8 @@ import { listDemoScenes } from "@/lib/demo-index";
 
 export const metadata: Metadata = {
   title: "Demo gallery · CountOnce",
-  description: "Precomputed CountOnce examples you can open without signing in.",
+  description:
+    "Precomputed CountOnce examples you can open without signing in.",
 };
 
 export default function DemoGallery() {
@@ -18,32 +19,43 @@ export default function DemoGallery() {
   return (
     <PageShell>
       <div className="mx-auto max-w-6xl px-5 py-12">
-        <h1 className="font-display text-4xl font-semibold sm:text-5xl">Demo gallery</h1>
+        <h1 className="font-display text-4xl font-semibold sm:text-5xl">
+          Demo gallery
+        </h1>
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
-          Precomputed runs of the real pipeline. Open one to orbit the 3D scene, stand where each photo was taken, and
-          see why every object was counted once. No sign-in needed.
+          Precomputed runs of the real pipeline. Open one to orbit the 3D scene,
+          stand where each photo was taken, and see why every object was counted
+          once. No sign-in needed.
         </p>
         {all.length === 0 ? (
           <p className="mt-10 rounded-[22px] border border-dashed border-border p-6 text-muted-foreground">
-            No demo scenes have been exported yet. Run <code>scripts/build_demo.py</code>.
+            No demo scenes have been exported yet. Run{" "}
+            <code>scripts/build_demo.py</code>.
           </p>
         ) : (
-          <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {scenes.map((s) => (
-              <li key={s.id}>
-                <DemoSceneCard scene={s} />
-              </li>
-            ))}
-          </ul>
+          <>
+            <h2 className="sr-only">Real scenes</h2>
+            <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {scenes.map((s) => (
+                <li key={s.id}>
+                  <DemoSceneCard scene={s} />
+                </li>
+              ))}
+            </ul>
+          </>
         )}
         {synthetic.length > 0 && (
           <section aria-labelledby="synthetic-heading" className="mt-14">
-            <h2 id="synthetic-heading" className="font-display text-2xl font-semibold">
+            <h2
+              id="synthetic-heading"
+              className="font-display text-2xl font-semibold"
+            >
               How merging works (synthetic)
             </h2>
             <p className="mt-2 max-w-2xl text-muted-foreground">
-              Built scenes with a known true count. They show how repeat sightings are merged, not how accurate CountOnce is
-              on real photos.
+              Built scenes with a known true count. They show how repeat
+              sightings are merged, not how accurate CountOnce is on real
+              photos.
             </p>
             <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {synthetic.map((s) => (
@@ -55,9 +67,12 @@ export default function DemoGallery() {
           </section>
         )}
         <p className="mt-8 text-sm text-muted-foreground">
-          Each real tree uses a subset of its photos, so the count can sit below the hand count for the whole tree.
+          Each real tree uses a subset of its photos, so the count can sit below
+          the hand count for the whole tree.
         </p>
-        {all.some((s) => s.fruitnerf) && <FruitNerfAttribution className="mt-4" />}
+        {all.some((s) => s.fruitnerf) && (
+          <FruitNerfAttribution className="mt-4" />
+        )}
       </div>
     </PageShell>
   );

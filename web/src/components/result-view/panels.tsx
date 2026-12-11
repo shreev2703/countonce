@@ -107,7 +107,7 @@ export function PhotosTab({
                   aria-label={`Open photo ${cam.view + 1}`}
                   onClick={() => onOpen(here ? null : cam.view)}
                   className={cn(
-                    "mt-1.5 block w-full truncate rounded-md px-1 text-left text-xs",
+                    "mt-1.5 block min-h-6 w-full truncate rounded-md px-1 py-0.5 text-left text-xs",
                     here ? "bg-cobalt/10 font-semibold text-cobalt" : "font-medium",
                   )}
                 >
