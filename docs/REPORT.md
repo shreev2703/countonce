@@ -265,6 +265,54 @@ depth grid and estimated geometry and wrongly showed v2 never winning (41.1 mean
 as an artefact (SC1, DEVIATIONS).
 <!-- results/pivot_a/finding.json, per_tree.csv, per_seed.csv (bench.pivot_a_report) -->
 
+## Analysis plan (pre-registered, written before the SC2 diagnosis and the SC4 rerun)
+
+This section is fixed before any rerun. SC4 applies it unchanged; any departure is logged in
+DEVIATIONS and labelled "post hoc" wherever it is reported. Its commit must be older than every SC4 row.
+
+**Unit of analysis.** The scene is the unit (9 FruitNeRF scenes: 6 synthetic, 3 real). View samples
+(4 per scene and k) are averaged within a scene first and are never treated as independent.
+
+**Metrics.** Primary: MAPE of the unique-object count, `|pred - gt| / gt`, per scene and k, then
+averaged over scenes. Also reported always: signed error `(pred - gt) / gt` (to show over- versus
+under-counting; MAPE alone hides direction) and MAE in objects. Methods: Sum, Max, Median, Tracking,
+CountOnce v2. k in {3, 5, 10, 20}.
+
+**Inference.** For each k and each pair (CountOnce, baseline), the per-scene difference in MAPE is
+summarised by its mean with a 95% percentile bootstrap CI (10,000 resamples of scenes, fixed seed),
+and tested with a two-sided Wilcoxon signed-rank test over the 9 scenes. With n = 9 the smallest
+possible two-sided p is 0.0039 and power is low, so intervals are the main evidence and p-values are
+secondary. No multiplicity correction is applied across the 4 values of k; all 4 are reported, so
+readers can judge. Synthetic and real scenes are reported separately as well as pooled.
+
+**Detector-limited scenes.** A scene is "detector-limited" if the Max-per-photo baseline's recall of
+true objects is below 20% (recall = Max count of correct detections / GT, at the k used by the
+sweep, averaged over k and view samples; computed from the committed sweep outputs). The rule is
+decided now and applied blindly: no scene is added or removed after seeing CountOnce results. Those
+scenes are reported as a separate group everywhere (SC6) and excluded from the "detector-adequate"
+headline, but remain in the all-scenes row.
+
+**Setting selection: leave-one-scene-out (LOSO).** CountOnce has tunable settings (merge radius and
+the association threshold; SC3 may add settings only as allowed below). For each of the 9 scenes, the
+settings are tuned on the other 8 scenes (minimising their mean MAPE over all k and view samples) and
+the held-out scene is reported with those settings. A scene is never scored with settings that saw
+it. Baselines are tuned the same way where they have a setting. The settings chosen in each fold are
+recorded in `configs/pivot_a_v2fix.yaml` and the fold table in REPORT. Folds whose chosen settings
+differ widely are reported as instability, not hidden. Tuning uses a fixed grid declared in the
+config before the run, with ties broken to the smaller setting.
+
+**Permitted algorithm changes.** Algorithm changes in SC3 are allowed only if justified by SC2's
+diagnosis (named primary cause, backed by its figure and CSV). Anything not named by SC2 is out of
+scope for the rerun.
+
+**Limitations of this plan.**
+- The 9 scenes were already seen in the first Pivot A sweep, and SC2 diagnoses its failure on
+  synthetic trees from those scenes. The algorithm change is therefore informed by the same scenes it
+  is then evaluated on. LOSO controls tuning of settings, not this design-level leakage, so the fixed
+  results are optimistic and should be read as development-set results, not a clean held-out test.
+- n = 9 scenes, two domains, so effects specific to one domain are weakly powered.
+- The detector-limited threshold (20%) is a judgement call fixed in advance, not an estimated value.
+
 ## Failure analysis
 
 M6 harness, k=10, 16 test windows, v1/v2 tuned on 6 training windows; mean per window
