@@ -953,3 +953,6 @@ SC3 may only change the algorithm if justified by SC2's diagnosis. SC2 ended wit
 ## SC4: blocked, SC3 protocol and fixed v2 do not exist (2026-12-10)
 SC4 reruns Pivot A under SC3's leave-one-scene-out protocol with the fixed v2. `configs/pivot_a_v2fix.yaml` is missing, SC3 is `[!]`, and SC2 produced no `docs/K20_DIAGNOSIS.md`. Running now would only reproduce the old v2 under a new tag, and the before/after table would be meaningless. No code, CSV, figure or site/README change was made.
 - **To unblock:** rerun SC2 (see the SC3 entry), then SC3, then SC4.
+
+## SC4: still blocked on retry (2026-12-10)
+`configs/pivot_a_v2fix.yaml` and `docs/K20_DIAGNOSIS.md` still do not exist; SC2 and SC3 remain `[!]`. Nothing run or changed. Unblock order: SC2, SC3, SC4.
