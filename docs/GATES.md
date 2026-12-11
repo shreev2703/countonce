@@ -1091,3 +1091,6 @@ SC4 reruns Pivot A under SC3's leave-one-scene-out protocol with the fixed v2. `
 
 ## SC4: still blocked, forty-seventh retry (2026-12-10)
 `configs/pivot_a_v2fix.yaml` and `docs/K20_DIAGNOSIS.md` still do not exist; SC2 and SC3 remain `[!]`. Nothing run or changed. Unblock order: SC2, SC3, SC4.
+
+## SC4: still blocked, forty-eighth retry (2026-12-10)
+`configs/pivot_a_v2fix.yaml` and `docs/K20_DIAGNOSIS.md` still do not exist; SC2 and SC3 remain `[!]`. Nothing run or changed. Unblock order: SC2, SC3, SC4.
