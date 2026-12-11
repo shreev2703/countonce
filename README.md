@@ -165,6 +165,8 @@ countonce env --out results/env.json     # check Python / torch / CUDA / VRAM
 The `hf` extra and `torchvision` are needed by the default detector and by VGGT; VGGT itself is
 installed from its repository. Weights download from Hugging Face on first use.
 
+**Licences:** the default VGGT-1B weights are CC BY-NC 4.0 (non-commercial only); GroundingDINO-tiny is Apache-2.0. See `docs/MODEL_CARD.md`.
+
 Count objects in a folder of photos or a video:
 
 ```bash

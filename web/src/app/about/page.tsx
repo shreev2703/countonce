@@ -37,6 +37,15 @@ export default function About() {
             </li>
           ))}
         </ul>
+        <section className="mt-10" aria-labelledby="licences">
+          <h2 id="licences" className="text-xl font-semibold">Model licences</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            <strong>Non-commercial:</strong> the VGGT-1B weights (facebook/VGGT-1B) that CountOnce uses to
+            recover cameras and depth are released under CC BY-NC 4.0, so this demo and its results are for
+            research and non-commercial use only. The GroundingDINO-tiny detector is Apache-2.0. See
+            docs/MODEL_CARD.md for the full table.
+          </p>
+        </section>
         <section className="mt-10" aria-labelledby="credits">
           <h2 id="credits" className="text-xl font-semibold">Photo credits</h2>
           <p className="mt-2 text-sm text-muted-foreground">

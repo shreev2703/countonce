@@ -32,3 +32,20 @@ TODO: fill from results (slices: reflective, repetitive texture, heavy occlusion
 ## Ethics, privacy and carbon
 - Privacy masking and EXIF handling: TODO: describe
 - Training compute / emissions: TODO: fill from results
+
+## Third-party model weights and licences (checked 2026-12-10)
+Source: the `license:` field in each Hugging Face model card in the local cache
+(`~/.cache/huggingface/hub`), and the constants in `countonce/recon/vggt.py` and
+`countonce/detect/groundingdino.py`. Re-check upstream before any release.
+
+| Weight | Used for | Licence | Commercial use |
+|---|---|---|---|
+| `facebook/VGGT-1B` | Camera and depth recovery (default backbone) | CC BY-NC 4.0 (`cc-by-nc-4.0`) | **No. Non-commercial only.** |
+| `IDEA-Research/grounding-dino-tiny` | Default open-vocabulary detector | Apache-2.0 | Yes |
+| `IDEA-Research/grounding-dino-base` | Cached, not the default | Local card has no licence field; upstream repo is Apache-2.0 (unverified here) | Verify before use |
+
+Consequence: any CountOnce run that uses the default VGGT-1B backbone is limited to non-commercial
+use (research, teaching, demos). This is stated on `/about` and in the README. The CountOnce code is
+separate from the weights. The Apache-2.0 detector does not lift the VGGT restriction. A commercial
+deployment needs a differently licensed reconstruction backbone (for example COLMAP, `--backbone colmap`)
+or a commercial licence from the VGGT authors; not evaluated here.
