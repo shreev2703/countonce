@@ -6,7 +6,7 @@ Last updated 2026-11-26 (task: remaining related work). Builds on the 2026-11-25
 
 | Tag | Meaning |
 |---|---|
-| **[full]** | Full paper text read, not just the abstract (CountVid, DG-Net, OneScene-Bench, and §3 works). Each §3 entry has a **Coverage** line naming any part that was not read verbatim; a statement about such a part is marked as unverified |
+| **[full]** | Full paper text read, not just the abstract (FruitNeRF, FruitNeRF++, Liu et al., CountVid, DG-Net, OneScene-Bench, and §3 works). Each §3 entry has a **Coverage** line naming any part that was not read verbatim; a statement about such a part is marked as unverified |
 | **[abs]** | Only the arXiv abstract was read. Only what the abstract says is repeated; nothing is said about what the work lacks |
 | **[grep]** | Abstract plus targeted text searches of the PDF for the specific points stated |
 | **[repo]** | Read from the public repository or its GitHub metadata on 2026-11-25 |
@@ -66,26 +66,94 @@ For H-b we read "geometry-aware association" as v2, synchronization and v3, and 
   the tuned-baseline re-run (task M5) is not complete, so it does not support H-b on real data.
 - **Against video tracking:** no evidence either way.
 
-## 2. The closest works (FruitNeRF family unread, §2.0; CountVid, DG-Net, OneScene-Bench read in full)
+## 2. The closest works (FruitNeRF, FruitNeRF++, Liu et al., CountVid, DG-Net, OneScene-Bench read in full)
 
-### 2.0 FruitNeRF and FruitNeRF++ (primary related work) **[not read in this repo]**
-Meyer et al., *FruitNeRF: A Unified Neural Radiance Field based Fruit Counting Framework*, IROS 2024, arXiv
-2408.06190; and its follow-up FruitNeRF++, arXiv 2505.19863.
+Page numbers below are PDF page numbers of the arXiv versions listed (p. 1 = title page), read 2026-12-11.
+Numbers are copied from the papers and were not reproduced here; none of these systems has been run by CountOnce.
 
-**Evidence level.** Neither paper has been read or run in this repository. The summary below is from the
-author's recollection of the abstracts and must be checked against the papers before it is cited in a report.
-Nothing here is a number and nothing about their limitations is asserted.
+### 2.0 FruitNeRF and FruitNeRF++ (primary related work) **[full]**
+- Meyer, Gilson, Schmid and Stamminger, *FruitNeRF: A Unified Neural Radiance Field based Fruit Counting
+  Framework*, arXiv 2408.06190v2 (26 Sep 2024), 8 pp. The PDF does not state a venue.
+- Meyer, Ardelean, Weyrich and Stamminger, *FruitNeRF++: A Generalized Multi-Fruit Counting Method Utilizing
+  Contrastive Learning and Neural Radiance Fields*, arXiv 2505.19863v1 (26 May 2025), 8 pp. No venue stated;
+  the code is to be released "upon acceptance" (p. 1).
 
-**What they are (to verify).** Fruit counting from posed multi-view images of a tree: segment fruit in each
-image with a foundation segmentation model, fit a neural radiance field with a semantic field on the
-camera poses, extract fruit as 3D points or instances, and count the 3D clusters. FruitNeRF++ is described as
-moving towards fruit-shape-agnostic, instance-level counting. Poses come from structure-from-motion.
+**Coverage.** Both PDFs read to the end including limitations and conclusion (references skimmed only).
+Nothing in either paper compares against a sparse-view or feed-forward-geometry counter.
 
-**Why they are primary for us.** They are the established reconstruction-based answer to the same question,
-"count unique fruit from many views by lifting to 3D". CountOnce differs in using feed-forward geometry (VGGT)
-and detection-level association over few photos rather than per-scene radiance-field optimisation, so the
-useful comparison is *accuracy versus number of views and compute*, and where each degrades. Their datasets,
-and whether CountOnce's Fuji-SfM trees are a like-for-like benchmark, are to be checked. Added to §4 as E0.
+**FruitNeRF, what it does.**
+- Input is "an unordered set of posed images captured by a monocular camera" (p. 1). Poses come from SfM (COLMAP; p. 2, p. 5).
+- Fruit masks per image: Grounded-SAM (Grounding DINO + SAM) with no fine-tuning, or a U-Net trained on apples (p. 3).
+- A Nerfacto-based semantic NeRF with a separate Fruit Field is trained on RGB plus masks (p. 3, p. 5).
+  The field is sampled to a fruit-only point cloud, which is **manually cropped** to the tree (p. 3-4).
+- Counting is cascaded clustering: DBSCAN into single/multi/tiny clusters, then agglomerative clustering with a
+  fruit template matched by Hausdorff distance for multi-fruit clusters, with N up to 6 for apples (p. 4).
+- The claimed advantage over tracking and optical flow is that counting is lifted into 3D, which prevents
+  double counting (abstract, p. 1).
+
+**FruitNeRF, what they report.**
+- Synthetic: 6 Blender fruit trees, 300 images each (p. 5). Mean F1 0.95 with ground-truth masks and about 0.88
+  with SAM masks (p. 6, p. 8). Weak cases are plum and mango, with SAM recall 0.403 and 0.694 (Table I, p. 6).
+- Real: 3 Resista apple trees, about 350 images per tree from 3 m, manual on-site ground truth (p. 5). Detection
+  rate about 89% on trees 1-2 and about 82% on tree 3, which they attribute to occlusion (p. 7).
+- Fuji-SfM (11 trees, 582 images): F1 0.79 (SAM) and 0.78 (U-Net) with FruitNeRF-Big, against 0.88 for the
+  original Fuji-SfM paper (p. 7).
+- **Few views (the closest point to CountOnce's regime).** With ground-truth masks on the synthetic apple tree
+  (283 apples), "FruitNeRF struggles to learn a meaningful representation with a sparse number of images,
+  particularly when fewer than 20 images are used", with count peaks at 20-30 images (Fig. 7, p. 6). They found
+  60 images necessary at 128 px, 50 at 256 px and 30-40 at 512 and 1024 px (p. 7).
+- Cost: about 12 min for FruitNeRF and about 2 h 30 min for FruitNeRF-Big on an RTX A5000 24 GB (p. 5).
+- Stated limitations: training time and GPU memory, "not yet suitable for real-time applications or edge
+  computing"; cascaded-clustering hyperparameters need per-fruit tuning; the second stage is tied to a nominal
+  fruit size (p. 7).
+
+**FruitNeRF++, what it changes.**
+- Adds a neural instance field trained with an InfoNCE-style contrastive loss on 2D instance masks from
+  Grounded-SAM and Detic (pp. 3-5). Counting becomes k-Means partitioning plus HDBSCAN on a combined
+  cosine (embedding) and Euclidean (position) distance, with no fruit templates (p. 5-6). Training is cascaded:
+  density and RGB, then semantic, then instance with the others frozen (p. 5).
+- Data: the FruitNeRF synthetic trees (300 images each) with added instance masks, and Fuji-SfM (582 images, 12
+  trees as stated in the paper, whereas FruitNeRF says 11) (p. 3).
+- Reported: with ground-truth masks mean F1 0.925, with Grounded-SAM masks 0.832, with Detic masks 0.776
+  (p. 6). On Fuji with Grounded-SAM masks F1 0.765, against 0.881 for Gené-Mola et al., which they attribute to
+  noisy poses and manual registration of the two tree sides (p. 7). Mango recall with GT masks is 0.557,
+  below the 0.788 FruitNeRF reports (Table II, p. 6).
+- Stated limitations: about 8 h training on the Fuji scene (A5000), results "heavily depend on a good coverage of
+  the tree", inaccurate poses contaminate neighbouring embeddings, one fruit split by a leaf becomes two
+  instances, and clustered fruit (bananas, berries, dates) is future work (p. 7).
+- Their future-work note mentions using time-series images and SLAM to reduce computation (p. 7).
+
+**What this means for CountOnce (our reading, not a claim made by the papers).**
+- Both are per-scene optimisation methods that count from a 3D point cloud, so they are the reconstruction-based
+  comparator for H-a. The papers do not evaluate fewer than 5 views (FruitNeRF's sweep starts at 5, p. 6).
+  The only sparse-view statement is FruitNeRF's finding that counts are unreliable below about 20 images on one
+  synthetic tree. That is a single tree with ground-truth masks, so it is not a general bound.
+- CountOnce uses feed-forward geometry (VGGT) and detection-level association over few photos with no per-scene
+  training. Whether it counts better, or only faster, than FruitNeRF-style counting at small k is **untested here**.
+- The FruitNeRF scenes CountOnce uses (Pivot A) come from their release (Zenodo 10869455; see `DATASETS.md`
+  for the licence check). Their published counts used 300-350 images per tree, so our k <= 20 sweeps are a
+  different regime from theirs and are not a reproduction of their numbers.
+
+### 2.0b Liu et al., tracking-based fruit counting **[full]**
+Liu, Chen, Aditya, Sivakumar, Dcunha, Qu, Taylor, Das and Kumar, *Robust Fruit Counting: Combining Deep
+Learning, Tracking, and Structure from Motion*, arXiv 1804.00307v2 (2 Aug 2018), 8 pp. (Cited by both
+FruitNeRF papers as a tracking baseline.) **Coverage:** whole text read to the end; references skimmed.
+- Task: count visible fruit in a monocular image sequence (p. 2, §III).
+- Pipeline: FCN fruit segmentation (VGG-based, 2 classes; p. 3); frame-to-frame tracking by the Hungarian
+  algorithm on a cost from a Kalman-filter-corrected KLT optical-flow prediction, plus box size and overlap
+  (pp. 3-5); only tracks older than one third of the overlapping frames are counted, when the track is lost (p. 5).
+- 3D correction: SfM (COLMAP, SIFT features near fruit) gives fruit 3D locations and relative sizes. Tracks that
+  are close in 3D are merged as double counts, size outliers outside 0.5-4 times the mean relative size are
+  dropped, and fruit beyond 1.5 times the mean depth (other rows) are rejected (pp. 5-7).
+- Data: oranges by day (10 Hz, hand-carried) and apples at night with flash (6 Hz, vehicle at about 1 m/s)
+  (p. 6). Ground truth is a human visual count (p. 6).
+- Results (Fig. 7, p. 6): oranges 4049 counted before correction and 3449 after, against 3456 (error mean
+  17.2% to -0.2%); apples 8622 before and 8215 after, against 7949 (error mean 8.5% to 3.3%).
+  The authors state the correction matters most for oranges, where occlusion and depth variation are larger (p. 7).
+- Why it matters here: it is a tracking-then-3D-merge design on dense, ordered video. Plain tracking over-counts
+  by 17% on the less controlled orange set, and the paper's fix is a geometric merge in 3D, which is the same
+  idea CountOnce applies to unordered sparse photos (our reading). The pipeline relies on consecutive frames
+  (the track-age rule), so it is not defined for a handful of wide-baseline photos (our inference, untested).
 
 ### 2.1 CountVid **[full]**
 Amini-Naieni and Zisserman, *Open-World Object Counting in Videos*, AAAI 2026, arXiv 2506.15368v2.
@@ -385,7 +453,7 @@ that assumption (VideoCount has moving objects by design).
 
 ## 5. What can be said today
 
-- Reconstruction-based fruit counting from multi-view images exists (FruitNeRF, FruitNeRF++; unread here, §2.0).
+- Reconstruction-based fruit counting from multi-view images exists (FruitNeRF, FruitNeRF++, read in full, §2.0).
   CountOnce is not the first to count fruit through 3D.
 - Counting unique instances across video frames exists (CountVid; DG-Net), including from estimated depth
   (DG-Net †). CountOnce is not the first to de-duplicate counts.
@@ -397,6 +465,7 @@ that assumption (VideoCount has moving objects by design).
 
 ## Sources
 
+- FruitNeRF: https://arxiv.org/abs/2408.06190 , FruitNeRF++: https://arxiv.org/abs/2505.19863 , Liu et al.: https://arxiv.org/abs/1804.00307 (PDFs read in full)
 - CountVid: https://arxiv.org/abs/2506.15368 , https://github.com/niki-amini-naieni/CountVid
 - DG-Net: https://arxiv.org/abs/2608.06236 , https://github.com/streamer-AP/DG-Net , https://huggingface.co/aerospace123/DG-Net , https://huggingface.co/datasets/aerospace123/RGBD-VideoCount
 - OneScene-Bench: https://arxiv.org/abs/2610.38926 , https://github.com/swathisuhas/OneScene-Bench
