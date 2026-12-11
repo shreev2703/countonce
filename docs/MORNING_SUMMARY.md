@@ -1,4 +1,19 @@
-# Morning summary (2026-12-10)
+# Morning summary (2026-12-11, X6 consistency sweep)
+
+Branch `overnight/20261211`, committed locally, not pushed. X6 audited README, STATUS, REPORT, ONE_PAGER,
+paper and `web/` against the committed CSVs (`scripts/audit_claims.py` passes; `finding.json` sentence is
+identical in README, REPORT, ONE_PAGER, paper and `web/content`).
+- Gate G-A is not met, so removed "works"-style wording: site meta description and landing hero now say
+  "tries to" and "research prototype, not yet accurate on real photos".
+- Fuji labelled pre-fix everywhere: README section is now "Appendix: pre-fix results ... (superseded)";
+  STATUS states every Fuji cell is pre-fix and that G-A is not met; web already shows `PreFixNotice`.
+- `web/content/benchmark/benchmark_summary.csv` re-synced from `results/benchmark_summary.csv`
+  (values were identical; only commit/timestamp provenance columns differed).
+- Still open: SC3 grid and A2 (v4 rerun), Fuji R1 to R5, the items below from 2026-12-10.
+
+---
+
+## Earlier: 2026-12-10
 
 Branch `overnight/20261210`, all work committed locally. Nothing has been pushed or deployed.
 Finished tasks F1 to F5 (Pivot A finding, Fuji status, Vercel readiness, safety audit, one-pager).

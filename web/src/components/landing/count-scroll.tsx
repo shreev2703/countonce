@@ -256,8 +256,8 @@ function Intro({ demoHref }: { demoHref: string }) {
       Count it once.
     </h1>
     <p className="rise mt-5 max-w-[34rem] text-lg text-muted-foreground" style={{ animationDelay: "80ms" }}>
-      Walk around anything and take a few photos. CountOnce works out which apples, boxes or plants show up
-      in more than one photo, so each one is counted exactly once.
+      Walk around anything and take a few photos. CountOnce tries to work out which apples, boxes or plants show up
+      in more than one photo, so each one is counted once. It is a research prototype and is not yet reliable on real photos.
     </p>
     <div className="rise mt-7 flex flex-wrap items-center gap-3" style={{ animationDelay: "160ms" }}>
       <Link href={demoHref} className="inline-flex h-12 items-center rounded-full bg-ink px-6 font-medium text-white transition-colors hover:bg-cobalt">

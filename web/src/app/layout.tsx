@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(publicOrigin()),
   title: "CountOnce: count things from a few photos",
   description:
-    "Take a few photos of anything. CountOnce works out which ones show the same object, so each thing is counted once.",
+    "Take a few photos of anything. CountOnce tries to work out which ones show the same object so each thing is counted once. A research prototype: it is not yet accurate on real photos.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

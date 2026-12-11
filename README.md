@@ -65,7 +65,7 @@ small, flat-shaded, symmetric scene, so views of one sphere do not land close en
 The one correct real-model result uses a single view and a threshold picked on this scene.
 Measured 2026-11-25 on an RTX 5070 Laptop GPU (8 GB).
 
-## Measured results on real trees (Fuji-SfM)
+## Appendix: pre-fix results on real trees (Fuji-SfM, superseded)
 
 Mean absolute count error **in apples** (lower is better) with 95% bootstrap CIs over the 8 test
 trees, by number of views `k`. Thresholds were frozen on training trees first.
