@@ -14,6 +14,7 @@ import {
   markerStatusColor,
   objectLabel,
   sceneBounds,
+  sceneFrame,
   type CameraPose,
   type Detection,
   type Vec3,
@@ -47,7 +48,11 @@ export interface ViewerProps {
   onReady: (gl: THREE.WebGLRenderer) => void;
 }
 
-const UP: Vec3 = [0, 0, 1];
+/** Default viewpoint offset (in scene radii) in the scene's own upright frame. */
+function viewOffset(frame: ReturnType<typeof sceneFrame>, a: number, b: number, c: number): THREE.Vector3 {
+  const { up, side, back } = frame;
+  return new THREE.Vector3(...side).multiplyScalar(a).add(new THREE.Vector3(...back).multiplyScalar(b)).add(new THREE.Vector3(...up).multiplyScalar(c));
+}
 /** Bundled so labels never wait on a font CDN (troika fetches one when no font is given). */
 const LABEL_FONT = "/fonts/geist-semibold.ttf";
 
@@ -338,8 +343,10 @@ function CameraRig({
   markers,
   center,
   radius,
+  frame,
   reducedMotion,
 }: {
+  frame: ReturnType<typeof sceneFrame>;
   command: ViewCommand;
   cameras: CameraPose[];
   markers: MarkersDoc["markers"];
@@ -371,9 +378,9 @@ function CameraRig({
     };
     let goal: { pos: THREE.Vector3; look: THREE.Vector3; fov: number } | null = null;
     if (command.kind === "reset") {
-      goal = { pos: c.clone().add(new THREE.Vector3(1.4, -1.6, 1.1).multiplyScalar(radius)), look: c, fov: 50 };
+      goal = { pos: c.clone().add(viewOffset(frame, 1.4, 1.6, 1.1).multiplyScalar(radius)), look: c, fov: 50 };
     } else if (command.kind === "top") {
-      goal = { pos: c.clone().add(new THREE.Vector3(0, -0.02, 2.8 * radius)), look: c, fov: 50 };
+      goal = { pos: c.clone().add(viewOffset(frame, 0, 0.02, 2.8).multiplyScalar(radius)), look: c, fov: 50 };
     } else if (command.kind === "camera") {
       const cam = cameras.find((x) => x.view === command.id);
       if (cam) {
@@ -422,6 +429,7 @@ function Ready({ onReady }: { onReady: (gl: THREE.WebGLRenderer) => void }) {
 export default function Viewer(props: ViewerProps) {
   const { xyz, markers, cameras, rejected, showRejected, selectedObject, highlightObject, selectedCamera, showCameras } = props;
   const { center, radius } = useMemo(() => sceneBounds(xyz, markers), [xyz, markers]);
+  const frame = useMemo(() => sceneFrame(cameras), [cameras]);
   // radius is half the scene diagonal, so 0.06 * radius is about 3% of the scene size.
   const frustumDepth = radius * 0.06;
   const lineObject = highlightObject ?? selectedObject;
@@ -431,13 +439,13 @@ export default function Viewer(props: ViewerProps) {
     [lineMarker],
   );
   const start = useMemo(
-    () => new THREE.Vector3(...center).add(new THREE.Vector3(1.4, -1.6, 1.1).multiplyScalar(radius)).toArray(),
-    [center, radius],
+    () => new THREE.Vector3(...center).add(viewOffset(frame, 1.4, 1.6, 1.1).multiplyScalar(radius)).toArray(),
+    [center, radius, frame],
   );
 
   return (
     <Canvas
-      camera={{ position: start as Vec3, fov: 50, up: UP, near: 0.01, far: radius * 40 }}
+      camera={{ position: start as Vec3, fov: 50, up: frame.up, near: 0.01, far: radius * 40 }}
       gl={{ preserveDrawingBuffer: true }}
       onPointerMissed={() => props.onSelectObject(null)}
     >
@@ -495,6 +503,7 @@ export default function Viewer(props: ViewerProps) {
         markers={markers}
         center={center}
         radius={radius}
+        frame={frame}
         reducedMotion={props.reducedMotion}
       />
     </Canvas>

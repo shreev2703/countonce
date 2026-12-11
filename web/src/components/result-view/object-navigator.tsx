@@ -50,7 +50,7 @@ export function ObjectNavigator({
         ‹
       </button>
       <span data-testid="object-nav-label" aria-live="polite" className="px-1 tabular-nums">
-        Object {pos >= 0 ? pos + 1 : "–"} of {ids.length}
+        {pos >= 0 ? `Object ${pos + 1} of ${ids.length}` : `Pick one of ${ids.length}`}
       </span>
       <input
         data-testid="object-nav-input"

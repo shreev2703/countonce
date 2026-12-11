@@ -327,7 +327,8 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                 )}
               </div>
 
-              <div className="glass absolute left-3 top-3 flex flex-wrap items-center gap-0.5 rounded-full p-1" role="toolbar" aria-label="Viewer controls">
+              <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-start justify-between gap-2">
+              <div className="glass pointer-events-auto flex flex-wrap items-center gap-0.5 rounded-2xl p-1" role="toolbar" aria-label="Viewer controls">
                 <button type="button" className="glass-btn rounded-full" onClick={() => { setSelectedCamera(null); run("reset"); }}>Reset</button>
                 <button type="button" className="glass-btn rounded-full" onClick={() => run("top")}>Top view</button>
                 <button type="button" className="glass-btn rounded-full" onClick={screenshot} disabled={!pts.data}>Screenshot</button>
@@ -351,7 +352,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                 aria-label="What to show"
                 data-testid="mode-toggle"
                 data-mode={mode}
-                className="glass absolute right-3 top-3 z-10 flex gap-0.5 rounded-full p-1"
+                className="glass pointer-events-auto flex gap-0.5 rounded-full p-1"
               >
                 {(
                   [
@@ -370,6 +371,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                     {label}
                   </button>
                 ))}
+              </div>
               </div>
 
               {ids.length > CHIP_BAR_MAX ? (

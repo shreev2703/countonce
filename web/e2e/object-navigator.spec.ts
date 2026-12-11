@@ -13,7 +13,7 @@ test.describe("object navigator", () => {
     await expect(page.getByTestId("object-nav")).toBeVisible();
     await expect(page.getByTestId("object-0")).toHaveCount(0);
     const label = page.getByTestId("object-nav-label");
-    await expect(label).toHaveText(/Object . of 156/);
+    await expect(label).toHaveText("Pick one of 156");
 
     await page.getByTestId("object-nav-next").click();
     await expect(viewer).toHaveAttribute("data-selected", "0");

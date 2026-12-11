@@ -201,6 +201,25 @@ export function sceneBounds(points: Float32Array, markers: MarkersDoc["markers"]
   return { center, radius };
 }
 
+/**
+ * Upright frame for the 3D scene. Reconstruction world axes are arbitrary, so "up" is taken from
+ * the mean camera up-vector (phones are held roughly upright). Returns a unit `up` and the
+ * unit `side` / `back` offsets used to place the default viewpoint; falls back to +Z.
+ */
+export function sceneFrame(cameras: CameraPose[]): { up: Vec3; side: Vec3; back: Vec3 } {
+  const sum: Vec3 = [0, 0, 0];
+  for (const c of cameras) for (let k = 0; k < 3; k++) sum[k] = num(sum, k) + num(c.up, k);
+  const len = Math.hypot(sum[0], sum[1], sum[2]);
+  const up: Vec3 = len > 1e-6 ? [sum[0] / len, sum[1] / len, sum[2] / len] : [0, 0, 1];
+  // Any vector not parallel to `up` seeds the horizontal basis.
+  const seed: Vec3 = Math.abs(up[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+  const s0 = cross(up, seed);
+  const sl = Math.hypot(s0[0], s0[1], s0[2]) || 1;
+  const side: Vec3 = [s0[0] / sl, s0[1] / sl, s0[2] / sl];
+  const back = cross(side, up);
+  return { up, side, back };
+}
+
 function cross(a: Vec3, b: Vec3): Vec3 {
   return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 }

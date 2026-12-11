@@ -47,3 +47,7 @@ Full variable list and the API/worker setup: [DEPLOY.md](DEPLOY.md).
 - Fuji numbers stay labelled pre-fix until then.
 - Fig. 8 FruitNeRF reference counts need a human read of PDF p.7.
 - e2e browser tests were not run (no browser in the overnight sessions); `gitleaks` is not installed.
+
+- X0: viewer orientation fix (sceneFrame upright scenes, one-row toolbar, "Pick one of N") implemented directly; merged to main.
+- Evidence: web lint/typecheck/test/build green, ruff clean, pytest 1301 passed (flaky test_zero_target teardown error).
+- Next: X1.

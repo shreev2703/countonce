@@ -15,6 +15,7 @@ import {
   labelPlan,
   lodStride,
   stepObject,
+  sceneFrame,
 } from "./model";
 
 const raw = JSON.parse(readFileSync(join(process.cwd(), "public/demo/tiny/result.json"), "utf8"));
@@ -111,5 +112,19 @@ describe("method bar rows", () => {
     expect(truePct).toBe(100);
     expect(rows[0]!.pct).toBeCloseTo((178 / 179) * 100);
     expect(methodBarRows({ countonce: 3, hand_count: null, methods: { sum: 4, max: 2, median: 1, tracking: 3 } }).truePct).toBeNull();
+  });
+});
+
+describe("sceneFrame", () => {
+  const cam = (up: [number, number, number]) => ({ view: 0, center: [0, 0, 0], forward: [0, 0, 1], up, width: 1, height: 1, fx: 1, fy: 1 }) as never;
+  it("uses the mean camera up-vector and returns an orthonormal frame", () => {
+    const f = sceneFrame([cam([0, -1, 0]), cam([0, -1, 0.1])]);
+    expect(f.up[1]).toBeLessThan(-0.99);
+    const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+    expect(Math.abs(dot(f.up, f.side))).toBeLessThan(1e-9);
+    expect(Math.abs(dot(f.up, f.back))).toBeLessThan(1e-9);
+  });
+  it("falls back to +Z with no cameras", () => {
+    expect(sceneFrame([]).up).toEqual([0, 0, 1]);
   });
 });
