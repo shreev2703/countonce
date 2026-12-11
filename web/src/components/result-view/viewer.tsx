@@ -30,6 +30,8 @@ export interface ViewerProps {
   cameras: CameraPose[];
   rejected: Detection[];
   showRejected: boolean;
+  /** Draw every camera frustum; the selected camera is always drawn. */
+  showCameras: boolean;
   selectedObject: number | null;
   highlightObject: number | null;
   selectedCamera: number | null;
@@ -44,6 +46,24 @@ export interface ViewerProps {
 const UP: Vec3 = [0, 0, 1];
 /** Bundled so labels never wait on a font CDN (troika fetches one when no font is given). */
 const LABEL_FONT = "/fonts/geist-semibold.ttf";
+
+/** Round, soft-edged sprite so points read as dots instead of squares. */
+function useSoftDot(): THREE.Texture {
+  const tex = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 64;
+    const g = c.getContext("2d")!;
+    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, "rgba(255,255,255,1)");
+    grad.addColorStop(0.55, "rgba(255,255,255,0.9)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  }, []);
+  useEffect(() => () => tex.dispose(), [tex]);
+  return tex;
+}
 
 function PointCloud({ xyz, rgb, maxPoints }: Pick<ViewerProps, "xyz" | "rgb" | "maxPoints">) {
   const geometry = useMemo(() => {
@@ -64,9 +84,10 @@ function PointCloud({ xyz, rgb, maxPoints }: Pick<ViewerProps, "xyz" | "rgb" | "
     return g;
   }, [xyz, rgb, maxPoints]);
   useEffect(() => () => geometry.dispose(), [geometry]);
+  const dot = useSoftDot();
   return (
     <points geometry={geometry}>
-      <pointsMaterial size={0.035} sizeAttenuation vertexColors />
+      <pointsMaterial size={0.022} sizeAttenuation vertexColors map={dot} alphaTest={0.25} transparent depthWrite={false} />
     </points>
   );
 }
@@ -225,12 +246,12 @@ function Frustum({
   onSelect: () => void;
 }) {
   const corners = useMemo(() => frustumCorners(cam, depth), [cam, depth]);
-  const color = selected ? "#f59e0b" : "#6b7280";
+  const color = selected ? "#f59e0b" : "#9aa4b8";
   const edges: Vec3[][] = [...corners.map((c) => [cam.center, c]), [...corners, ...corners.slice(0, 1)]];
   return (
     <group>
       {edges.map((pts, i) => (
-        <Line key={i} points={pts} color={color} lineWidth={selected ? 2.5 : 1.2} />
+        <Line key={i} points={pts} color={color} lineWidth={selected ? 1.6 : 0.7} />
       ))}
       <mesh
         position={cam.center}
@@ -239,7 +260,7 @@ function Frustum({
           onSelect();
         }}
       >
-        <sphereGeometry args={[depth * 0.18, 12, 8]} />
+        <sphereGeometry args={[depth * 0.12, 12, 8]} />
         <meshBasicMaterial color={color} />
       </mesh>
     </group>
@@ -351,9 +372,10 @@ function Ready({ onReady }: { onReady: (gl: THREE.WebGLRenderer) => void }) {
 }
 
 export default function Viewer(props: ViewerProps) {
-  const { xyz, markers, cameras, rejected, showRejected, selectedObject, highlightObject, selectedCamera } = props;
+  const { xyz, markers, cameras, rejected, showRejected, selectedObject, highlightObject, selectedCamera, showCameras } = props;
   const { center, radius } = useMemo(() => sceneBounds(xyz, markers), [xyz, markers]);
-  const frustumDepth = radius * 0.22;
+  // radius is half the scene diagonal, so 0.06 * radius is about 3% of the scene size.
+  const frustumDepth = radius * 0.06;
   const lineObject = highlightObject ?? selectedObject;
   const lineMarker = markers.find((m) => m.id === lineObject);
   const lineViews = useMemo(
@@ -371,7 +393,7 @@ export default function Viewer(props: ViewerProps) {
       gl={{ preserveDrawingBuffer: true }}
       onPointerMissed={() => props.onSelectObject(null)}
     >
-      <color attach="background" args={["#f3f5fa"]} />
+      <color attach="background" args={["#0e1424"]} />
       <Ready onReady={props.onReady} />
       <ambientLight intensity={0.9} />
       <directionalLight position={[3, -4, 6]} intensity={1.2} />
@@ -398,7 +420,9 @@ export default function Viewer(props: ViewerProps) {
               <meshStandardMaterial color="#dc2626" transparent opacity={0.25} />
             </mesh>
           ))}
-      {cameras.map((c) => (
+      {cameras
+        .filter((c) => showCameras || c.view === selectedCamera)
+        .map((c) => (
         <Frustum
           key={c.view}
           cam={c}

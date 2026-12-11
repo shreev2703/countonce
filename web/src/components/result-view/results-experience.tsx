@@ -86,6 +86,9 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
   }, [view3d]);
 
   const cameras = useMemo(() => buildCameras(scene.result), [scene]);
+  // Many cameras clutter the scene, so they start hidden past this count.
+  const [camerasOverride, setCamerasOverride] = useState<boolean | null>(null);
+  const showCameras = camerasOverride ?? cameras.length <= 8;
   const detections = useMemo(() => buildDetections(scene.result), [scene]);
   const rejected = useMemo(() => detections.filter((d) => d.status === "rejected"), [detections]);
   const ids = useMemo(() => scene.markers.markers.map((m) => m.id), [scene]);
@@ -222,6 +225,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                       cameras={cameras}
                       rejected={rejected}
                       showRejected={showRejected}
+                      showCameras={showCameras}
                       selectedObject={selectedObject}
                       highlightObject={highlightObject}
                       selectedCamera={selectedCamera}
@@ -249,6 +253,12 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                 <button type="button" className="glass-btn rounded-full" onClick={() => run("top")}>Top view</button>
                 <button type="button" className="glass-btn rounded-full" onClick={screenshot} disabled={!pts.data}>Screenshot</button>
                 <button type="button" className="glass-btn rounded-full" onClick={fullscreen}>Fullscreen</button>
+                {cameras.length > 0 && (
+                  <label className="flex items-center gap-1.5 px-2 text-sm">
+                    <input type="checkbox" checked={showCameras} onChange={(e) => setCamerasOverride(e.target.checked)} />
+                    Show cameras
+                  </label>
+                )}
                 {rejected.length > 0 && (
                   <label className="flex items-center gap-1.5 px-2 text-sm">
                     <input type="checkbox" checked={showRejected} onChange={(e) => setShowRejected(e.target.checked)} />
