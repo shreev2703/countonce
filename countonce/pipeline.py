@@ -223,7 +223,8 @@ def _make_base_associator(config: Config, k: float) -> Associator:
     if config.assoc == "v1":
         return V1Associator(k=k, cannot_link=config.cannot_link)
     base = V2Config()
-    gate = base.max_reproj_norm * k / config.merge_k
+    gate0 = config.v2_gate if config.v2_gate is not None else base.max_reproj_norm
+    gate = gate0 * k / config.merge_k
     v2cfg = V2Config(
         **{
             **base.__dict__,

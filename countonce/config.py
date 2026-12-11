@@ -84,6 +84,8 @@ class Config(BaseModel):
     # backbone, 3 pixels and no percentile cut.
     lift_min_pixels: int | None = Field(None, ge=1)
     lift_conf_percentile: float | None = Field(None, ge=0, le=100)
+    # v2 reprojection gate in object sizes (V2Config.max_reproj_norm) at merge_k; None = 0.5.
+    v2_gate: float | None = Field(None, gt=0)
     interval_level: float = Field(0.9, gt=0, lt=1)
     # Interval method (PLAN 8.8). "conformal"/"jackknife_plus" need a calibration artifact
     # (bench.calibration + countonce.conformal.CalibrationArtifact JSON).
