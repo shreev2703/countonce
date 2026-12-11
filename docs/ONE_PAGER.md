@@ -22,12 +22,19 @@ Tracking is the best of the five methods on the 3 real trees pooled (55.3% vs Ma
 but not at k = 3 or 5 (Sum and v2 are better there) and not on the synthetic trees, where Max is better.
 This is on sparse sampled photos, the same for every method; tracking on continuous video was not run.
 
+Why it fails at 20 views: a diagnosis on the apple tree (one scene, proxy "true depth") points to monocular depth,
+not cameras or association. Perfect cameras leave the count at 1404 vs 1430; better depth cuts the median lift error
+from 4.1 to 0.5 fruit diameters and the count by 37%. Five of the 9 scenes are limited by the detector (Max recall
+under 20%), so they say little about counting. The fixed v2 and its rerun were **not** done.
+Full draft: [paper/paper.md](paper/paper.md) (every number cites its CSV).
+<!-- results/k20_diagnosis/summary.csv (a_vggt, b_truepose, c_proxydepth at k=20); results/detector_limited/recall_rule.csv -->
+
 Main figure: [`docs/assets/pivot_a_where_3d_beats_max.png`](assets/pivot_a_where_3d_beats_max.png)
 (also at the top of the [README](../README.md)).
 
 ## Honest limits
 - Tiny sample: 9 scenes. The scene-level 95% CI of the 10-view advantage includes 0. Descriptive only.
-- Mango and plum scenes are undercounted by about 100% by every method.
+- Mango and plum scenes are undercounted by about 100% by every method (the detector finds under 6% of fruit).
 - On the real FruitNeRF demo trees, one run each gave 156/196/189 against hand counts 179/113/291.
 - The Fuji-SfM orchard numbers were measured before a window-alignment fix and are **not final**;
   the rerun (R1 to R5) has not been done. The west-overview alignment gate currently fails.

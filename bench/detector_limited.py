@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """SC6: detector-limited scenes. Per-frame detections vs true visible fruit, prompt variants, tiling.
 
     PYTHONPATH=. .venv/bin/python -m bench.detector_limited rule      # SC7 rule on all 9 scenes

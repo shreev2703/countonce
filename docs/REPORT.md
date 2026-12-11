@@ -349,6 +349,8 @@ numbers and the real / synthetic tables remain, and the groups are an additional
 <!-- results/pivot_a/tracking_table.csv (bench.tracking_table), groups from results/detector_limited/recall_rule.csv -->
 
 **Detector-adequate group (4 scenes)**: signed error / MAPE, in percent; lowest MAPE per column in bold.
+<!-- results/pivot_a/tracking_table.csv (bench.tracking_table) -->
+
 
 | method | k=3 | k=5 | k=10 | k=20 | pooled |
 |---|---|---|---|---|---|
@@ -359,6 +361,8 @@ numbers and the real / synthetic tables remain, and the groups are an additional
 | CountOnce v2 | -45.5 / 45.5 | -31.4 / 41.1 | **+44.6 / 52.0** | +190.7 / 190.7 | +39.6 / 82.3 |
 
 **Detector-limited group (5 scenes)**: signed error / MAPE, in percent; lowest MAPE per column in bold.
+<!-- results/pivot_a/tracking_table.csv (bench.tracking_table) -->
+
 
 | method | k=3 | k=5 | k=10 | k=20 | pooled |
 |---|---|---|---|---|---|
@@ -505,6 +509,8 @@ file once it exists. Labels are each window's dominant error term, not a hand au
 
 Full notes with read-coverage tags and page citations are in `docs/RELATED_WORK.md`. FruitNeRF, FruitNeRF++,
 Liu et al., CountVid, DG-Net and OneScene-Bench were read in full; page numbers are PDF pages of the arXiv versions.
+
+<!-- docs/RELATED_WORK.md (read in full, page-cited; not a results CSV) -->
 
 - **FruitNeRF** (Meyer et al., arXiv 2408.06190): takes posed monocular images, makes fruit masks with
   Grounded-SAM, trains a semantic NeRF, exports a fruit point cloud and counts it with cascaded DBSCAN and
