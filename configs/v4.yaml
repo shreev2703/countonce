@@ -1,0 +1,30 @@
+# A1: v4 triangulated association (countonce/merge/triangulate.py). Why it exists: docs/K20_DIAGNOSIS.md
+# found the cameras good and the monocular depth bad ("cameras good, depth bad"), so v4 matches boxes by
+# epipolar distance + DINOv2 crop similarity and triangulates, instead of lifting every box with depth.
+# The grid below is declared BEFORE the LOSO run (SC7: grid fixed in advance, ties go to the earlier,
+# smaller cell). `folds:` is written by `python -m bench.v4_loso select` after
+# `python -m bench.v4_loso run` and is never hand-edited; null means the grid has not been run yet.
+# Settings are CountOnce Config fields (countonce/config.py). Reprojection check and merge radius are
+# fixed at their defaults (0.5 box sizes / 0.5 object sizes), not tuned.
+protocol: v4_loso
+views: [3, 5, 10, 20]
+random_samples: 1        # random0 + even, as in configs/pivot_a_v2fix.yaml
+even_sample: true
+seed: 0
+fixed:
+  assoc: v4
+  backbone: vggt
+  appearance_model: dinov2_vits14
+  v4_reproj_thr: 0.5
+  v4_merge_radius: 0.5
+grid:                    # ordered smallest-first; ties go to the earlier cell
+  - {name: e0.25_s0, v4_epi_thr: 0.25, v4_sim_weight: 0.0}
+  - {name: e0.25_s0.5, v4_epi_thr: 0.25, v4_sim_weight: 0.5}
+  - {name: e0.25_s1, v4_epi_thr: 0.25, v4_sim_weight: 1.0}
+  - {name: e0.5_s0, v4_epi_thr: 0.5, v4_sim_weight: 0.0}
+  - {name: e0.5_s0.5, v4_epi_thr: 0.5, v4_sim_weight: 0.5}
+  - {name: e0.5_s1, v4_epi_thr: 0.5, v4_sim_weight: 1.0}
+  - {name: e1_s0, v4_epi_thr: 1.0, v4_sim_weight: 0.0}
+  - {name: e1_s0.5, v4_epi_thr: 1.0, v4_sim_weight: 0.5}
+  - {name: e1_s1, v4_epi_thr: 1.0, v4_sim_weight: 1.0}
+folds: null

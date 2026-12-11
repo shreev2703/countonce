@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 DetectorName = Literal["countgd", "gdino", "groundingdino", "countgdpp", "color_blob", "owlv2"]
 BackboneName = Literal["vggt", "vggt_omega", "vggt_t3", "colmap", "fixture"]
-AssocName = Literal["v1", "v2", "v3", "sync", "cdog"]
+AssocName = Literal["v1", "v2", "v3", "v4", "sync", "cdog"]
 HallucinationMode = Literal["off", "downweight", "drop"]
 LiftRegion = Literal["mask", "box"]
 MasksMode = Literal["none", "box_fill", "sam"]
@@ -88,6 +88,12 @@ class Config(BaseModel):
     v2_gate: float | None = Field(None, gt=0)
     # v2 visibility depth-test tolerance in object sizes (V2Config.depth_tol); None = 1.0.
     v2_depth_tol: float | None = Field(None, gt=0)
+    # v4 (triangulated association, countonce/merge/triangulate.py), all relative to box size.
+    v4_epi_thr: float = Field(0.5, gt=0)  # epipolar distance gate at merge_k
+    v4_sim_weight: float = Field(0.5, ge=0)  # DINOv2 crop dissimilarity weight in the pair cost
+    v4_support_weight: float = Field(0.5, ge=0)  # third-view support weight in the pair cost
+    v4_reproj_thr: float = Field(0.5, gt=0)  # track triangulation check
+    v4_merge_radius: float = Field(0.5, gt=0)  # track-track merge radius in object sizes
     interval_level: float = Field(0.9, gt=0, lt=1)
     # Interval method (PLAN 8.8). "conformal"/"jackknife_plus" need a calibration artifact
     # (bench.calibration + countonce.conformal.CalibrationArtifact JSON).

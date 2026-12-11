@@ -502,6 +502,7 @@ ASSOC_METHODS: dict[str, str] = {
     "v2": "countonce_v2",
     "sync": "countonce_sync",
     "v3": "countonce_v3",
+    "v4": "countonce_v4",  # triangulated association, countonce/merge/triangulate.py
     "cdog": "countonce_cdog",  # C-DOG re-implementation, bench/baselines_cdog.py
 }
 BACKBONES = ("vggt", "colmap")

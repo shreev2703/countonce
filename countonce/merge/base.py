@@ -19,6 +19,8 @@ class ClusterResult:
     detection_status: dict[str, str] = field(default_factory=dict)  # new/duplicate/rejected
     reject_reasons: dict[str, str] = field(default_factory=dict)
     evidence: list[MatchEvidence] = field(default_factory=list)
+    # instance id -> flag, e.g. v4 marks single-view instances placed by depth lifting
+    instance_flags: dict[int, str] = field(default_factory=dict)
 
 
 @runtime_checkable

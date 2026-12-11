@@ -247,6 +247,22 @@ def _make_base_associator(config: Config, k: float) -> Associator:
         # probability threshold drops (0.5 at the configured merge_k).
         thr = min(max(1.0 - 0.5 * k / config.merge_k, 0.05), 0.95)
         return V3Associator(model=load_cached(config.v3_checkpoint), threshold=thr)
+    if config.assoc == "v4":
+        from countonce.merge.triangulate import V4Associator, V4Config
+
+        scale = k / config.merge_k  # larger k merges more: both relative radii scale with it
+        return V4Associator(
+            V4Config(
+                epi_thr=config.v4_epi_thr * scale,
+                sim_weight=config.v4_sim_weight,
+                support_weight=config.v4_support_weight,
+                reproj_thr=config.v4_reproj_thr,
+                merge_radius=config.v4_merge_radius * scale,
+                cannot_link=config.cannot_link,
+                use_appearance=config.appearance,
+            ),
+            extractor,
+        )
     if config.assoc == "sync":
         return SyncAssociator(v2_config=v2cfg, extractor=extractor)
     if config.assoc == "cdog":
@@ -415,7 +431,7 @@ def _run(
     export: bool,
     privacy_detector: PrivacyRegionDetector | None,
 ) -> CountResult:
-    if config.assoc not in ("v1", "v2", "v3", "sync", "cdog"):
+    if config.assoc not in ("v1", "v2", "v3", "v4", "sync", "cdog"):
         raise NotImplementedError(f"associator {config.assoc!r} is not implemented yet")
     if config.assoc == "v3":
         from countonce.merge.v3 import require_checkpoint

@@ -459,7 +459,7 @@ def test_runner_accepts_sync_and_v3_options(tmp_path: Path) -> None:
     )  # fmt: skip
     assert (b.assocs, b.no_baselines, b.v3_checkpoint) == (["sync", "v3"], True, Path("x.pt"))
     with pytest.raises(SystemExit):
-        p.parse_args(["bench", "--assocs", "v4"])
+        p.parse_args(["bench", "--assocs", "v9"])
     # v3 needs its checkpoint before any expensive stage; sync needs nothing extra
     assert script._v3_meta(p.parse_args(["bench", "--assocs", "sync"])) == {}  # type: ignore[attr-defined]
     with pytest.raises(SystemExit, match="missing"):
