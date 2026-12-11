@@ -21,10 +21,20 @@ LABELS = {
     "co_v2_vggt": "CountOnce v2",
 }
 KS = ["3", "5", "10", "20", "all"]
+RULE_CSV = Path("results/detector_limited/recall_rule.csv")  # SC6: SC7 rule, bench.detector_limited
+GROUPS = ["adequate", "limited"]
+
+
+def detector_groups(path: Path = RULE_CSV) -> dict[str, str]:
+    """scene -> "limited" | "adequate" from the pre-registered SC7 rule (Max recall < 20%)."""
+    with path.open() as f:
+        return {r["scene"]: "limited" if r["detector_limited"] == "True" else "adequate"
+                for r in csv.DictReader(f)}  # fmt: skip
 
 
 def build(sweep_csv: Path) -> list[dict]:
     per_run: dict[tuple, list[float]] = defaultdict(list)
+    groups = detector_groups()
     with sweep_csv.open() as f:
         for r in csv.DictReader(f):
             if r["status"] != "ok" or r["method"] not in METHODS:
@@ -36,9 +46,10 @@ def build(sweep_csv: Path) -> list[dict]:
     for key, v in per_run.items():
         scene[key] = (sum(v) / len(v), sum(abs(x) for x in v) / len(v))
     agg: dict[tuple, list[tuple[float, float]]] = defaultdict(list)
-    for (dom, _s, m, k), val in scene.items():
-        agg[(dom, m, k)].append(val)
-        agg[(dom, m, "all")].append(val)
+    for (dom, sc, m, k), val in scene.items():
+        for d in (dom, groups[sc]):  # domain rows, plus the detector-limited group split
+            agg[(d, m, k)].append(val)
+            agg[(d, m, "all")].append(val)
     rows = []
     for (dom, m, k), vals in sorted(agg.items()):
         rows.append(
@@ -46,7 +57,9 @@ def build(sweep_csv: Path) -> list[dict]:
                 "domain": dom,
                 "method": m,
                 "k": k,
-                "n_scenes": len({s for (d, s, mm, kk) in scene if d == dom}),
+                "n_scenes": len(
+                    {s for (d, s, mm, kk) in scene if dom in (d, groups[s])}
+                ),
                 "signed": sum(v[0] for v in vals) / len(vals),
                 "mape": sum(v[1] for v in vals) / len(vals),
             }
@@ -56,11 +69,14 @@ def build(sweep_csv: Path) -> list[dict]:
 
 def markdown(rows: list[dict]) -> str:
     out = []
-    for dom in ["real", "synthetic"]:
+    for dom in ["real", "synthetic", *GROUPS]:
         sub = {(r["method"], r["k"]): r for r in rows if r["domain"] == dom}
         n = next(r["n_scenes"] for r in rows if r["domain"] == dom)
+        name = {"limited": "Detector-limited group", "adequate": "Detector-adequate group"}.get(
+            dom, dom.capitalize()
+        )
         out.append(
-            f"**{dom.capitalize()} ({n} scenes)**: signed error / MAPE, in percent; "
+            f"**{name} ({n} scenes)**: signed error / MAPE, in percent; "
             "lowest MAPE per column in bold.\n"
         )
         out.append(

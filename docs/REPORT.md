@@ -292,11 +292,96 @@ photos only, and says nothing about tracking on video.
 
 
 
+### Detector-limited scenes (SC6)
+
+**Group rule (SC7, applied blindly).** A scene is detector-limited if Max-per-photo recall is below 20%:
+recall = (correct detections in the best of the k sampled photos) / (true object count of the whole scene),
+averaged over k in {3, 5, 10, 20} and the 4 view samples; main config (prompt "fruit", score 0.3, untiled).
+Per-frame truth on the synthetic scenes is the connected components of the FruitNeRF semantic mask (a lower bound on
+visible fruit, since touching fruit merge); a detection is correct if its box centre falls on a not-yet-matched
+component. The 3 real trees have no per-frame masks, so their value is an upper bound
+(min(Max predicted count, GT) / GT); a real scene above 20% by that bound cannot be called limited.
+<!-- results/detector_limited/recall_rule.csv (bench.detector_limited rule) -->
+
+| Scene | GT | Max recall | Detections / frame | Visible fruit / frame | Per-frame recall | Per-frame precision | Group |
+|---|---|---|---|---|---|---|---|
+| synth apple | 283 | 9.0% | 12.8 | 185.6 | 6.3% | 90.6% | limited |
+| synth lemon | 326 | 17.4% | 30.0 | 115.9 | 24.3% | 94.0% | limited |
+| synth mango | 1150 | 5.3% | 36.0 | 224.6 | 14.6% | 91.2% | limited |
+| synth peach | 152 | 45.2% | 36.4 | 122.1 | 27.8% | 93.3% | adequate |
+| synth pear | 250 | 28.0% | 27.4 | 111.0 | 23.1% | 93.4% | adequate |
+| synth plum | 781 | 2.9% | 10.8 | 248.4 | 4.0% | 91.9% | limited |
+| real tree 01 | 179 | <= 27.8% (bound) | | | | | adequate |
+| real tree 02 | 113 | <= 46.7% (bound) | | | | | adequate |
+| real tree 03 | 291 | <= 18.9% (bound) | | | | | limited |
+<!-- results/detector_limited/recall_rule.csv -->
+
+Mango and plum are limited, as expected, and so are apple, lemon and real tree 03 by the rule; none was added
+by hand. The detector is precise (about 90% of detections hit a real fruit) but finds only 4-15% of the visible
+fruit on mango, plum and apple, so the counting methods are starved of detections, not wrong about geometry.
+
+**Prompt variants and tiling (one try, these scenes only; the main config is unchanged).** Max recall by the same
+definition, untiled unless noted (per-frame recall / precision in `variants.csv`). The mango variants are the three
+the task named; for the other scenes the analogous prompts were used ("<fruit>", "<fruit> fruit", "<colour> fruit")
+and the tiled column is R3 tiling (640 px tiles, 20% overlap, NMS merge, full frame included) with the main prompt.
+<!-- results/detector_limited/variants.csv (bench.detector_limited variants) -->
+
+| Scene | "fruit" (main) | "<fruit>" | "<fruit> fruit" | "<colour> fruit" | "fruit" + tiling | "<fruit>" + tiling |
+|---|---|---|---|---|---|---|
+| apple | 9.0% | 33.8% | 4.0% | 0.5% (red) | 40.0% | 43.6% |
+| lemon | 17.4% | 21.0% | 11.1% | 11.3% (yellow) | 27.2% | 30.3% |
+| mango | 5.3% | 0.1% | 2.8% | 0.1% (green) | 10.9% | 3.7% |
+| plum | 2.9% | 3.2% | 2.5% | 1.7% (purple) | 7.7% | 8.8% |
+<!-- results/detector_limited/variants.csv -->
+
+What this shows: tiling is the only variant that helps on every scene (per-frame recall, main prompt: apple 6% to 45%,
+lemon 24% to 45%, mango 15% to 32%, plum 4% to 13%) at a cost of 2-8x more detections per frame and up to 6 points of precision (precision rises on plum).
+Prompt wording is not a fix: the plain fruit name lifts apple and lemon but collapses mango (0.1%: the detector
+almost never fires on "mango"), and colour prompts are worse everywhere. Even the best variant leaves mango at 11% and
+plum at 9% Max recall, still under the 20% line, so both stay in the detector-limited group. Nothing here re-ran the
+counting pipeline with the new settings, and none is promoted to the main config: the variants were chosen on the same
+scenes they are reported on, so they are descriptive. Whether tiled detections would fix the counts is untested.
+
+**Group split in the tables.** Scene is still the unit. The group is fixed by the rule above, not by CountOnce results.
+Detector-limited: synth apple, lemon, mango, plum, real tree 03 (5 scenes). Detector-adequate: synth peach, pear,
+real tree 01, 02 (4 scenes). Same format as the SC5 tables above (signed error / MAPE, percent); the all-scenes
+numbers and the real / synthetic tables remain, and the groups are an additional split.
+<!-- results/pivot_a/tracking_table.csv (bench.tracking_table), groups from results/detector_limited/recall_rule.csv -->
+
+**Detector-adequate group (4 scenes)**: signed error / MAPE, in percent; lowest MAPE per column in bold.
+
+| method | k=3 | k=5 | k=10 | k=20 | pooled |
+|---|---|---|---|---|---|
+| Sum | **-41.9 / 42.3** | **-28.1 / 39.3** | +55.6 / 61.1 | +221.9 / 221.9 | +51.9 / 91.2 |
+| Max | -69.2 / 69.2 | -72.0 / 72.0 | -64.0 / 64.0 | **-61.1 / 61.1** | **-66.6 / 66.6** |
+| Median | -81.5 / 81.5 | -86.7 / 86.7 | -87.2 / 87.2 | -86.8 / 86.8 | -85.5 / 85.5 |
+| Tracking | -88.2 / 88.2 | -77.7 / 77.7 | -56.8 / 59.8 | -22.7 / 73.7 | -61.3 / 74.8 |
+| CountOnce v2 | -45.5 / 45.5 | -31.4 / 41.1 | **+44.6 / 52.0** | +190.7 / 190.7 | +39.6 / 82.3 |
+
+**Detector-limited group (5 scenes)**: signed error / MAPE, in percent; lowest MAPE per column in bold.
+
+| method | k=3 | k=5 | k=10 | k=20 | pooled |
+|---|---|---|---|---|---|
+| Sum | **-64.7 / 64.8** | **-48.1 / 64.8** | -3.0 / 72.9 | +101.2 / 169.3 | -3.7 / 92.9 |
+| Max | -83.5 / 83.5 | -83.7 / 83.7 | -83.4 / 83.4 | -81.4 / 81.4 | -83.0 / 83.0 |
+| Median | -87.9 / 87.9 | -89.5 / 89.5 | -89.6 / 89.6 | -89.3 / 89.3 | -89.1 / 89.1 |
+| Tracking | -92.0 / 92.0 | -89.4 / 89.4 | -78.9 / 78.9 | **-57.8 / 63.5** | **-79.5 / 80.9** |
+| CountOnce v2 | -65.0 / 65.0 | -48.9 / 65.1 | **-6.3 / 70.1** | +92.2 / 161.1 | -7.0 / 90.3 |
+<!-- results/pivot_a/tracking_table.csv (bench.tracking_table) -->
+
+Only the group means differ in level, not in ranking story: v2 and Sum have the lowest MAPE at k = 3 to 10 in both
+groups, v2 over-counts at k = 20 in both, and Max is best pooled in both groups except that Tracking leads pooled in the
+detector-limited group (80.9% vs Max 83.0%), a gap of two points over 5 scenes, which is not distinguishable from
+noise. v2 pooled MAPE is 82.3% on the adequate group and 90.3% on the limited group. Treat the limited-group numbers
+as measuring the detector, not the counting method. The pooled headline for the detector-adequate group
+(4 scenes) is the one to quote for method comparisons; both rows stay next to the all-scenes row.
+<!-- results/pivot_a/tracking_table.csv -->
+
 **Caveats.** The sample is 9 scenes: **6 synthetic trees and 3 real trees**. Scenes, not runs, are the unit
 of analysis, because the runs on one scene share its detections and geometry; the 144 runs per method are not
 independent. The bootstrap CIs over 9 scenes are wide, and the k=10 interval includes 0. Mango and plum
 (true counts 1150 and 781) are undercounted by about 100% by every method, so they carry no signal either
-way. One detector, one prompt and one VGGT checkpoint, single sweep. v2 tracks the Sum baseline at k=20
+way; they are reported as part of the detector-limited group (SC6 above). One detector, one prompt and one VGGT checkpoint, single sweep. v2 tracks the Sum baseline at k=20
 (over-counting), which suggests the merge radius is not holding up at 20 views; that is a hypothesis, not tested here.
 The Fuji-SfM results above are a separate, pre-fix dataset and are not comparable.
 <!-- results/pivot_a/finding.json, per_tree.csv, per_seed.csv (bench.pivot_a_report) -->
