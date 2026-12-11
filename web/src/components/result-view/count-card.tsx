@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { DemoScene } from "@/lib/result-view/demo";
 import { confidenceBadge, csvForResult } from "@/lib/result-view/model";
 import { groundTruthLine, plainInterval, usesTestBackends } from "@/lib/result-view/plain";
+import { MethodBar } from "./method-bar";
 import { cn } from "@/lib/utils";
 
 const BADGE = {
@@ -109,6 +110,8 @@ export function CountCard({ scene }: { scene: DemoScene }) {
           </p>
         )}
       </div>
+
+      {scene.comparison && <MethodBar comparison={scene.comparison} synthetic={scene.provenance.synthetic} />}
 
       <div className="flex flex-wrap gap-2 border-t border-border pt-5">
         <button type="button" className={action} onClick={downloadCsv}>

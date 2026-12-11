@@ -245,3 +245,33 @@ export function jumpToPosition(ids: number[], text: string): number | null {
   if (!text.trim() || !Number.isInteger(n) || n < 1 || n > ids.length) return null;
   return ids[n - 1] ?? null;
 }
+
+export interface MethodBarRow {
+  key: "sum" | "max" | "median" | "tracking" | "countonce";
+  label: string;
+  value: number;
+  /** Bar length, 0-100, on a shared scale. */
+  pct: number;
+}
+
+/** Rows for the compact method bar, plus the true count's position on the same scale (or null). */
+export function methodBarRows(c: {
+  countonce: number;
+  hand_count: number | null;
+  methods: { sum: number; max: number; median: number; tracking: number };
+}): { rows: MethodBarRow[]; truePct: number | null } {
+  const vals = [c.methods.sum, c.methods.max, c.methods.median, c.methods.tracking, c.countonce];
+  const top = Math.max(1, ...vals, c.hand_count ?? 0);
+  const pct = (v: number) => Math.min(100, (v / top) * 100);
+  const spec: [MethodBarRow["key"], string, number][] = [
+    ["sum", "Sum", c.methods.sum],
+    ["max", "Max", c.methods.max],
+    ["median", "Median", c.methods.median],
+    ["tracking", "Tracking", c.methods.tracking],
+    ["countonce", "CountOnce", c.countonce],
+  ];
+  return {
+    rows: spec.map(([key, label, value]) => ({ key, label, value, pct: pct(value) })),
+    truePct: c.hand_count === null ? null : pct(c.hand_count),
+  };
+}

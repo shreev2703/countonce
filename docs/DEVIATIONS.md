@@ -1298,3 +1298,10 @@ Read-only check of the Zenodo 3712808 download for the oracle-geometry arm of th
 ## UI4 (2026-12-11): photo mode uses the exported thumbnails
 - The demo bundles export only `thumbs/frame_*.jpg`; no full-resolution photos ship. Photo mode shows that image scaled to the stage (pixelated rendering kept) with its 2D boxes. Wiring a larger image is a one-line `src` change once the export includes it.
 - Strip caption wording is "Photo N · X found · Y new" (was "counted here"). Strip scrolls horizontally above 8 photos (`STRIP_SCROLL_MIN`).
+
+## UI5 — method comparison bar (2026-12-11)
+- Baselines are now computed on the demo's own 12 photos: `build_scene` records the detector output, applies the demo's NMS and score threshold, and writes `comparison.json` (hashed in `manifest.json`). It holds per-photo counts, hand count, CountOnce and Sum/Max/Median/Tracking (`bench.baselines`, ByteTrack). The old sweep rows are no longer used.
+- Existing `fruitnerf-tree-01..03` were backfilled with `build_demo.py --fruitnerf-real data/fruitnerf/FruitNeRF_Dataset --comparison-only --skip-tiny` (detector only, cached GroundingDINO, same 12 staged photos and settings). result.json, markers and points were not rebuilt, so counts are unchanged.
+- Sum (178/209/210) is slightly above the card's "Found across photos" (171 for tree 1) because that figure counts only detections that lifted to 3D. The bar footnote says so. Chose to keep Sum as the true detector total, since it is what a naive per-photo count would give.
+- Tracking treats the 12 sparse photos as an ordered sequence, as in the sweep; it is a weak baseline on this input, not a fair video-tracking result.
+- The web hides the bar when `comparison.json` is absent or disagrees with the manifest (count, hand count, photo count). The tiny synthetic scene has none, so no bar there.

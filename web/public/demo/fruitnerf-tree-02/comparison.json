@@ -1,0 +1,30 @@
+{
+  "schema": "comparison/1",
+  "scene_id": "fruitnerf-tree-02",
+  "n_photos": 12,
+  "per_photo_counts": [
+    12,
+    30,
+    15,
+    14,
+    19,
+    22,
+    23,
+    25,
+    9,
+    12,
+    8,
+    20
+  ],
+  "score_threshold": 0.35,
+  "nms_iou": 0.7,
+  "hand_count": 113,
+  "countonce": 196,
+  "methods": {
+    "sum": 209.0,
+    "max": 30.0,
+    "median": 17.0,
+    "tracking": 70.0
+  },
+  "note": "Baselines run on the same photos and kept detections as this demo; Tracking treats the photos as an ordered sequence."
+}

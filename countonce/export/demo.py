@@ -26,7 +26,7 @@ import numpy as np
 from countonce.config import Config
 from countonce.export.ply import sample_points
 from countonce.schemas import CURRENT_VERSION, load_markers, load_result
-from countonce.types import Frame
+from countonce.types import Detection, Frame
 from countonce.types import Recon as DenseRecon
 
 DEMO_FORMAT_VERSION = "1"
@@ -159,8 +159,29 @@ def build_scene(
         def config(self) -> dict[str, Any]:
             return base.config()
 
+    from countonce.detect.base import filter_by_score, nms_per_frame
+
+    det_base = pipeline.build_detector(cfg)
+    raw_seen: list[Any] = []
+
+    class _RecordingDetector:
+        name = det_base.name
+        version = getattr(det_base, "version", "")
+
+        def __getattr__(self, attr: str) -> Any:
+            return getattr(det_base, attr)
+
+        def detect(
+            self, frames: Sequence[Frame], prompt: str, exemplars: Sequence[Any] | None = None
+        ) -> list[Detection]:
+            out = det_base.detect(frames, prompt, exemplars)
+            raw_seen.extend(out)
+            return out
+
     images = sorted(p for p in scene_dir.iterdir() if p.suffix.lower() in {".png", ".jpg", ".jpeg"})
-    result = pipeline.run(images, prompt, cfg, reconstructor=_Recording(), export=True)
+    result = pipeline.run(
+        images, prompt, cfg, detector=_RecordingDetector(), reconstructor=_Recording(), export=True
+    )
     run_dir = out / "_run"
 
     # versioned wire files (re-written from the in-memory result so no run-dir paths leak)
@@ -216,6 +237,16 @@ def build_scene(
         },
     )
 
+    kept = filter_by_score(nms_per_frame(raw_seen, cfg.nms_iou), cfg.score_threshold)
+    _write_json(
+        out / "comparison.json",
+        method_comparison(
+            kept, [f.id for f in pipeline.make_frames(images)], scene_id=scene_id,
+            countonce=result.count, gt_count=gt_count,
+            score_threshold=cfg.score_threshold, nms_iou=cfg.nms_iou,
+        ),
+    )  # fmt: skip
+
     # Keep personal absolute paths out of committed assets (PLAN 28.5).
     root_str = str(Path(repo_root).resolve())
     for jf in out.rglob("*.json"):
@@ -245,6 +276,93 @@ def build_scene(
     return out
 
 
+COMPARISON_METHODS = ("sum", "max", "median", "tracking")
+
+
+def method_comparison(
+    detections: Sequence[Any],
+    frame_ids: Sequence[int],
+    *,
+    scene_id: str,
+    countonce: int,
+    gt_count: int | None,
+    score_threshold: float,
+    nms_iou: float,
+) -> dict[str, Any]:
+    """Sum / Max / Median / Tracking over the demo's own photos and kept detections.
+
+    ``detections`` are what the pipeline kept (after NMS and the score threshold) and
+    ``frame_ids`` are the demo's photos in order, so every number here is traceable to this
+    scene's manifest. Pure CPU; the baselines are the ones in ``bench``.
+    """
+    import numpy as np
+
+    from bench.baselines import BASELINES
+    from bench.baselines.tracking import count_unique_tracks
+
+    per_frame = [sum(d.frame_id == f for d in detections) for f in frame_ids]
+    series = []
+    for f in frame_ids:
+        ds = [d for d in detections if d.frame_id == f and d.box_xyxy is not None]
+        series.append(
+            (
+                np.array([d.box_xyxy for d in ds], float).reshape(-1, 4),
+                np.array([d.score for d in ds], float),
+            )
+        )
+    values = {m: BASELINES[m](per_frame) for m in ("sum", "max", "median")}
+    values["tracking"] = float(count_unique_tracks(series))
+    return {
+        "schema": "comparison/1",
+        "scene_id": scene_id,
+        "n_photos": len(frame_ids),
+        "per_photo_counts": per_frame,
+        "score_threshold": score_threshold,
+        "nms_iou": nms_iou,
+        "hand_count": gt_count,
+        "countonce": countonce,
+        "methods": {m: values[m] for m in COMPARISON_METHODS},
+        "note": "Baselines run on the same photos and kept detections as this demo; "
+        "Tracking treats the photos as an ordered sequence.",
+    }
+
+
+def add_comparison(scene_dir: Path, photos_dir: Path, extra_config: dict[str, Any]) -> Path:
+    """Write ``comparison.json`` for an already built scene (detector only, no reconstruction).
+
+    ``photos_dir`` must hold the scene's exact photos in order; ``extra_config`` the detection
+    settings it was built with. The manifest hashes are refreshed. Raises if the photo count
+    differs from the manifest's frames.
+    """
+    from countonce import pipeline
+    from countonce.detect.base import filter_by_score, nms_per_frame
+    from countonce.detect.cache import CachedDetector, DetectionCache
+
+    out = Path(scene_dir)
+    man = json.loads((out / "manifest.json").read_text())
+    images = sorted(p for p in Path(photos_dir).iterdir() if p.suffix.lower() in {".jpg", ".png"})
+    if len(images) != len(man["frames"]):
+        raise ValueError(f"{out.name}: {len(images)} photos vs {len(man['frames'])} frames")
+    cfg = Config(detector="gdino", backbone="vggt", cache_dir="results/cache", **extra_config)
+    det = CachedDetector(pipeline.build_detector(cfg), DetectionCache(Path("results/cache/detect")))
+    frames = pipeline.make_frames(images)
+    kept = filter_by_score(
+        nms_per_frame(det.detect(frames, man["prompt"]), cfg.nms_iou), cfg.score_threshold
+    )
+    _write_json(
+        out / "comparison.json",
+        method_comparison(
+            kept, [f.id for f in frames], scene_id=man["scene_id"], countonce=man["count"],
+            gt_count=man["gt_count"], score_threshold=cfg.score_threshold, nms_iou=cfg.nms_iou,
+        ),
+    )  # fmt: skip
+    man["files"]["comparison.json"] = sha256_file(out / "comparison.json")
+    man["files"] = dict(sorted(man["files"].items()))
+    _write_json(out / "manifest.json", man)
+    check_scene(out)
+    return out / "comparison.json"
+
+
 def _write_json(path: Path, obj: Any) -> None:
     path.write_text(json.dumps(obj, indent=2, default=str) + "\n", encoding="utf-8")
 
@@ -260,6 +378,13 @@ def check_scene(scene_dir: Path) -> None:
             f"{scene_dir}: assets built for schema {man['schema_version']!r}, "
             f"backend is {CURRENT_VERSION!r}; rebuild with scripts/build_demo.py"
         )
+    cmp_path = scene_dir / "comparison.json"
+    if cmp_path.exists():
+        cmp = json.loads(cmp_path.read_text())
+        if cmp["countonce"] != man["count"] or cmp["hand_count"] != man["gt_count"]:
+            raise DemoVersionError(f"{scene_dir}: comparison.json disagrees with manifest")
+        if cmp["n_photos"] != len(man["frames"]):
+            raise DemoVersionError(f"{scene_dir}: comparison.json photo count != manifest frames")
     if man["points_format_version"] != POINTS_FORMAT_VERSION:
         raise DemoVersionError(f"{scene_dir}: points_format_version mismatch")
     for rel, digest in man["files"].items():

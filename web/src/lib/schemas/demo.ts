@@ -42,3 +42,23 @@ export const EvidenceFile = z.strictObject({
     }),
   ),
 });
+
+/** `comparison.json`: Sum/Max/Median/Tracking on the same photos as the demo (build_demo.py). */
+export const ComparisonFile = z.strictObject({
+  schema: z.literal("comparison/1"),
+  scene_id: z.string(),
+  n_photos: z.number().int().min(1),
+  per_photo_counts: z.array(z.number().int().min(0)),
+  score_threshold: z.number(),
+  nms_iou: z.number(),
+  hand_count: z.number().int().nullable(),
+  countonce: z.number().int().min(0),
+  methods: z.strictObject({
+    sum: z.number().min(0),
+    max: z.number().min(0),
+    median: z.number().min(0),
+    tracking: z.number().min(0),
+  }),
+  note: z.string(),
+});
+export type Comparison = z.infer<typeof ComparisonFile>;

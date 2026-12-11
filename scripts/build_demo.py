@@ -28,6 +28,7 @@ FRUITNERF_SOURCE = {
     "license_url": "https://creativecommons.org/licenses/by/4.0/",
     "changes": "Subset of photos, downscaled to 1600 px wide, annotated with CountOnce detections.",
 }
+FRUITNERF_CONFIG = {"dedup_threshold": 0, "score_threshold": 0.35, "nms_iou": 0.7}
 TINY = ROOT / "examples" / "tiny_scene"
 TINY_LABEL = "synthetic test scene"
 
@@ -63,8 +64,25 @@ def _build_fruitnerf_real(a: argparse.Namespace) -> None:
                 label=f"FruitNeRF real apple tree {n}", gt_count=sc.count,
                 detector="gdino", backbone="vggt", source=FRUITNERF_SOURCE, keep_overlays=False,
                 repo_root=ROOT,
-                extra_config={"dedup_threshold": 0, "score_threshold": 0.35, "nms_iou": 0.7},
+                extra_config=FRUITNERF_CONFIG,
             )  # fmt: skip
+
+
+def _comparison_only(a: argparse.Namespace) -> None:
+    """Backfill comparison.json on built FruitNeRF trees from the same 12 staged photos."""
+    import tempfile
+
+    from bench.datasets.fruitnerf import discover_fruitnerf
+    from countonce.export.demo import add_comparison
+
+    scenes, _ = discover_fruitnerf(a.fruitnerf_real.parent)
+    real = {s.scene_id: s for s in scenes if s.tier == "real"}
+    for n in a.trees:
+        sc = real[f"fruitnerf_real_tree_{n:02d}"]
+        with tempfile.TemporaryDirectory() as tmp:
+            _stage_photos(Path(sc.frames[0]).parent, Path(tmp), a.views)
+            path = add_comparison(a.out / f"fruitnerf-tree-{n:02d}", Path(tmp), FRUITNERF_CONFIG)
+        print(f"wrote {path}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -80,6 +98,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="FruitNeRF_Dataset dir: build real trees (GPU, CC BY 4.0)")  # fmt: skip
     ap.add_argument("--trees", type=int, nargs="+", default=[1, 2, 3])
     ap.add_argument("--views", type=int, default=12, help="photos per real tree")
+    ap.add_argument("--comparison-only", action="store_true",
+                    help="with --fruitnerf-real: add comparison.json only")  # fmt: skip
     ap.add_argument("--skip-tiny", action="store_true")
     a = ap.parse_args(argv)
 
@@ -92,6 +112,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"demo check ok: {', '.join(scenes)}")
         return 0
 
+    if a.fruitnerf_real and a.comparison_only:
+        _comparison_only(a)
+        check_demo(a.out, ROOT)
+        return 0
     if a.fruitnerf_real:
         _build_fruitnerf_real(a)
         if a.skip_tiny:

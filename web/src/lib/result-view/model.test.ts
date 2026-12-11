@@ -98,3 +98,18 @@ describe("object navigator helpers", () => {
     for (const bad of ["0", "4", "", "x", "1.5", "-1"]) expect(jumpToPosition([10, 11, 12], bad)).toBeNull();
   });
 });
+
+describe("method bar rows", () => {
+  it("scales all bars and the true marker on one shared axis", async () => {
+    const { methodBarRows } = await import("./model");
+    const { rows, truePct } = methodBarRows({
+      countonce: 156,
+      hand_count: 179,
+      methods: { sum: 178, max: 33, median: 11.5, tracking: 54 },
+    });
+    expect(rows.map((r) => r.key)).toEqual(["sum", "max", "median", "tracking", "countonce"]);
+    expect(truePct).toBe(100);
+    expect(rows[0]!.pct).toBeCloseTo((178 / 179) * 100);
+    expect(methodBarRows({ countonce: 3, hand_count: null, methods: { sum: 4, max: 2, median: 1, tracking: 3 } }).truePct).toBeNull();
+  });
+});

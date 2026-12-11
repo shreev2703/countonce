@@ -1,6 +1,6 @@
 /** Demo scene types and the lazy point-cloud loader (client-safe: no zod). Scene JSON is loaded by `demo-server.ts`. */
 import { parsePoints } from "@/lib/schemas/points";
-import type { DemoManifest } from "@/lib/schemas/demo";
+import type { Comparison, DemoManifest } from "@/lib/schemas/demo";
 import type { MarkersDoc, Result } from "@/lib/schemas/result";
 
 export interface DemoScene {
@@ -8,6 +8,8 @@ export interface DemoScene {
   manifest: ReturnType<typeof DemoManifest.parse>;
   result: Result;
   markers: MarkersDoc;
+  /** Same-photo baselines; absent on scenes without comparison data. */
+  comparison: Comparison | null;
   provenance: { synthetic: boolean; commit: string; timestamp: string; fruitnerf: boolean };
 }
 
