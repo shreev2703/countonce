@@ -1,0 +1,24 @@
+# SC3: fix for the k=20 over-count (docs/K20_DIAGNOSIS.md: monocular depth lifting + the v2 depth
+# visibility test). The grid below was declared BEFORE the LOSO run (SC7: tuning grid fixed in the
+# config in advance, ties broken to the smaller setting). `folds:` is written by
+# `python -m bench.sc3_loso select` after the grid has run. Nothing in `folds:` is hand-edited.
+# Settings are CountOnce Config fields (countonce/config.py). depth_tol is fixed (not tuned): the
+# apple exploration showed it is a minor lever (results/sc3/exp3_apple.csv).
+protocol: pivot_a_v2fix_loso
+views: [3, 5, 10, 20]
+random_samples: 1        # samples per k = random0 + even (2 view samples, pivot_a uses 4)
+even_sample: true
+seed: 0
+fixed:
+  assoc: v2
+  backbone: vggt
+  v2_depth_tol: 4.0
+grid:                    # ordered smallest-first; ties go to the earlier cell
+  - {name: old_v2, lift_conf_percentile: null, v2_gate: null}   # pre-fix v2, kept as a candidate
+  - {name: p80_g0.5, lift_conf_percentile: 80, v2_gate: 0.5}
+  - {name: p80_g1.0, lift_conf_percentile: 80, v2_gate: 1.0}
+  - {name: p85_g0.5, lift_conf_percentile: 85, v2_gate: 0.5}
+  - {name: p85_g1.0, lift_conf_percentile: 85, v2_gate: 1.0}
+  - {name: p90_g0.5, lift_conf_percentile: 90, v2_gate: 0.5}
+  - {name: p90_g1.0, lift_conf_percentile: 90, v2_gate: 1.0}
+folds: null

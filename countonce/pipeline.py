@@ -229,6 +229,7 @@ def _make_base_associator(config: Config, k: float) -> Associator:
         **{
             **base.__dict__,
             "max_reproj_norm": gate,
+            "depth_tol": config.v2_depth_tol if config.v2_depth_tol is not None else base.depth_tol,
             "cannot_link": config.cannot_link,
             "use_appearance": config.appearance,
             "hallucination": config.hallucination,

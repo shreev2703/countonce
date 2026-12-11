@@ -22,6 +22,10 @@ results/pivot_a/*
 !results/pivot_a/per_tree.csv
 !results/pivot_a/per_seed.csv
 !results/pivot_a/finding.json
+!results/pivot_a/sweep_wall_clock.csv
+!results/pivot_a/tracking_table.csv
+!results/pivot_a/tracking_table.md
+!results/k20_diagnosis/
 cache/
 checkpoints/
 weights/

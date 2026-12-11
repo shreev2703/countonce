@@ -957,3 +957,7 @@ SC4 reruns Pivot A under SC3's leave-one-scene-out protocol with the fixed v2. `
 ## SC4: still blocked, SC3 not finished (2026-12-11)
 SC2 is now done (`docs/K20_DIAGNOSIS.md` exists). SC3 is still `[!]`: `configs/pivot_a_v2fix.yaml` does not exist, there are no per-fold settings, and the k=20 regression test is missing. The only SC3 work so far is a WIP commit (`bench/sc3_explore.py`, a `v2_gate` option). SC4 would have no fixed v2 or LOSO protocol to run, so the before/after table would be meaningless. No CSV, figure, site or README change was made.
 - **To unblock:** finish SC3 (depth fix first, then the visibility test, per SC2), then rerun SC4.
+
+## SC3: LOSO grid run too long for one session (2026-12-11)
+Fix levers found and implemented (`lift_conf_percentile` use, `v2_gate`, `v2_depth_tol`, `bench/sc3_loso.py`, `configs/pivot_a_v2fix.yaml` grid, `tests/test_k20_regression.py`), but the 504-run LOSO grid (7 cells x 9 scenes x k{3,5,10,20} x 2 samples) did not finish inside the 90-minute session cap (real-scene rows take 80-170 s). Left running detached; it is resumable.
+- **To finish:** check `wc -l results/sc3/loso_grid.csv` (expect 505 lines) and that no `bench.sc3_loso run` is alive; if short, rerun `.venv/bin/python -m bench.sc3_loso run` (resumes). Then `.venv/bin/python -m bench.sc3_loso select`, run `pytest tests/test_k20_regression.py`, fill the DEVIATIONS SC3 entry from `results/sc3/loso_folds.csv`, tick SC3. If apple's fold fails the test, say so in DEVIATIONS rather than loosening TOL.

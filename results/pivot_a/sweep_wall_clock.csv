@@ -1,0 +1,10 @@
+scene_id,tier,n_jobs,wall_clock_s
+fruitnerf_real_tree_01,real,80,3086.084
+fruitnerf_real_tree_02,real,80,3030.755
+fruitnerf_real_tree_03,real,80,2880.725
+fruitnerf_synth_apple,synthetic,80,1181.708
+fruitnerf_synth_lemon,synthetic,80,899.184
+fruitnerf_synth_mango,synthetic,80,661.125
+fruitnerf_synth_peach,synthetic,80,645.634
+fruitnerf_synth_pear,synthetic,80,687.713
+fruitnerf_synth_plum,synthetic,80,630.3
