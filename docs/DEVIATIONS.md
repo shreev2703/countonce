@@ -1294,3 +1294,7 @@ Read-only check of the Zenodo 3712808 download for the oracle-geometry arm of th
 
 ## SC2 (2026-12-11): k=20 diagnosis scope
 - Dataset has no instance masks/depth/meshes, so true IDs come from voting 25 binary masks through true poses, and (c) true depth is a fruit-sphere proxy depth. Diagnosed on apple only; pear recovers 72/250 fruit by this method, so other trees were not run. Primary cause named: lifted depth geometry (see `docs/K20_DIAGNOSIS.md`).
+
+## UI4 (2026-12-11): photo mode uses the exported thumbnails
+- The demo bundles export only `thumbs/frame_*.jpg`; no full-resolution photos ship. Photo mode shows that image scaled to the stage (pixelated rendering kept) with its 2D boxes. Wiring a larger image is a one-line `src` change once the export includes it.
+- Strip caption wording is "Photo N · X found · Y new" (was "counted here"). Strip scrolls horizontally above 8 photos (`STRIP_SCROLL_MIN`).

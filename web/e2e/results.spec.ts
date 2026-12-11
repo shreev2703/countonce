@@ -38,8 +38,11 @@ test.describe("results experience on the tiny demo (no backend)", () => {
     await expect(page.getByTestId("viewer")).toHaveAttribute("data-selected", "0");
   });
 
-  test("photo strip flies to the camera and fades the photo in", async ({ page }) => {
+  test("photo strip opens photo mode; Stand here flies the 3D camera", async ({ page }) => {
     await page.getByTestId("strip-3").click();
+    await expect(page.getByTestId("photo-mode")).toHaveAttribute("data-open", "true");
+    await page.getByTestId("photo-stand").click();
+    await expect(page.getByTestId("photo-mode")).toHaveAttribute("data-open", "false");
     await expect(page.getByTestId("viewer")).toHaveAttribute("data-camera", "3");
     await expect(page.getByTestId("camera-photo")).toBeVisible();
     await page.getByTestId("viewer").press("Escape");

@@ -26,6 +26,7 @@ export function PhotoTile({
   onSelectObject,
   onHoverObject,
   interactive = true,
+  fit = false,
   className,
 }: {
   base: string;
@@ -37,15 +38,17 @@ export function PhotoTile({
   onHoverObject: (id: number | null) => void;
   /** false inside another button (photo strip): boxes are drawn but not focusable or clickable. */
   interactive?: boolean;
+  /** Photo mode: size the image to fit its container instead of the full width. */
+  fit?: boolean;
   className?: string;
 }) {
   return (
-    <div className={cn("relative overflow-hidden rounded-md border border-border bg-muted", className)}>
+    <div className={cn("relative overflow-hidden rounded-md border border-border bg-muted", className)} style={fit ? { aspectRatio: `${cam.width} / ${cam.height}`, height: "100%" } : undefined}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={`${base}/thumbs/${frame}.jpg`}
         alt={`Photo ${cam.view + 1}`}
-        className="block w-full [image-rendering:pixelated]"
+        className={cn("block [image-rendering:pixelated]", fit ? "h-full w-full object-contain" : "w-full")}
         style={{ aspectRatio: `${cam.width} / ${cam.height}` }}
       />
       <svg viewBox={`0 0 ${cam.width} ${cam.height}`} className="absolute inset-0 h-full w-full" aria-hidden={interactive ? undefined : true}>

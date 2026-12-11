@@ -31,14 +31,18 @@ export interface PanelCtx {
  * The photos, with every detection drawn on them. Boxes select objects; the caption button stands
  * the 3D camera where the photo was taken (when `onFly` is given).
  */
+/** Strips longer than this scroll sideways instead of wrapping into a grid. */
+export const STRIP_SCROLL_MIN = 8;
+
 export function PhotosTab({
   ctx,
-  onFly,
-  selectedCamera = null,
+  onOpen,
+  openPhoto = null,
 }: {
   ctx: PanelCtx;
-  onFly?: (view: number | null) => void;
-  selectedCamera?: number | null;
+  /** Opens (or, for the already open photo, closes) full-photo mode. */
+  onOpen?: (view: number | null) => void;
+  openPhoto?: number | null;
 }) {
   const [filter, setFilter] = useState<Status | "all">("all");
   const filters: [Status | "all", string][] = [
@@ -47,6 +51,7 @@ export function PhotosTab({
     ["duplicate", "Seen again"],
     ["rejected", "Discarded"],
   ];
+  const scrolls = ctx.cameras.length > STRIP_SCROLL_MIN;
   return (
     <div>
       <div role="group" aria-label="Filter detections by status" className="mb-3 flex flex-wrap gap-1.5">
@@ -65,15 +70,25 @@ export function PhotosTab({
           </button>
         ))}
       </div>
-      <ul aria-label="Photos" className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+      <ul
+        aria-label="Photos"
+        data-testid="photo-strip"
+        data-scrolling={scrolls}
+        className={cn(
+          scrolls
+            ? "-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-3"
+            : "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5",
+        )}
+      >
         {ctx.cameras.map((cam) => {
           const frame = ctx.scene.manifest.frames[cam.view] ?? "";
           const dets = ctx.detections.filter((d) => d.view === cam.view && (filter === "all" || d.status === filter));
           const all = ctx.detections.filter((d) => d.view === cam.view && d.status !== "rejected");
           const fresh = all.filter((d) => d.status === "new").length;
-          const here = selectedCamera === cam.view;
+          const here = openPhoto === cam.view;
+          const caption = `Photo ${cam.view + 1} · ${all.length} found · ${fresh} new`;
           return (
-            <li key={cam.view} data-testid={`photo-${cam.view}`}>
+            <li key={cam.view} data-testid={`photo-${cam.view}`} className={cn(scrolls && "w-40 shrink-0 snap-start sm:w-44")}>
               <PhotoTile
                 base={ctx.scene.base}
                 frame={frame}
@@ -84,29 +99,22 @@ export function PhotosTab({
                 onHoverObject={ctx.onHoverObject}
                 className={cn("rounded-xl", here && "ring-2 ring-cobalt ring-offset-2 ring-offset-background")}
               />
-              {onFly ? (
+              {onOpen ? (
                 <button
                   type="button"
                   data-testid={`strip-${cam.view}`}
                   aria-pressed={here}
-                  aria-label={`Photo ${cam.view + 1}: fly to this camera`}
-                  onClick={() => onFly(here ? null : cam.view)}
-                  className="group mt-1.5 flex w-full items-baseline justify-between gap-2 rounded-md text-left text-xs"
+                  aria-label={`Open photo ${cam.view + 1}`}
+                  onClick={() => onOpen(here ? null : cam.view)}
+                  className={cn(
+                    "mt-1.5 block w-full truncate rounded-md px-1 text-left text-xs",
+                    here ? "bg-cobalt/10 font-semibold text-cobalt" : "font-medium",
+                  )}
                 >
-                  <span>
-                    <span className="font-medium">
-                      Photo {cam.view + 1} · {all.length} found
-                    </span>{" "}
-                    <span className="text-muted-foreground">· {fresh} counted here</span>
-                  </span>
-                  <span className={cn("shrink-0 font-medium text-cobalt", !here && "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100")}>
-                    {here ? "Back" : "Stand here"}
-                  </span>
+                  {caption}
                 </button>
               ) : (
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Photo {cam.view + 1} · {dets.length} found
-                </p>
+                <p className="mt-1 truncate text-sm text-muted-foreground">{caption}</p>
               )}
             </li>
           );

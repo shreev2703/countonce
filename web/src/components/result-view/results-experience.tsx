@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 
 import { ObjectNavigator } from "./object-navigator";
 import { CountCard } from "./count-card";
+import { PhotoTile } from "./photo-tile";
 import { ExplainTab, PhotosTab, TechnicalDetails, WarningsTab, type PanelCtx } from "./panels";
 import type { ViewCommand } from "./viewer";
 import { ViewerBoundary } from "./viewer-boundary";
@@ -68,6 +69,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
   const [selectedObject, setSelectedObject] = useState<number | null>(null);
   const [hoverObject, setHoverObject] = useState<number | null>(null);
   const [selectedCamera, setSelectedCamera] = useState<number | null>(null);
+  const [photoMode, setPhotoMode] = useState<number | null>(null);
   const [showRejected, setShowRejected] = useState(false);
   const [command, setCommand] = useState<ViewCommand>({ kind: "reset", n: 0 });
   const glRef = useRef<THREE.WebGLRenderer | null>(null);
@@ -86,6 +88,15 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
       window.clearTimeout(id);
     };
   }, [view3d]);
+
+  useEffect(() => {
+    if (photoMode === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPhotoMode(null);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [photoMode]);
 
   const cameras = useMemo(() => buildCameras(scene.result), [scene]);
   // Many cameras clutter the scene, so they start hidden past this count.
@@ -125,6 +136,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
       e.preventDefault();
       selectObject(stepObject(ids, selectedObject, -1));
     } else if (e.key === "Escape") {
+      setPhotoMode(null);
       setSelectedObject(null);
       if (selectedCamera !== null) selectCamera(null);
     } else if (e.key.toLowerCase() === "t") run("top");
@@ -159,6 +171,8 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
     onSelectObject: selectObject,
     onHoverObject: setHoverObject,
   };
+  const photoCam = photoMode !== null ? cameras.find((c) => c.view === photoMode) : undefined;
+  const photoFrame = photoCam ? scene.manifest.frames[photoCam.view] : undefined;
   const camPhoto = selectedCamera !== null ? scene.manifest.frames[selectedCamera] : null;
 
   return (
@@ -250,6 +264,53 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                 )}
               </div>
 
+              {/* Photo mode: crossfades over the 3D view; the viewer underneath stays mounted. */}
+              <div
+                data-testid="photo-mode"
+                data-open={photoCam ? "true" : "false"}
+                aria-hidden={!photoCam}
+                inert={!photoCam}
+                className={cn(
+                  "absolute inset-0 z-20 flex flex-col bg-[#0e1424] transition-opacity duration-300 motion-reduce:transition-none",
+                  photoCam ? "opacity-100" : "pointer-events-none opacity-0",
+                )}
+              >
+                {photoCam && photoFrame && (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2 p-3">
+                      <button type="button" data-testid="photo-back" className="glass-btn glass rounded-full" onClick={() => setPhotoMode(null)}>
+                        Back to 3D
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="photo-stand"
+                        className="glass-btn glass rounded-full"
+                        onClick={() => {
+                          setPhotoMode(null);
+                          selectCamera(photoCam.view);
+                        }}
+                      >
+                        Stand here in 3D
+                      </button>
+                      <span className="ml-auto text-sm text-white/80">Photo {photoCam.view + 1} of {cameras.length}</span>
+                    </div>
+                    <div className="grid min-h-0 flex-1 place-items-center px-3 pb-3">
+                      <PhotoTile
+                        base={scene.base}
+                        frame={photoFrame}
+                        cam={photoCam}
+                        detections={detections.filter((d) => d.view === photoCam.view)}
+                        highlightObject={highlightObject}
+                        onSelectObject={selectObject}
+                        onHoverObject={setHoverObject}
+                        className="max-h-full w-auto max-w-full"
+                        fit
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
+
               <div className="glass absolute left-3 top-3 flex flex-wrap items-center gap-0.5 rounded-full p-1" role="toolbar" aria-label="Viewer controls">
                 <button type="button" className="glass-btn rounded-full" onClick={() => { setSelectedCamera(null); run("reset"); }}>Reset</button>
                 <button type="button" className="glass-btn rounded-full" onClick={() => run("top")}>Top view</button>
@@ -295,11 +356,11 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
               )}
             </div>
             <p className="text-sm text-muted-foreground">
-              Drag to rotate, scroll to zoom. Pick a number to fly to that object, or a photo to stand where it was taken.
+              Drag to rotate, scroll to zoom. Pick a number to fly to that object, or a photo to open it with its boxes, then stand where it was taken.
             </p>
 
             <div aria-label="Photo strip" role="region" className="pt-2">
-              <PhotosTab ctx={ctx} onFly={selectCamera} selectedCamera={selectedCamera} />
+              <PhotosTab ctx={ctx} onOpen={setPhotoMode} openPhoto={photoMode} />
             </div>
           </section>
         </div>
