@@ -42,8 +42,9 @@ export default function About() {
           <p className="mt-2 text-sm text-muted-foreground">
             <strong>Non-commercial:</strong> the VGGT-1B weights (facebook/VGGT-1B) that CountOnce uses to
             recover cameras and depth are released under CC BY-NC 4.0, so this demo and its results are for
-            research and non-commercial use only. The GroundingDINO-tiny detector is Apache-2.0. See
-            docs/MODEL_CARD.md for the full table.
+            research and non-commercial use only. The other models CountOnce can use are
+            Apache-2.0 as far as checked: GroundingDINO, OWLv2, DINOv2 and SAM 2. See docs/MODEL_CARD.md for the
+            full table, including which entries are not yet verified.
           </p>
         </section>
         <section className="mt-10" aria-labelledby="credits">
