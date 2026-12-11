@@ -1286,3 +1286,8 @@ Read-only check of the Zenodo 3712808 download for the oracle-geometry arm of th
 - `/new` gate is an explicit build-time env (`NEXT_PUBLIC_WORKER_URL` or `NEXT_PUBLIC_UPLOADS_ENABLED=1`), not NODE_ENV, so the e2e production build (mock API) still exercises the form; `web/playwright.config.ts` sets it.
 - `metadataBase` now uses `publicOrigin()` (COUNTONCE_PUBLIC_URL, else VERCEL_PROJECT_PRODUCTION_URL, else localhost) so share-preview images stay absolute on Vercel even if the var is forgotten. Documented in `docs/DEPLOY.md`.
 - Pivot A numbers are a trimmed copy of `results/pivot_a/finding.json` in `web/content/pivot_a/` (results/ is gitignored); figure copied to `web/public/figures/`. Fuji stays labeled pre-fix; R1-R5 not run.
+
+## SC1 oracle arm audit (2026-12-10)
+- **Bug:** the committed `oracle_curve.csv` used estimated (perturbed) geometry and the 64 px stand-in depth grid. Even with true geometry, 64 px quantisation moved lifted points up to ~0.08 (radius 0.05), so v2 over-counted by up to 8 objects at 0% drop / 0% FP.
+- **Fix:** `synth_bundle(grid=...)` / `render_depth(grid=...)`; the oracle CLI now defaults to `--geometry oracle --grid 640` (`ORACLE_GRID`). Test `test_noise_free_oracle_v2_within_one_of_truth` (6 episodes, within 1 of truth) passes.
+- **FruitNeRF rebuild not done:** `data/fruitnerf` has binary-ish `semantics/` masks, no instance masks, no `fruits.obj`, no depth, so true boxes cannot be derived. The oracle panel is kept on the synthetic generator at full resolution and labelled synthetic. Corrected result: v2 beats Max in 6/16 cells (was 0/16).

@@ -128,14 +128,14 @@
   },
   "oracle": {
     "mae_by_method": {
-      "max": 3.9713541666666665,
-      "sum": 92.08333333333333,
-      "tracking": 74.29427083333333,
-      "v2_downweight": 66.73958333333333,
-      "v2_drop": 41.0703125
+      "max": 4.0,
+      "sum": 92.69791666666667,
+      "tracking": 74.89322916666667,
+      "v2_downweight": 22.734375,
+      "v2_drop": 4.598958333333333
     },
     "n_cells": 16,
-    "cells_v2_beats_max": 0,
+    "cells_v2_beats_max": 6,
     "gt_range": [
       10.0,
       20.0

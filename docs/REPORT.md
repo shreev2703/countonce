@@ -203,7 +203,7 @@ Tracking is the best of the five methods on the 3 real trees pooled (55.3% vs Ma
 
 Check: `results/pivot_a/sweep.csv` has 720 rows, 0 errors (all `status=ok`), and the same
 144-run grid for each of `sum`, `max`, `median`, `tracking` and `co_v2_vggt` (9 scenes x k in 3, 5, 10, 20 x 4
-view samples). `oracle_curve.csv` has 1920 finite rows (8 synthetic episodes).
+view samples). `oracle_curve.csv` has 1920 finite rows (8 synthetic episodes, true cameras, 640 px exact depth).
 Metric: mean absolute percentage error (MAPE) of the unique-object count, averaged over the view samples.
 <!-- results/pivot_a/finding.json, per_tree.csv, per_seed.csv (bench.pivot_a_report) -->
 
@@ -255,10 +255,14 @@ way. One detector, one prompt and one VGGT checkpoint, single sweep. v2 tracks t
 The Fuji-SfM results above are a separate, pre-fix dataset and are not comparable.
 <!-- results/pivot_a/finding.json, per_tree.csv, per_seed.csv (bench.pivot_a_report) -->
 
-**Oracle degradation map.** On synthetic matching episodes (true counts 10 to 20), Max with
-perfect detections has a mean error of 4.0 objects against 41.1 for v2 (drop). v2 beats Max in
-0 of 16 drop x false-positive cells. At these small counts per-photo Max is already nearly
-exact, so this grid shows where 3D does not help, not where it does.
+**Oracle degradation map.** On synthetic matching episodes (true counts 10 to 20) with true cameras and
+exact full-resolution depth, v2 (drop) is exact at 0% drop and 0% false positives (unit test: within 1
+object on every tested episode). Averaged over the grid, Max has a mean error of 4.0 objects against 4.6
+for v2 (drop); v2 beats Max in 6 of 16 drop x false-positive cells, mostly when detections are dropped
+and few false positives are added, and loses when false positives are heavy. These are synthetic
+episodes with flat-disc objects, not FruitNeRF geometry. An earlier version of this panel used a 64 px
+depth grid and estimated geometry and wrongly showed v2 never winning (41.1 mean error); it was removed
+as an artefact (SC1, DEVIATIONS).
 <!-- results/pivot_a/finding.json, per_tree.csv, per_seed.csv (bench.pivot_a_report) -->
 
 ## Failure analysis

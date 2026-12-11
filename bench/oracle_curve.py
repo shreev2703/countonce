@@ -223,7 +223,9 @@ def main(argv: list[str] | None = None) -> int:
     # episode generator, at full image resolution: a 64 px grid quantises lifted points enough
     # that true-geometry v2 over-counts by up to 8 objects (SC1, docs/DEVIATIONS.md).
     cfg = GeometryConfig(n_instances=(10, 20), n_views=(5, 8))
-    bundles = [synth_bundle(generate_episode(s, cfg), seed=s, grid=a.grid) for s in range(a.n_scenes)]
+    bundles = [
+        synth_bundle(generate_episode(s, cfg), seed=s, grid=a.grid) for s in range(a.n_scenes)
+    ]
     write_csv(a.out, run_curve(bundles, seeds=range(a.seeds), geometry=a.geometry))
     print(a.out)
     return 0

@@ -941,3 +941,6 @@ P1 change: `/`, `/research`, `/benchmark` now show a "Pre-fix alignment — reru
 
 ## P7 (Real FruitNeRF demo scenes) — blocked 2026-12-09
 `data/fruitnerf/` is empty (not extracted), same root cause as R7. Nothing exported; no Fuji images were added under `web/public`. Unblock: download and extract FruitNeRF (CC BY 4.0, keep attribution) into `data/fruitnerf/`, then rerun P7.
+
+## SC1: FruitNeRF oracle arm not rebuilt (2026-12-10)
+`data/fruitnerf` ships no instance masks (only `semantics*/`), no `fruits.obj` and no depth, so true boxes and an occlusion test cannot be built. The oracle panel was not removed: after fixing the 64 px grid it runs on synthetic episodes at 640 px with true geometry and is labelled synthetic. Needs a full FruitNeRF extract (fruits.obj) to do the real-geometry version.
