@@ -1,4 +1,4 @@
-import { PIVOT_FIGURE, pct, pivotA, pivotRows } from "@/lib/pivot-a";
+import { PIVOT_FIGURE, TRACKING_KS, TRACKING_METHODS, pct, pivotA, pivotRows, signedPct, trackingCell, trackingTable } from "@/lib/pivot-a";
 
 /** Pivot A: verified controlled-sweep numbers, shown with their caveats. */
 export function PivotAPanel({ headingId = "pivot-a" }: { headingId?: string }) {
@@ -35,6 +35,44 @@ export function PivotAPanel({ headingId = "pivot-a" }: { headingId?: string }) {
         Mean absolute percentage error of the count; lower is better. Only {pivotA.n_scenes} scenes ({pivotA.n_synthetic} synthetic, {pivotA.n_real} real
         FruitNeRF trees), so treat this as a pilot, not a conclusion. FruitNeRF data is CC BY 4.0 (Meyer et al.).
       </p>
+      <h3 className="mt-10 font-display text-2xl font-semibold">Where Tracking wins</h3>
+      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+        Signed error (negative = undercount) and MAPE of every method, real and synthetic trees separately. Tracking has
+        the lowest error on the 3 real trees at 10 and 20 views and pooled, but not at 3 or 5 views, and never on the
+        synthetic trees. Every method gets the same sampled photos; tracking on continuous video was not run, and
+        would probably do better because consecutive frames would be close together.
+      </p>
+      {(["real", "synthetic"] as const).map((dom) => (
+        <div key={dom} className="mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label={`Signed error by method, ${dom} trees`} data-testid={`tracking-${dom}`}>
+          <table className="tabular w-full max-w-3xl text-sm">
+            <caption className="pb-1 text-left font-medium capitalize">{dom} trees ({trackingCell(dom, "max", "all")?.n_scenes} scenes): signed / MAPE</caption>
+            <thead>
+              <tr className="border-b border-border text-left">
+                <th scope="col" className="py-2 pr-4">Method</th>
+                {TRACKING_KS.map((k) => (
+                  <th key={k} scope="col" className="py-2 pr-4">{k === "all" ? "Pooled" : `k=${k}`}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {TRACKING_METHODS.map((m) => (
+                <tr key={m} className="border-b border-border">
+                  <th scope="row" className="py-2 pr-4 text-left font-medium">{trackingTable.labels[m]}</th>
+                  {TRACKING_KS.map((k) => {
+                    const c = trackingCell(dom, m, k)!;
+                    const best = TRACKING_METHODS.every((o) => trackingCell(dom, o, k)!.mape >= c.mape);
+                    return (
+                      <td key={k} className={`py-2 pr-4 ${best ? "font-semibold" : ""}`}>
+                        {signedPct(c.signed)} / {pct(c.mape)}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ))}
       {/* eslint-disable-next-line @next/next/no-img-element -- static figure */}
       <img src={PIVOT_FIGURE} alt="Per-scene error of CountOnce v2 versus Max of photos at each number of views" className="mt-6 w-full max-w-3xl rounded-xl border border-border" />
     </section>

@@ -209,7 +209,9 @@ def finding_sentence(s: Mapping[str, Any]) -> str:
     track = (
         f" Tracking is the best of the five methods on the {s['n_real']} real trees pooled "
         f"({pct(real['tracking'])} vs Max {pct(real[RIVAL])} and v2 {pct(real[THREE_D])}), "
-        f"but not at k = 3 ({pct(bk[3]['mape']['tracking'])}) and not on the synthetic trees."
+        "but not at k = 3 or 5 (Sum and v2 are better there) and not on the synthetic trees, "
+        "where Max is better. "
+        f"All methods see the same sparse sampled photos; tracking on continuous video was not run."
         if best_real == "tracking"
         else ""
     )

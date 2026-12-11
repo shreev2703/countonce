@@ -14,3 +14,14 @@ describe("pivot A data", () => {
     expect(pivotA.pooled_mape.co_v2_vggt!).toBeGreaterThan(pivotA.pooled_mape.max!);
   });
 });
+
+import { trackingCell } from "./pivot-a";
+
+describe("tracking table", () => {
+  it("Tracking wins real pooled but not synthetic pooled", () => {
+    const m = ["sum", "max", "median", "tracking", "co_v2_vggt"];
+    const best = (d: string) => m.reduce((a, b) => (trackingCell(d, a, "all")!.mape <= trackingCell(d, b, "all")!.mape ? a : b));
+    expect(best("real")).toBe("tracking");
+    expect(best("synthetic")).not.toBe("tracking");
+  });
+});

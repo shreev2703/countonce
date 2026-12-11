@@ -196,7 +196,7 @@ Synthetic component results are in `docs/RESULTS_V3_SYNTH.md`
 ## Pivot A: controlled FruitNeRF sweep (F1)
 
 **Finding.** On 9 FruitNeRF scenes (6 synthetic, 3 real), CountOnce v2 (VGGT) beats the Max-per-photo baseline at k = 3, 5, 10 views (MAPE 56.3%, 54.4%, 62.1% vs 77.1%, 78.5%, 74.8%) but loses at k = 20 (174.3% vs 72.4%), so 3D association is not better than Max overall (86.8% vs 75.7% pooled over all runs).
-Tracking is the best of the five methods on the 3 real trees pooled (55.3% vs Max 68.9% and v2 90.4%), but not at k = 3 (90.3%) and not on the synthetic trees.
+Tracking is the best of the five methods on the 3 real trees pooled (55.3% vs Max 68.9% and v2 90.4%), but not at k = 3 or 5 (Sum and v2 are better there) and not on the synthetic trees, where Max is better.
 <!-- results/pivot_a/finding.json, per_tree.csv, per_seed.csv (bench.pivot_a_report) -->
 
 <!-- results/pivot_a/finding.json, made by `python -m bench.pivot_a_report` from results/pivot_a/sweep.csv -->
@@ -245,6 +245,52 @@ The sign of the k-dependence does not change with the view sample.
 By domain (pooled over k): on the 6 synthetic trees Max is 79.1% and v2 85.0%; on the 3 real
 trees Max is 68.9%, v2 90.4% and Tracking 55.3%.
 <!-- results/pivot_a/finding.json, per_tree.csv, per_seed.csv (bench.pivot_a_report) -->
+
+**Tracking comparison (SC5).** Signed error is (predicted - true) / true, so negative means undercount; each cell is
+`signed / MAPE` in percent, averaged over the 4 view samples per scene and then over scenes
+(`results/pivot_a/tracking_table.csv`, from `python -m bench.tracking_table`). Real and synthetic are separate.
+<!-- results/pivot_a/tracking_table.csv (bench.tracking_table) -->
+
+**Real (3 scenes)**: signed error / MAPE, in percent; lowest MAPE per column in bold.
+<!-- results/pivot_a/tracking_table.csv (bench.tracking_table) -->
+
+| method | k=3 | k=5 | k=10 | k=20 | pooled |
+|---|---|---|---|---|---|
+| Sum | **-44.6 / 45.2** | **-13.6 / 27.9** | +75.3 / 75.3 | +256.5 / 256.5 | +68.4 / 101.2 |
+| Max | -73.3 / 73.3 | -69.9 / 69.9 | -67.8 / 67.8 | -64.4 / 64.4 | -68.9 / 68.9 |
+| Median | -83.4 / 83.4 | -83.8 / 83.8 | -82.9 / 82.9 | -82.7 / 82.7 | -83.2 / 83.2 |
+| Tracking | -80.0 / 80.0 | -64.2 / 64.2 | **-29.4 / 33.4** | **+24.4 / 43.6** | **-37.3 / 55.3** |
+| CountOnce v2 | -48.1 / 48.1 | -16.9 / 29.7 | +62.4 / 62.6 | +221.1 / 221.1 | +54.6 / 90.4 |
+<!-- results/pivot_a/tracking_table.csv (bench.tracking_table) -->
+
+**Synthetic (6 scenes)**: signed error / MAPE, in percent; lowest MAPE per column in bold.
+<!-- results/pivot_a/tracking_table.csv (bench.tracking_table) -->
+
+| method | k=3 | k=5 | k=10 | k=20 | pooled |
+|---|---|---|---|---|---|
+| Sum | **-59.6 / 59.6** | **-52.0 / 66.3** | -3.1 / 63.8 | +104.0 / 160.7 | -2.7 / 87.6 |
+| Max | -79.1 / 79.1 | -82.8 / 82.8 | -78.3 / 78.3 | **-76.3 / 76.3** | **-79.1 / 79.1** |
+| Median | -85.9 / 85.9 | -90.5 / 90.5 | -91.3 / 91.3 | -90.9 / 90.9 | -89.7 / 89.7 |
+| Tracking | -95.5 / 95.5 | -94.2 / 94.2 | -88.9 / 88.9 | -75.5 / 80.2 | -88.5 / 89.7 |
+| CountOnce v2 | -60.4 / 60.4 | -53.3 / 66.7 | **-6.7 / 61.8** | +93.4 / 150.9 | -6.8 / 85.0 |
+<!-- results/pivot_a/tracking_table.csv (bench.tracking_table) -->
+
+Where Tracking wins: on the 3 real trees at k = 10 (33.4% vs Sum 75.3%, v2 62.6%, Max 67.8%) and k = 20 (43.6% vs
+Max 64.4%), and pooled over k (55.3% vs Max 68.9%, v2 90.4%). It does not win at k = 3 or 5 on real trees (Sum and v2 are
+better), and it never wins on synthetic trees: pooled it ties Median (89.7%) and trails Max (79.1%) and v2 (85.0%); at k = 20 it
+is within 4 points of Max (80.2% vs 76.3%). Tracking undercounts at every k on synthetic trees, and on real trees up to k = 10;
+only at real k = 20 does it overshoot (+24.4%). Three real trees is a small sample, so the real-tree win is descriptive.
+<!-- results/pivot_a/tracking_table.csv (bench.tracking_table) -->
+
+*Input type.* Every method, Tracking included, gets the same sampled frames: k photos picked by the view sample
+(`random0`-`random2` or `even`), in capture order. With k = 3 to 20 photos taken from a whole tree, consecutive
+frames are far apart, which is a hard case for a frame-to-frame tracker. Continuous video has small gaps between frames, which is
+what trackers are built for, so Tracking would probably do better there. That was **not run**: FruitNeRF ships image sets,
+not continuous video, and a dense-frame rerun of the tracker is not cheap here. The comparison above is therefore for sparse
+photos only, and says nothing about tracking on video.
+<!-- results/pivot_a/tracking_table.csv (bench.tracking_table) -->
+
+
 
 **Caveats.** The sample is 9 scenes: **6 synthetic trees and 3 real trees**. Scenes, not runs, are the unit
 of analysis, because the runs on one scene share its detections and geometry; the 144 runs per method are not
