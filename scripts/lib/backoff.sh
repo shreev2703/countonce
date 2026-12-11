@@ -15,8 +15,14 @@ BACKOFF_JITTER="${BACKOFF_JITTER:-10}"    # up to this percent extra; 0 disables
 _log_tail() { tail -n "$BACKOFF_TAIL_LINES" "$1" 2>/dev/null | tr '[:upper:]' '[:lower:]'; }
 
 classify_limit() {
-    local t
+    local t res
     t=$(_log_tail "$1")
+    res=$(grep '"type":"result"' <<<"$t" | tail -n 1 || true)
+    if [[ -n "$res" ]] && grep -q '"is_error":false' <<<"$res"; then
+        echo none
+        return 0
+    fi
+    t=$(grep -vE '"type":"rate_limit_event".*"status":"allowed' <<<"$t" || true)
     if grep -qE 'usage limit|insufficient_quota|exceeded your current quota|credit balance is too low|quota exceeded|hit your limit' <<<"$t"; then
         echo quota
     elif grep -qE '"status"? ?[:=] ?429|http 429|status(_code)? ?[:=] ?429|rate[ _-]?limit|too many requests' <<<"$t"; then
