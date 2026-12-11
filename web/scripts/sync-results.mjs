@@ -12,3 +12,11 @@ if (!existsSync(src)) {
   copyFileSync(src, join(root, "content", "benchmark", "benchmark_summary.csv"));
   console.log("sync-results: updated content/benchmark/benchmark_summary.csv");
 }
+
+// Pivot A: the per-scene table behind the /research heatmap.
+const pa = join(root, "..", "results", "pivot_a", "per_tree.csv");
+if (existsSync(pa)) {
+  mkdirSync(join(root, "content", "pivot_a"), { recursive: true });
+  copyFileSync(pa, join(root, "content", "pivot_a", "per_tree.csv"));
+  console.log("sync-results: updated content/pivot_a/per_tree.csv");
+}

@@ -3,9 +3,11 @@ import Link from "next/link";
 
 import { PageShell } from "@/components/chrome/site-chrome";
 import { CountScroll } from "@/components/landing/count-scroll";
+import { LimitsBox } from "@/components/research/limits-box";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { loadFuji, type FujiSummary } from "@/lib/benchmark";
 import { listDemoScenes } from "@/lib/demo-index";
+import { pivotA } from "@/lib/pivot-a";
 
 const PHOTOS = 10;
 
@@ -39,7 +41,8 @@ function evidence(fuji: FujiSummary | null) {
 
 export default function Home() {
   const scenes = listDemoScenes();
-  const hero = scenes[0];
+  // Prefer a real FruitNeRF tree for the poster; fall back to any scene.
+  const hero = scenes.find((s) => s.fruitnerf && !s.synthetic && s.poster) ?? scenes.find((s) => s.poster) ?? scenes[0];
   const demoHref = hero ? `/demo/${hero.id}` : "/demo";
   const ev = evidence(loadFuji());
   const max = ev ? Math.max(...ev.rows.map((r) => r.cell.estimate)) : 1;
@@ -117,9 +120,7 @@ export default function Home() {
                 Numbers so far (pre-fix)
               </h2>
               <p className="mt-4 max-w-md text-muted-foreground">
-                CountOnce is a research prototype. In a controlled sweep on 9 FruitNeRF scenes it beats the biggest single
-                photo when given 3 to 10 views, but loses at 20, and pooled over every run it is not better (86.8% vs 75.7%
-                error). A video-tracking baseline is the best method on the 3 real trees pooled (55.3% error vs 68.9% for the biggest photo). The Fuji apple-tree numbers below are from before a bug fix and are being rerun. Every result,
+                {pivotA.finding} The Fuji apple-tree numbers below are from before a bug fix and are being rerun. Every result,
                 including where CountOnce loses, is on the research page.
               </p>
               <Link href="/research" className="mt-6 inline-flex font-medium text-cobalt underline-offset-4 hover:underline">
@@ -157,6 +158,10 @@ export default function Home() {
             )}
           </div>
         </section>
+
+        <div className="mx-auto max-w-6xl px-5 pt-28">
+          <LimitsBox />
+        </div>
       </MotionProvider>
     </PageShell>
   );

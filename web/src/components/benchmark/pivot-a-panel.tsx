@@ -1,8 +1,13 @@
-import { PIVOT_FIGURE, TRACKING_KS, TRACKING_METHODS, pct, pivotA, pivotRows, signedPct, trackingCell, trackingTable } from "@/lib/pivot-a";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { PivotHeatmap } from "@/components/research/pivot-heatmap";
+import { TRACKING_KS, TRACKING_METHODS, parsePerTree, pct, pivotA, pivotRows, signedPct, trackingCell, trackingTable } from "@/lib/pivot-a";
 
 /** Pivot A: verified controlled-sweep numbers, shown with their caveats. */
 export function PivotAPanel({ headingId = "pivot-a" }: { headingId?: string }) {
   const rows = pivotRows();
+  const heatRows = parsePerTree(readFileSync(join(process.cwd(), "content", "pivot_a", "per_tree.csv"), "utf8"));
   return (
     <section aria-labelledby={headingId} className="mt-14" data-testid="pivot-a">
       <h2 id={headingId} className="font-display text-3xl font-semibold">
@@ -73,8 +78,12 @@ export function PivotAPanel({ headingId = "pivot-a" }: { headingId?: string }) {
           </table>
         </div>
       ))}
-      {/* eslint-disable-next-line @next/next/no-img-element -- static figure */}
-      <img src={PIVOT_FIGURE} alt="Per-scene error of CountOnce v2 versus Max of photos at each number of views" className="mt-6 w-full max-w-3xl rounded-xl border border-border" />
+      <h3 className="mt-10 font-display text-2xl font-semibold">Every scene, every view count</h3>
+      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+        Count error for each of the {pivotA.n_scenes} FruitNeRF scenes at each number of views. Switch the method, hover a
+        cell to compare all five.
+      </p>
+      <PivotHeatmap rows={heatRows} />
     </section>
   );
 }

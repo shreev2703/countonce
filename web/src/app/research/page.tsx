@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PageShell } from "@/components/chrome/site-chrome";
 import { ResearchHeader } from "@/components/research/research-tabs";
 import { ErrorVsViews } from "@/components/research/error-vs-views";
+import { LimitsBox } from "@/components/research/limits-box";
 import { PivotAPanel } from "@/components/benchmark/pivot-a-panel";
 import { PreFixNotice } from "@/components/benchmark/prefix-notice";
 import { loadErrorViews, loadFuji } from "@/lib/benchmark";
@@ -157,6 +158,8 @@ export default function ResearchOverview() {
         </section>
 
         <PivotAPanel />
+
+        <LimitsBox className="mt-20" />
 
         <section aria-label="Limits and next steps" className="mt-20 grid gap-12 md:grid-cols-2">
           <div>

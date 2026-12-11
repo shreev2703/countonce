@@ -1,0 +1,43 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const finding = JSON.parse(readFileSync(join(process.cwd(), "content", "pivot_a", "finding.json"), "utf8")).finding as string;
+
+test("home shows the verified finding sentence, a real tree poster and the limits box", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText(finding, { exact: false }).first()).toBeVisible();
+  await expect(page.locator('section[aria-labelledby="demo"] img')).toHaveAttribute("src", /fruitnerf-tree-\d+\/poster\.png/);
+  const box = page.getByTestId("limits-box");
+  await expect(box.getByRole("heading", { name: "What CountOnce can't do yet" })).toBeVisible();
+  for (const t of ["Static scenes only", "above about 300 objects", "mango and plum", "More than 10 photos"]) {
+    await expect(box.getByText(t)).toBeVisible();
+  }
+});
+
+test("research heatmap: hover values, method switch, table fallback, finding copy", async ({ page }) => {
+  await page.goto("/research");
+  await expect(page.getByText(finding, { exact: false }).first()).toBeVisible();
+  await expect(page.getByTestId("limits-box")).toBeVisible();
+  const map = page.getByTestId("pivot-heatmap");
+  await expect(map.locator('[data-testid^="heat-fruitnerf_"]')).toHaveCount(36);
+  const cell = map.getByTestId("heat-fruitnerf_real_tree_01-3");
+  await expect(cell).toHaveText("59.8%"); // v2 at k=3, from per_tree.csv
+  await cell.hover();
+  const detail = map.getByTestId("heat-detail");
+  await expect(detail).toContainText("Tracking 84.4%");
+  await expect(detail).toContainText("hand count 179");
+  await map.getByText("Tracking", { exact: true }).first().click();
+  await expect(cell).toHaveText("84.4%");
+  await map.getByText("Show as a table").click();
+  await expect(map.getByRole("table", { name: /table/i }).or(map.locator("details table"))).toBeVisible();
+  await expect(map.locator("details tbody tr")).toHaveCount(36);
+  expect(await page.locator('img[src*="pivot_a_where_3d_beats_max"]').count()).toBe(0);
+});
+
+test("research page has no serious axe violations", async ({ page }) => {
+  await page.goto("/research");
+  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
+});
