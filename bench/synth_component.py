@@ -79,13 +79,15 @@ class DepthModel:
     object_radius: float = NOMINAL_OBJECT_SIZE / 2.0  # occluder radius in world units
 
 
-def render_depth(ep: Episode, model: DepthModel | None = None) -> np.ndarray:
-    """Finite (V, GRID, GRID) depth maps: z-buffered instance discs over a ground plane."""
+def render_depth(
+    ep: Episode, model: DepthModel | None = None, grid: int = GRID
+) -> np.ndarray:
+    """Finite (V, grid, grid) depth maps: z-buffered instance discs over a ground plane."""
     model = model or DepthModel()
     rng = np.random.default_rng(ep.seed + 7919)
-    s = GRID / IMAGE_SIZE
-    out = np.empty((ep.n_views, GRID, GRID), dtype=np.float32)
-    yy, xx = np.mgrid[0:GRID, 0:GRID]
+    s = grid / IMAGE_SIZE
+    out = np.empty((ep.n_views, grid, grid), dtype=np.float32)
+    yy, xx = np.mgrid[0:grid, 0:grid]
     pix = np.stack([(xx + 0.5) / s, (yy + 0.5) / s, np.ones_like(xx, dtype=float)], axis=-1)
     for v in range(ep.n_views):
         ray = pix @ np.linalg.inv(ep.K[v]).T  # camera-frame ray with z = 1
@@ -100,8 +102,8 @@ def render_depth(ep: Episode, model: DepthModel | None = None) -> np.ndarray:
             z = float(p[2])
             u, w = (ep.K[v] @ p)[:2] / z * s
             r = max(float(ep.K[v][0, 0]) * model.object_radius / z * s, 0.5)
-            x0, x1 = max(int(np.floor(u - r)), 0), min(int(np.ceil(u + r)) + 1, GRID)
-            y0, y1 = max(int(np.floor(w - r)), 0), min(int(np.ceil(w + r)) + 1, GRID)
+            x0, x1 = max(int(np.floor(u - r)), 0), min(int(np.ceil(u + r)) + 1, grid)
+            y0, y1 = max(int(np.floor(w - r)), 0), min(int(np.ceil(w + r)) + 1, grid)
             if x0 >= x1 or y0 >= y1:
                 continue
             sub = ((xx[y0:y1, x0:x1] + 0.5 - u) ** 2 + (yy[y0:y1, x0:x1] + 0.5 - w) ** 2) <= r * r

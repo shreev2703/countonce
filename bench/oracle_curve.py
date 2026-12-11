@@ -37,6 +37,7 @@ from countonce.lift import lift_detections
 from countonce.merge.match import V2Associator, V2Config
 from countonce.types import Detection
 
+ORACLE_GRID = 640  # full image size: exact lifts; the 64 px stand-in grid is too coarse
 DROP_RATES = (0.0, 0.1, 0.25, 0.5)
 FP_RATES = (0.0, 0.1, 0.25, 0.5)
 METHODS = ("v2_drop", "v2_downweight", "max", "sum", "tracking")
@@ -215,12 +216,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", type=Path, default=Path("results/oracle_curve.csv"))
     p.add_argument("--n-scenes", type=int, default=8)
     p.add_argument("--seeds", type=int, default=3)
-    p.add_argument("--geometry", choices=["estimated", "oracle"], default="estimated")
+    p.add_argument("--geometry", choices=["estimated", "oracle"], default="oracle")
+    p.add_argument("--grid", type=int, default=ORACLE_GRID, help="depth grid side in pixels")
     a = p.parse_args(argv)
-    # FruitNeRF bundles need exact masks and depth, which data/fruitnerf does not ship in this
-    # checkout; the synthetic episode generator is the stand-in (see docs/DEVIATIONS.md).
+    # FruitNeRF ships neither instance masks nor depth, so the oracle arm stays on the synthetic
+    # episode generator, at full image resolution: a 64 px grid quantises lifted points enough
+    # that true-geometry v2 over-counts by up to 8 objects (SC1, docs/DEVIATIONS.md).
     cfg = GeometryConfig(n_instances=(10, 20), n_views=(5, 8))
-    bundles = [synth_bundle(generate_episode(s, cfg), seed=s) for s in range(a.n_scenes)]
+    bundles = [synth_bundle(generate_episode(s, cfg), seed=s, grid=a.grid) for s in range(a.n_scenes)]
     write_csv(a.out, run_curve(bundles, seeds=range(a.seeds), geometry=a.geometry))
     print(a.out)
     return 0

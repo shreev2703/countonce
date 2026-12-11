@@ -71,3 +71,13 @@ def test_csv_roundtrip(bundle, tmp_path):
     oc.write_csv(tmp_path / "c.csv", rows)
     back = oc.read_csv(tmp_path / "c.csv")
     assert len(back) == len(rows) and not list(tmp_path.glob("*.partial"))
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_noise_free_oracle_v2_within_one_of_truth(seed):
+    """SC1: true cameras + exact full-res depth, 0% drop, 0% false positives => v2 within 1."""
+    ep = generate_episode(seed, GeometryConfig(n_instances=(10, 20), n_views=(5, 8)))
+    b = fs.synth_bundle(ep, seed=seed, grid=oc.ORACLE_GRID)
+    rows = oc.run_curve([b], drop_rates=(0.0,), fp_rates=(0.0,), geometry="oracle")
+    pred = {r["method"]: r["pred"] for r in rows}
+    assert abs(pred["v2_drop"] - b.true_count) <= 1, (seed, pred, b.true_count)

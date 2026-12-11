@@ -454,7 +454,7 @@ def tiny_scene_bundle(
     )
 
 
-def synth_bundle(episode: Any, *, seed: int = 0) -> SceneBundle:
+def synth_bundle(episode: Any, *, seed: int = 0, grid: int | None = None) -> SceneBundle:
     """A ``synth.geometry`` episode: oracle = true cameras + exact depth, real = noisy detections.
 
     Detections and depth are rendered at the episode's 640 px image size with the 64 px stand-in
@@ -467,7 +467,8 @@ def synth_bundle(episode: Any, *, seed: int = 0) -> SceneBundle:
     from synth.geometry import IMAGE_SIZE, load_episode
 
     ep = episode if hasattr(episode, "K") else load_episode(episode)
-    s = GRID / IMAGE_SIZE
+    grid = GRID if grid is None else grid
+    s = grid / IMAGE_SIZE
     scale_k = np.diag([s, s, 1.0])
     k_grid = np.einsum("ij,vjk->vik", scale_k, ep.K)
     ext = np.concatenate([ep.R, ep.t[:, :, None]], axis=2)
@@ -484,10 +485,10 @@ def synth_bundle(episode: Any, *, seed: int = 0) -> SceneBundle:
             world_points_conf=conf.copy(),
         )
 
-    exact = render_depth(ep, DepthModel(noise=0.0))
+    exact = render_depth(ep, DepthModel(noise=0.0), grid)
     oracle = make(exact, ext)
     est = perturb_recon(oracle, rot_deg=1.0, trans=0.03, depth_scale_sigma=0.04, seed=seed)
-    est = replace(est, depth=render_depth(ep, DepthModel(noise=0.02)))
+    est = replace(est, depth=render_depth(ep, DepthModel(noise=0.02), grid))
     est = replace(
         est, world_points=unproject_depth(est.depth.astype(np.float64), k_grid, est.extrinsics)
     )
