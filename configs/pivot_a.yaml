@@ -6,7 +6,7 @@ scenes_dir: data/fruitnerf       # not scanned: bench.pivot_a loads scenes from 
 csv: results/pivot_a/sweep.csv
 runs_dir: results/pivot_a/runs
 cache_dir: results/cache
-prompt: fruit
+prompt: fruit   # fallback only: bench.sweep takes each scene's own gt.json prompt (apple, pear, lemon, plum, mango, peach); every committed run used that
 split: test
 datasets:
   - {name: fruitnerf, root: data/fruitnerf, enabled: true}

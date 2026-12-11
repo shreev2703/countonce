@@ -295,7 +295,7 @@ photos only, and says nothing about tracking on video.
 
 **Group rule (SC7, applied blindly).** A scene is detector-limited if Max-per-photo recall is below 20%:
 recall = (correct detections in the best of the k sampled photos) / (true object count of the whole scene),
-averaged over k in {3, 5, 10, 20} and the 4 view samples; main config (prompt "fruit", score 0.3, untiled).
+averaged over k in {3, 5, 10, 20} and the 4 view samples; score 0.3, untiled. **Prompt caveat (X4 audit):** the Pivot A sweep prompted each scene with its own fruit name, but this SC6/SC7 recall was measured with the generic prompt "fruit", a different detector input; the group split is therefore descriptive and was not re-derived with the sweep prompt (see DEVIATIONS, X4).
 Per-frame truth on the synthetic scenes is the connected components of the FruitNeRF semantic mask (a lower bound on
 visible fruit, since touching fruit merge); a detection is correct if its box centre falls on a not-yet-matched
 component. The 3 real trees have no per-frame masks, so their value is an upper bound
@@ -319,13 +319,13 @@ Mango and plum are limited, as expected, and so are apple, lemon and real tree 0
 by hand. The detector is precise (about 90% of detections hit a real fruit) but finds only 4-15% of the visible
 fruit on mango, plum and apple, so the counting methods are starved of detections, not wrong about geometry.
 
-**Prompt variants and tiling (one try, these scenes only; the main config is unchanged).** Max recall by the same
+**Prompt variants and tiling (one try, these scenes only; the sweep config is unchanged).** Max recall by the same
 definition, untiled unless noted (per-frame recall / precision in `variants.csv`). The mango variants are the three
 the task named; for the other scenes the analogous prompts were used ("<fruit>", "<fruit> fruit", "<colour> fruit")
 and the tiled column is R3 tiling (640 px tiles, 20% overlap, NMS merge, full frame included) with the main prompt.
 <!-- results/detector_limited/variants.csv (bench.detector_limited variants) -->
 
-| Scene | "fruit" (main) | "<fruit>" | "<fruit> fruit" | "<colour> fruit" | "fruit" + tiling | "<fruit>" + tiling |
+| Scene | "fruit" (SC6 probe; not the sweep prompt) | "<fruit>" | "<fruit> fruit" | "<colour> fruit" | "fruit" + tiling | "<fruit>" + tiling |
 |---|---|---|---|---|---|---|
 | apple | 9.0% | 33.8% | 4.0% | 0.5% (red) | 40.0% | 43.6% |
 | lemon | 17.4% | 21.0% | 11.1% | 11.3% (yellow) | 27.2% | 30.3% |

@@ -9,7 +9,8 @@ semantic mask (white = fruit). Touching fruit merge into one component, so n_tru
 A detection is correct when its box centre lies on an unmatched component (one-to-one, greedy by
 score); a second detection on a matched component is a duplicate, not a hit. Real trees have no
 per-frame masks, so their rule value is an upper bound: min(Max predicted count, GT) / GT.
-The main config (configs/pivot_a.yaml: prompt "fruit", threshold 0.3, untiled) is never changed.
+The sweep config (configs/pivot_a.yaml, threshold 0.3, untiled) is never changed. Note the sweep prompts each
+scene with its own fruit name; this module's "fruit" probe prompt is a different detector input (X4 audit).
 """
 
 from __future__ import annotations

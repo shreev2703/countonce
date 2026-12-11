@@ -9,7 +9,7 @@ We study counting the distinct objects in a static scene from k = 3 to 20 photos
 Given k photos of one static scene and a text prompt, output the number of distinct physical objects. Per-photo counts are wrong in opposite directions: summing detections double-counts objects seen twice; taking the largest single-photo count misses occluded or out-of-frame objects. The question is whether sharing 3D geometry across photos fixes both, when k is small (3 to 20) instead of the 300 to 350 images used by NeRF-based fruit counters. Prior work (FruitNeRF, FruitNeRF++) evaluates with hundreds of images and reports unreliable counts below about 20 on one synthetic tree; neither evaluates below 5 views (`docs/RELATED_WORK.md`, page-cited). Liu et al. count with tracking plus SfM on video. Hypothesis: geometry-aware association beats Sum, Max, Median and tracking on the same sparse photos. We find it holds only at small k.
 
 ## 2. Method
-1. **Detect.** GroundingDINO with the prompt "fruit", score threshold 0.3, untiled.
+1. **Detect.** GroundingDINO prompted with each scene's own fruit name ("apple", "pear", "lemon", "plum", "mango", "peach"; the Fuji and demo apple trees use "apple"), score threshold 0.3, untiled.
 2. **Reconstruct.** VGGT gives cameras and per-pixel depth with confidence; all k photos go through one pass up to k = 20.
 3. **Lift.** Each box becomes a 3D point from the median confident depth in the box.
 4. **Associate (v2).** Merge detections within a radius, subject to reprojection and depth-visibility checks; two detections in one photo are never merged. The count is the number of groups.
