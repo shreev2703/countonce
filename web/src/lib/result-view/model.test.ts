@@ -88,3 +88,13 @@ describe("labelPlan", () => {
     expect(labelPlan(dists, [], 10).size).toBe(6);
   });
 });
+
+describe("object navigator helpers", () => {
+  it("jumpToPosition maps 1-based text to ids and rejects bad input", async () => {
+    const { jumpToPosition, CHIP_BAR_MAX } = await import("./model");
+    expect(CHIP_BAR_MAX).toBe(20);
+    expect(jumpToPosition([10, 11, 12], "2")).toBe(11);
+    expect(jumpToPosition([10, 11, 12], " 3 ")).toBe(12);
+    for (const bad of ["0", "4", "", "x", "1.5", "-1"]) expect(jumpToPosition([10, 11, 12], bad)).toBeNull();
+  });
+});

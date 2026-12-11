@@ -235,3 +235,13 @@ export function markerStatusColor(m: { conf: number; possibly_moving?: boolean }
   if (m.possibly_moving) return "#7c3aed";
   return m.conf < 0.4 ? "#d97706" : "#2546f0";
 }
+
+/** At most this many objects get the chip bar; more switch to the "Object N of M" navigator. */
+export const CHIP_BAR_MAX = 20;
+
+/** Resolve typed text (1-based position) to an object id; null when it is not a valid position. */
+export function jumpToPosition(ids: number[], text: string): number | null {
+  const n = Number(text.trim());
+  if (!text.trim() || !Number.isInteger(n) || n < 1 || n > ids.length) return null;
+  return ids[n - 1] ?? null;
+}

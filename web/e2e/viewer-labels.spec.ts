@@ -33,7 +33,7 @@ test.describe("viewer label level of detail", () => {
     expect(close.px).toBeLessThanOrEqual(28);
 
     // Selecting an object still keeps the budget.
-    await page.getByTestId("object-0").click();
+    await page.getByTestId("object-nav-next").click();
     await page.waitForTimeout(600);
     expect((await read()).n).toBeLessThanOrEqual(16);
   });

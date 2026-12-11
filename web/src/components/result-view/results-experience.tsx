@@ -12,6 +12,7 @@ import { loadDemoPoints, type DemoScene } from "@/lib/result-view/demo";
 import {
   buildCameras,
   buildDetections,
+  CHIP_BAR_MAX,
   MAX_POINTS_DESKTOP,
   MAX_POINTS_PHONE,
   objectLabel,
@@ -21,6 +22,7 @@ import { useMedia } from "@/lib/use-media";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { cn } from "@/lib/utils";
 
+import { ObjectNavigator } from "./object-navigator";
 import { CountCard } from "./count-card";
 import { ExplainTab, PhotosTab, TechnicalDetails, WarningsTab, type PanelCtx } from "./panels";
 import type { ViewCommand } from "./viewer";
@@ -267,6 +269,9 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                 )}
               </div>
 
+              {ids.length > CHIP_BAR_MAX ? (
+                <ObjectNavigator ids={ids} selected={selectedObject} onSelect={selectObject} />
+              ) : (
               <div role="group" aria-label="Counted objects" className="glass absolute bottom-3 left-1/2 flex w-max max-w-[calc(100%-24px)] -translate-x-1/2 gap-1 overflow-x-auto rounded-full p-1">
                 {scene.markers.markers.map((marker) => (
                   <button
@@ -287,6 +292,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                   </button>
                 ))}
               </div>
+              )}
             </div>
             <p className="text-sm text-muted-foreground">
               Drag to rotate, scroll to zoom. Pick a number to fly to that object, or a photo to stand where it was taken.
