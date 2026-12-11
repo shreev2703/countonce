@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://countonce.invalid/contracts/capture_session.schema.json",
+  "title": "CountOnce capture session (planned; B1/B4/A5)",
+  "description": "Shape of a guided capture session shared by the engine (incremental counting, A5), the session API (B1) and the capture PWA (B4). Planned: no server implements it yet. Version it like result.schema.json.",
+  "type": "object",
+  "required": ["schema_version", "session_id", "prompt", "photos", "status"],
+  "properties": {
+    "schema_version": {"type": "string", "const": "0.1"},
+    "session_id": {"type": "string"},
+    "prompt": {"type": "string", "description": "One noun phrase naming the target."},
+    "negative_prompts": {"type": "array", "items": {"type": "string"}},
+    "exemplar": {
+      "type": ["object", "null"],
+      "description": "Optional single example box on the first photo (pixel coordinates).",
+      "required": ["photo_index", "box_xyxy"],
+      "properties": {
+        "photo_index": {"type": "integer", "minimum": 0},
+        "box_xyxy": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}
+      }
+    },
+    "status": {"enum": ["capturing", "processing", "done", "failed"]},
+    "photos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["index", "sha256"],
+        "properties": {
+          "index": {"type": "integer", "minimum": 0},
+          "sha256": {"type": "string"},
+          "captured_at": {"type": ["number", "null"]},
+          "quality": {
+            "type": "object",
+            "properties": {"blur_ok": {"type": "boolean"}, "exposure_ok": {"type": "boolean"}}
+          },
+          "count_after": {"type": ["integer", "null"], "description": "Running count after this photo."}
+        }
+      }
+    },
+    "guidance": {
+      "type": ["object", "null"],
+      "description": "Coverage and next-best-view hint (A6/A7).",
+      "properties": {
+        "coverage": {"type": "number", "minimum": 0, "maximum": 1},
+        "instruction": {"type": "string"},
+        "ghost_camera": {"type": ["object", "null"]}
+      }
+    },
+    "collection": {
+      "type": ["object", "null"],
+      "description": "Set when the session is one spot of a collection (B5/A9).",
+      "properties": {
+        "collection_id": {"type": "string"},
+        "area_id": {"type": ["string", "null"]},
+        "spot_id": {"type": "string"},
+        "hand_counted": {"type": ["integer", "null"]},
+        "gps": {"type": ["object", "null"], "description": "Opt-in only."}
+      }
+    },
+    "result_ref": {"type": ["string", "null"], "description": "Job id whose result.json follows result.schema.json."}
+  }
+}

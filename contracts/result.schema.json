@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://countonce.invalid/contracts/result.schema.json",
+  "title": "CountOnce result.json",
+  "description": "Output of the engine (countonce.types.CountResult.to_dict). schema_version is bumped on any breaking or additive change; lane A bumps it and notes the change in TASKS_LANE_B.md.",
+  "type": "object",
+  "required": ["schema_version", "prompt", "count", "interval", "model_versions", "input_hash", "instances"],
+  "properties": {
+    "schema_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+$", "const": "1.1"},
+    "prompt": {"type": "string"},
+    "count": {"type": "integer", "minimum": 0},
+    "interval": {
+      "type": "object",
+      "required": ["low", "high", "level", "method"],
+      "properties": {
+        "low": {"type": "integer", "minimum": 0},
+        "high": {"type": "integer", "minimum": 0},
+        "level": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+        "method": {"enum": ["sensitivity", "split_conformal", "jackknife_plus"]},
+        "n_calibration": {"type": ["integer", "null"]}
+      }
+    },
+    "model_versions": {
+      "type": "object",
+      "required": ["detector", "backbone", "associator"],
+      "properties": {
+        "detector": {"type": "string"},
+        "backbone": {"type": "string"},
+        "associator": {"type": "string"},
+        "calibration": {"type": ["string", "null"]}
+      }
+    },
+    "input_hash": {"type": "string"},
+    "confidence_method": {"enum": ["heuristic", "sensitivity", "temperature_scaled", "learned"]},
+    "recon_cache_key": {"type": ["string", "null"]},
+    "negative_prompts": {"type": "array", "items": {"type": "string"}},
+    "zero_count": {"type": "boolean"},
+    "instances": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "xyz", "size", "members", "n_views", "conf"],
+        "properties": {
+          "id": {"type": "integer"},
+          "xyz": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+          "size": {"type": "number"},
+          "members": {"type": "array", "items": {"type": "string"}},
+          "n_views": {"type": "integer", "minimum": 1},
+          "conf": {"type": "number", "minimum": 0, "maximum": 1},
+          "possibly_moving": {"type": "boolean"}
+        }
+      }
+    },
+    "per_frame_counts": {"type": "object", "additionalProperties": {"type": "integer"}},
+    "detection_status": {"type": "object", "additionalProperties": {"enum": ["new", "duplicate", "rejected"]}},
+    "reject_reasons": {"type": "object", "additionalProperties": {"type": "string"}},
+    "match_evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["det_a", "det_b", "dist_3d_norm", "reproj_error_px", "appearance_sim", "match_prob", "merged", "reason"],
+        "properties": {
+          "det_a": {"type": "string"},
+          "det_b": {"type": "string"},
+          "dist_3d_norm": {"type": "number"},
+          "reproj_error_px": {"type": "number"},
+          "appearance_sim": {"type": "number"},
+          "match_prob": {"type": "number"},
+          "merged": {"type": "boolean"},
+          "reason": {"type": "string"}
+        }
+      }
+    },
+    "detections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "frame_id", "view"],
+        "properties": {
+          "id": {"type": "string"},
+          "frame_id": {"type": "integer"},
+          "view": {"type": "integer"},
+          "xyz": {"type": ["array", "null"], "items": {"type": "number"}},
+          "size": {"type": ["number", "null"]},
+          "uv": {"type": ["array", "null"], "items": {"type": "number"}},
+          "feature": {"type": ["array", "null"], "items": {"type": "number"}}
+        }
+      }
+    },
+    "cameras": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["view", "intrinsics", "extrinsics"],
+        "properties": {
+          "view": {"type": "integer"},
+          "intrinsics": {"type": "array", "items": {"type": "array", "items": {"type": "number"}}},
+          "extrinsics": {"type": "array", "items": {"type": "array", "items": {"type": "number"}}}
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "message"],
+        "properties": {"code": {"type": "string"}, "message": {"type": "string"}, "fix": {"type": "string"}}
+      }
+    },
+    "recon_cache_hit": {"type": "boolean"},
+    "oom_fallback_rung": {"type": "integer", "minimum": 0},
+    "timings": {"type": "object", "additionalProperties": {"type": "number"}},
+    "peak_vram_mb": {"type": "number"},
+    "config": {"type": "object"}
+  }
+}

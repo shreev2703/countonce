@@ -3,6 +3,21 @@
 Goal: 20–30 independent static scenes, each shot as **unordered photos** with a hand-counted truth.
 Scene list: `configs/capture_scenes.template.yaml` (≥ 3 zero-target scenes).
 
+## Showcase domains
+Cover all seven over the 20-30 scenes (see `configs/capture_scenes.template.yaml`). One noun per scene.
+
+| Domain | Example prompt | Walk-around tip | Watch out for |
+|---|---|---|---|
+| Retail shelf stock | `cereal box` | Short arc in front of the bay, two heights | Reflections on glass, facings that look identical |
+| Warehouse boxes / pallets | `carton` | Full loop around the pallet, one high shot | Stacks hidden from every angle (not counted) |
+| Nursery plants / pots | `potted plant` | Walk the row, step back for the next | Overlapping foliage, similar-looking pots |
+| Fruit on trees | `apple` | Full circle at about 2 m, shoot up and level | Wind (moving fruit), fruit hidden by leaves |
+| Chairs / furniture in a room | `chair` | Stand in each corner and shoot across | Mirrors, people walking through |
+| Bikes in racks | `bicycle` | Arc from both ends of the rack | Bikes leaving mid-capture |
+| Small parts on a table | `screw` | Slow arc at about 40 cm, avoid shadows | Parts too small in frame, glare |
+
+Moving things (people, animals, traffic) are out of scope: do not shoot them.
+
 ## What to shoot
 - A **static** scene: nothing moves, nothing is added or removed between photos.
 - One physical place = one `physical_scene` id. Reshooting the same place is allowed but shares the id (splits are by place).
@@ -33,3 +48,13 @@ python scripts/ingest_captures.py --scene-list configs/capture_scenes.yaml \
     --src <phone folder> --scene-id <id> --counts A B [C]
 ```
 Creates `data/scenes/<id>/{images/, gt.json}`: photos re-encoded as `img_000.jpg`…, **EXIF/GPS stripped**, orientation applied, long side ≤ 2048 px, original filenames dropped. Export HEIC as JPEG first. Faces and licence plates in frame: retake or crop before ingest.
+
+## Using the guided capture app (B4)
+Applies once the capture PWA (`app/`) exists; until then, use the manual steps above. Nothing here
+is built yet.
+1. Open the app on your phone and add it to your home screen (iOS Safari or Android Chrome).
+2. Type what to count (for example `chair`), or draw one box around a single example on the first photo.
+3. Walk the arc. The coverage ring fills as you cover the scene; the app warns about blur or bad exposure.
+4. Follow the one-line hint (for example "step about 1 m to your left and aim slightly up") when it appears.
+5. Watch the live count; tap **Done** for the result page. Photos taken offline are queued and sent later.
+6. If you hand-count the scene yourself, do it from the photos before looking at the app's count, as in the procedure above.
