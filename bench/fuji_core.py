@@ -493,7 +493,7 @@ def file_hash(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:16]
 
 
-PROTOCOL = "fuji_core_v3"  # v3: window-alignment rotation fix; failed windows kept as rows
+PROTOCOL = "fuji_core_v4"  # v4: west-overview registration prefers candidates that pass the gate
 
 # Pipeline method name per association. All of them read the same cached detections and
 # reconstruction of a window, so their upstream inputs are identical.
@@ -539,7 +539,7 @@ ABLATIONS: dict[str, dict[str, Any]] = {
     "sam_masks": {"masks": "sam"},  # frozen v2 has masks="none", i.e. box-centre lifting
 }
 # Protocols whose rows predate the window-alignment fix: nothing may be paired against them.
-STALE_PROTOCOLS = frozenset({"fuji_core_v2"})
+STALE_PROTOCOLS = frozenset({"fuji_core_v2", "fuji_core_v3"})
 
 
 def ablation_method(name: str) -> str:
