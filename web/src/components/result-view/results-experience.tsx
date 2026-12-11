@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import type * as THREE from "three";
 
+import { MergeProgress, type ViewMode } from "@/lib/result-view/merge";
 import { loadDemoPoints, type DemoScene } from "@/lib/result-view/demo";
 import {
   buildCameras,
@@ -70,6 +71,9 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
   const [hoverObject, setHoverObject] = useState<number | null>(null);
   const [selectedCamera, setSelectedCamera] = useState<number | null>(null);
   const [photoMode, setPhotoMode] = useState<number | null>(null);
+  const [mode, setMode] = useState<ViewMode>("merged");
+  const [merge] = useState(() => new MergeProgress(1));
+  useEffect(() => () => merge.dispose(), [merge]);
   const [showRejected, setShowRejected] = useState(false);
   const [command, setCommand] = useState<ViewCommand>({ kind: "reset", n: 0 });
   const glRef = useRef<THREE.WebGLRenderer | null>(null);
@@ -103,6 +107,16 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
   const [camerasOverride, setCamerasOverride] = useState<boolean | null>(null);
   const showCameras = camerasOverride ?? cameras.length <= 8;
   const detections = useMemo(() => buildDetections(scene.result), [scene]);
+  const sightings = useMemo(() => detections.filter((d) => d.objectId !== null), [detections]);
+  const reducedMotion = useMedia("(prefers-reduced-motion: reduce)");
+  const chooseMode = useCallback(
+    (next: ViewMode) => {
+      setMode(next);
+      setView3d(true);
+      merge.animateTo(next === "merged" ? 1 : 0, reducedMotion);
+    },
+    [merge, reducedMotion],
+  );
   const rejected = useMemo(() => detections.filter((d) => d.status === "rejected"), [detections]);
   const ids = useMemo(() => scene.markers.markers.map((m) => m.id), [scene]);
   const highlightObject = hoverObject ?? selectedObject;
@@ -198,7 +212,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
           <div className="lg:sticky lg:top-24 lg:self-start">
-            <CountCard scene={scene} />
+            <CountCard scene={scene} merge={merge} />
           </div>
 
           <section aria-label="3D viewer" className="flex min-w-0 flex-col gap-3">
@@ -242,6 +256,8 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                       rejected={rejected}
                       showRejected={showRejected}
                       showCameras={showCameras}
+                      sightings={sightings}
+                      merge={merge}
                       selectedObject={selectedObject}
                       highlightObject={highlightObject}
                       selectedCamera={selectedCamera}
@@ -328,6 +344,32 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                     Show discarded ({rejected.length})
                   </label>
                 )}
+              </div>
+
+              <div
+                role="group"
+                aria-label="What to show"
+                data-testid="mode-toggle"
+                data-mode={mode}
+                className="glass absolute right-3 top-3 z-10 flex gap-0.5 rounded-full p-1"
+              >
+                {(
+                  [
+                    ["sightings", "Every photo\u2019s detections"],
+                    ["merged", "Counted once"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    data-testid={`mode-${key}`}
+                    aria-pressed={mode === key}
+                    onClick={() => chooseMode(key)}
+                    className={cn("glass-btn rounded-full", mode === key && "bg-white/90 text-foreground")}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
 
               {ids.length > CHIP_BAR_MAX ? (

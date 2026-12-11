@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { DemoScene } from "@/lib/result-view/demo";
 import { confidenceBadge, csvForResult } from "@/lib/result-view/model";
 import { groundTruthLine, plainInterval, usesTestBackends } from "@/lib/result-view/plain";
+import { rollingCount, type MergeProgress } from "@/lib/result-view/merge";
 import { MethodBar } from "./method-bar";
 import { cn } from "@/lib/utils";
 
@@ -16,8 +17,34 @@ const BADGE = {
 
 const plural = (word: string, n: number) => (n === 1 || word.endsWith("s") ? word : `${word}s`);
 
+/** The big number. Rolls between Sum and the count by writing the DOM directly (no re-renders). */
+function RollingCount({ merge, sum, count, prompt, interval }: { merge: MergeProgress; sum: number; count: number; prompt: string; interval: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const paint = (p: number) => {
+      const el = ref.current;
+      if (!el) return;
+      const n = rollingCount(sum, count, p);
+      el.textContent = String(n);
+      el.setAttribute("aria-label", `Count: ${n} ${prompt}, ${interval}`);
+    };
+    paint(merge.value);
+    return merge.subscribe(paint);
+  }, [merge, sum, count, prompt, interval]);
+  return (
+    <p
+      ref={ref}
+      data-testid="count"
+      className="tabular mt-1 font-display text-[5.5rem] font-semibold leading-[0.9] text-cobalt"
+      aria-label={`Count: ${count} ${prompt}, ${interval}`}
+    >
+      {count}
+    </p>
+  );
+}
+
 /** The answer: one number, how it was reached (sightings to objects), how sure it is, and exports. */
-export function CountCard({ scene }: { scene: DemoScene }) {
+export function CountCard({ scene, merge }: { scene: DemoScene; merge: MergeProgress }) {
   const { result } = scene;
   const conf = confidenceBadge(result);
   const [shared, setShared] = useState(false);
@@ -61,13 +88,7 @@ export function CountCard({ scene }: { scene: DemoScene }) {
           </p>
         )}
         <p className="text-sm text-muted-foreground">Counting &ldquo;{result.prompt}&rdquo;</p>
-        <p
-          data-testid="count"
-          className="tabular mt-1 font-display text-[5.5rem] font-semibold leading-[0.9] text-cobalt"
-          aria-label={`Count: ${result.count} ${result.prompt}, ${plainInterval(result)}`}
-        >
-          {result.count}
-        </p>
+        <RollingCount merge={merge} sum={sightings} count={result.count} prompt={result.prompt} interval={plainInterval(result)} />
         <p className="mt-2 font-medium">
           {plural(result.prompt, result.count)}, each counted once
         </p>

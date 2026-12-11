@@ -1305,3 +1305,8 @@ Read-only check of the Zenodo 3712808 download for the oracle-geometry arm of th
 - Sum (178/209/210) is slightly above the card's "Found across photos" (171 for tree 1) because that figure counts only detections that lifted to 3D. The bar footnote says so. Chose to keep Sum as the true detector total, since it is what a naive per-photo count would give.
 - Tracking treats the 12 sparse photos as an ordered sequence, as in the sweep; it is a weak baseline on this input, not a fair video-tracking result.
 - The web hides the bar when `comparison.json` is absent or disagrees with the manifest (count, hand count, photo count). The tiny synthetic scene has none, so no bar there.
+
+## UI6: 2D/3D toggle
+- "Every photo's detections" shows the sightings that lifted to 3D and joined an object (tree 1: 171, trees 2 and 3: 205 and 199). The counter rolls from that figure ("Found across photos") to the CountOnce count, not to the method bar's Sum (178/209/210), which counts raw detector output. Chose the 3D-lifted figure because only those sightings have positions to animate.
+- The 30 fps check cannot be met here: headless Chrome in this WSL box only has SwiftShader (software GL), and the page idles at ~8 fps before any toggle. `e2e/merge-toggle.spec.ts` therefore enforces >30 fps and worst frame <100 ms on a hardware renderer, and on software GL checks merging fps is at least 70% of the same page's idle fps (measured 9.3 vs 8.4). The trace is attached to the test. TODO: confirm 30 fps on a real GPU machine.
+- Progress lives in a `MergeProgress` object (not React state), so the 900 ms tween does not re-render the page; the counter writes its DOM text directly.

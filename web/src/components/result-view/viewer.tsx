@@ -18,6 +18,7 @@ import {
   type Detection,
   type Vec3,
 } from "@/lib/result-view/model";
+import { sightingPlan, type MergeProgress } from "@/lib/result-view/merge";
 import type { MarkersDoc } from "@/lib/schemas/result";
 
 export type ViewCommand = { kind: "reset" | "top" | "camera" | "object"; id?: number; n: number };
@@ -32,6 +33,9 @@ export interface ViewerProps {
   showRejected: boolean;
   /** Draw every camera frustum; the selected camera is always drawn. */
   showCameras: boolean;
+  /** Every kept sighting, animated into its merged object as `merge.value` goes 0 to 1. */
+  sightings: Detection[];
+  merge: MergeProgress;
   selectedObject: number | null;
   highlightObject: number | null;
   selectedCamera: number | null;
@@ -92,15 +96,49 @@ function PointCloud({ xyz, rgb, maxPoints }: Pick<ViewerProps, "xyz" | "rgb" | "
   );
 }
 
+/** One dot per kept sighting; positions lerp from the photo-level 3D point to the merged object. */
+function Sightings({ detections, markers, merge }: { detections: Detection[]; markers: MarkersDoc["markers"]; merge: MergeProgress }) {
+  const plan = useMemo(() => sightingPlan(markers, detections), [markers, detections]);
+  const dot = useSoftDot();
+  const geo = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(plan.from), 3));
+    return g;
+  }, [plan]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  const ref = useRef<THREE.Points>(null);
+  const mat = useRef<THREE.PointsMaterial>(null);
+  const shown = useRef(-1);
+  useFrame(() => {
+    const p = merge.value;
+    if (p === shown.current) return;
+    shown.current = p;
+    const attr = geo.getAttribute("position") as THREE.BufferAttribute;
+    const arr = attr.array as Float32Array;
+    for (let i = 0; i < arr.length; i++) arr[i] = plan.from[i]! + (plan.to[i]! - plan.from[i]!) * p;
+    attr.needsUpdate = true;
+    // Once merged the object spheres carry the picture, so the dots dissolve into them.
+    if (mat.current) mat.current.opacity = 1 - Math.max(0, (p - 0.85) / 0.15);
+    if (ref.current) ref.current.visible = p < 0.999;
+  });
+  return (
+    <points ref={ref} geometry={geo} renderOrder={5} frustumCulled={false}>
+      <pointsMaterial ref={mat} size={0.05} sizeAttenuation color="#fbbf24" map={dot} alphaTest={0.2} transparent depthWrite={false} />
+    </points>
+  );
+}
+
 function Marker({
   m,
   active,
   selected,
   dimmed,
   reducedMotion,
+  merge,
   onSelect,
   onHover,
 }: {
+  merge: MergeProgress;
   m: MarkersDoc["markers"][number];
   active: boolean;
   selected: boolean;
@@ -110,8 +148,15 @@ function Marker({
   onHover: (on: boolean) => void;
 }) {
   const ref = useRef<THREE.Mesh>(null);
+  const mat = useRef<THREE.MeshStandardMaterial>(null);
+  const base = dimmed ? 0.12 : active || selected ? 0.5 : 0.28;
   useFrame(({ clock }) => {
     if (!ref.current) return;
+    const p = merge.value;
+    // Objects fade in over the second half of the merge; hidden objects cannot be picked.
+    const fade = Math.min(1, Math.max(0, (p - 0.4) / 0.6));
+    ref.current.visible = fade > 0.02;
+    if (mat.current) mat.current.opacity = base * fade;
     const s = active && !reducedMotion ? 1 + 0.15 * Math.sin(clock.elapsedTime * 6) : 1;
     ref.current.scale.setScalar(s);
   });
@@ -131,7 +176,7 @@ function Marker({
         onPointerOut={() => onHover(false)}
       >
         <sphereGeometry args={[Math.max(m.size / 2, 0.05), 24, 16]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.25} transparent depthWrite={false} opacity={dimmed ? 0.12 : active || selected ? 0.5 : 0.28} />
+        <meshStandardMaterial ref={mat} color={color} emissive={color} emissiveIntensity={0.25} transparent depthWrite={false} opacity={base} />
       </mesh>
     </group>
   );
@@ -154,9 +199,11 @@ const STAMP_MS = 200;
 function MarkerLabels({
   markers,
   focusId,
+  merge,
 }: {
   markers: MarkersDoc["markers"];
   focusId: number | null;
+  merge: MergeProgress;
 }) {
   const groups = useRef<(THREE.Group | null)[]>([]);
   const chips = useRef<(THREE.Group | null)[]>([]);
@@ -179,6 +226,7 @@ function MarkerLabels({
     markers.forEach((_, i) => {
       const g = groups.current[i];
       if (!g) return;
+      g.visible = merge.value > 0.6; // object numbers appear once sightings have merged
       const perPx = (2 * dists[i]! * tanHalf) / Math.max(size.height, 1);
       g.scale.setScalar(perPx);
       g.quaternion.copy(cam.quaternion); // billboard
@@ -406,11 +454,13 @@ export default function Viewer(props: ViewerProps) {
           selected={m.id === selectedObject}
           dimmed={(highlightObject ?? selectedObject) !== null && m.id !== highlightObject && m.id !== selectedObject}
           reducedMotion={props.reducedMotion}
+          merge={props.merge}
           onSelect={() => props.onSelectObject(m.id)}
           onHover={(on) => props.onHoverObject(on ? m.id : null)}
         />
       ))}
-      <MarkerLabels markers={markers} focusId={highlightObject ?? selectedObject} />
+      <Sightings detections={props.sightings} markers={markers} merge={props.merge} />
+      <MarkerLabels markers={markers} focusId={highlightObject ?? selectedObject} merge={props.merge} />
       {showRejected &&
         rejected
           .filter((d) => d.xyz)
