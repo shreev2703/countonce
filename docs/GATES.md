@@ -953,3 +953,7 @@ SC3 may only change the algorithm if justified by SC2's diagnosis. SC2 ended wit
 ## SC4: blocked, SC3 protocol and fixed v2 do not exist (2026-12-10)
 SC4 reruns Pivot A under SC3's leave-one-scene-out protocol with the fixed v2. `configs/pivot_a_v2fix.yaml` is missing, SC3 is `[!]`, and SC2 produced no `docs/K20_DIAGNOSIS.md`. Running now would only reproduce the old v2 under a new tag, and the before/after table would be meaningless. No code, CSV, figure or site/README change was made.
 - **To unblock:** rerun SC2 (see the SC3 entry), then SC3, then SC4.
+
+## SC4: still blocked, SC3 not finished (2026-12-11)
+SC2 is now done (`docs/K20_DIAGNOSIS.md` exists). SC3 is still `[!]`: `configs/pivot_a_v2fix.yaml` does not exist, there are no per-fold settings, and the k=20 regression test is missing. The only SC3 work so far is a WIP commit (`bench/sc3_explore.py`, a `v2_gate` option). SC4 would have no fixed v2 or LOSO protocol to run, so the before/after table would be meaningless. No CSV, figure, site or README change was made.
+- **To unblock:** finish SC3 (depth fix first, then the visibility test, per SC2), then rerun SC4.
