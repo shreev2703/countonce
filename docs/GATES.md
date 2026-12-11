@@ -944,3 +944,8 @@ P1 change: `/`, `/research`, `/benchmark` now show a "Pre-fix alignment — reru
 
 ## SC1: FruitNeRF oracle arm not rebuilt (2026-12-10)
 `data/fruitnerf` ships no instance masks (only `semantics*/`), no `fruits.obj` and no depth, so true boxes and an occlusion test cannot be built. The oracle panel was not removed: after fixing the 64 px grid it runs on synthetic episodes at 640 px with true geometry and is labelled synthetic. Needs a full FruitNeRF extract (fruits.obj) to do the real-geometry version.
+
+## SC3: blocked, SC2 produced no diagnosis (2026-12-10)
+SC3 may only change the algorithm if justified by SC2's diagnosis. SC2 ended with `error_max_turns` (40 turns) and was marked `[!]`: `docs/K20_DIAGNOSIS.md` does not exist, and `results/k20_diagnosis/runs.csv` has 44 rows covering only the `apple` scene (not all synthetic trees, no k=20 conclusion drawn, no figure). The cause (geometry vs association vs resolution/chunking) is therefore unnamed. Picking a fix now would be guessing and would break SC7's rule that algorithm changes need SC2's justification.
+- **Not done:** `configs/pivot_a_v2fix.yaml`, the k=20 vs k=10 regression test, the DEVIATIONS entry. No code changed.
+- **To unblock:** re-run SC2 with a larger turn budget (`bench/k20_diagnosis.py`, `bench/k20_report.py` and `bench/k20_truth.py` are committed; run `.venv/bin/python -m bench.k20_diagnosis --out results/k20_diagnosis` over all synthetic trees, then write the doc and figure), tick SC2, then rerun SC3.
