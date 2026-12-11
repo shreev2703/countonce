@@ -221,3 +221,17 @@ export function frustumCorners(cam: CameraPose, depth: number): Vec3[] {
 export function cameraFovDeg(cam: CameraPose): number {
   return (2 * Math.atan(cam.height / 2 / cam.fy) * 180) / Math.PI;
 }
+
+/** Indices (into `dists`) that get a number chip: every `focus` index plus the `near` nearest. */
+export function labelPlan(dists: number[], focus: number[], near: number): Set<number> {
+  const order = dists.map((d, i) => i).sort((a, b) => dists[a]! - dists[b]!);
+  const out = new Set<number>(focus);
+  for (const i of order.slice(0, near)) out.add(i);
+  return out;
+}
+
+/** Dot colour: blue = confident, amber = low confidence, violet = possibly moving. */
+export function markerStatusColor(m: { conf: number; possibly_moving?: boolean }): string {
+  if (m.possibly_moving) return "#7c3aed";
+  return m.conf < 0.4 ? "#d97706" : "#2546f0";
+}

@@ -12,6 +12,7 @@ import {
   explainPair,
   frustumCorners,
   intervalText,
+  labelPlan,
   lodStride,
   stepObject,
 } from "./model";
@@ -77,5 +78,13 @@ describe("helpers", () => {
     expect(lodStride(100, 300)).toBe(1);
     const n = 1_200_000;
     expect(Math.ceil(n / lodStride(n, 300_000))).toBeLessThanOrEqual(300_000);
+  });
+});
+
+describe("labelPlan", () => {
+  it("keeps the focus plus the nearest k, at most k + 1 chips", () => {
+    const dists = [5, 1, 9, 2, 3, 8];
+    expect([...labelPlan(dists, [2], 2)].sort()).toEqual([1, 2, 3]);
+    expect(labelPlan(dists, [], 10).size).toBe(6);
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { Billboard, Line, OrbitControls, Text } from "@react-three/drei";
+import { Line, OrbitControls, Text } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -9,7 +9,9 @@ import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import {
   cameraFovDeg,
   frustumCorners,
+  labelPlan,
   lodStride,
+  markerStatusColor,
   objectLabel,
   sceneBounds,
   type CameraPose,
@@ -110,28 +112,107 @@ function Marker({
         <sphereGeometry args={[Math.max(m.size / 2, 0.05), 24, 16]} />
         <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.25} transparent depthWrite={false} opacity={dimmed ? 0.12 : active || selected ? 0.5 : 0.28} />
       </mesh>
-      <Billboard follow lockZ={false}>
-        <mesh position={[0, 0, 0.001]} renderOrder={10}>
-          <planeGeometry args={[Math.max(m.size, 0.12) * 0.9, Math.max(m.size, 0.12) * 0.45]} />
-          <meshBasicMaterial color="#101b33" transparent opacity={0.85} depthTest={false} />
-        </mesh>
-        <Text
-          font={LABEL_FONT}
-          characters="#0123456789"
-          fontSize={Math.max(m.size, 0.12) * 0.3}
-          color="#ffffff"
-          anchorX="center"
-          anchorY="middle"
-          renderOrder={11}
-          material-depthTest={false}
-        >
-          {objectLabel(m.id)}
-        </Text>
-      </Billboard>
     </group>
   );
 }
 
+/** Label chip metrics in screen pixels (constant at any zoom). */
+const LABEL_H_PX = 14;
+const LABEL_FONT_PX = 9;
+const labelWidthPx = (text: string) => Math.round(6 + 5.4 * text.length);
+const DOT_PX = 3.5;
+const NEAR_LABELS = 15;
+const STAMP_MS = 200;
+
+/**
+ * Level of detail for object numbers: a number chip only for the hovered/selected object plus the
+ * NEAR_LABELS nearest to the camera; every other object is a small status-coloured dot. Both are
+ * scaled by camera distance each frame so they stay the same pixel size at any zoom. The counts
+ * are mirrored (throttled) onto the viewer container as data-visible-labels / data-max-label-px.
+ */
+function MarkerLabels({
+  markers,
+  focusId,
+}: {
+  markers: MarkersDoc["markers"];
+  focusId: number | null;
+}) {
+  const groups = useRef<(THREE.Group | null)[]>([]);
+  const chips = useRef<(THREE.Group | null)[]>([]);
+  const dots = useRef<(THREE.Mesh | null)[]>([]);
+  const last = useRef(0);
+  const focus = useRef(focusId);
+  useEffect(() => {
+    focus.current = focusId;
+  }, [focusId]);
+  const positions = useMemo(() => markers.map((m) => new THREE.Vector3(...m.xyz)), [markers]);
+  const texts = useMemo(() => markers.map((m) => objectLabel(m.id)), [markers]);
+
+  useFrame(({ camera, gl, size }) => {
+    const cam = camera as THREE.PerspectiveCamera;
+    const dists = positions.map((p) => p.distanceTo(cam.position));
+    const focusIdx = markers.flatMap((m, i) => (m.id === focus.current ? [i] : []));
+    const shown = labelPlan(dists, focusIdx, NEAR_LABELS);
+    const tanHalf = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2);
+    let maxPx = 0;
+    markers.forEach((_, i) => {
+      const g = groups.current[i];
+      if (!g) return;
+      const perPx = (2 * dists[i]! * tanHalf) / Math.max(size.height, 1);
+      g.scale.setScalar(perPx);
+      g.quaternion.copy(cam.quaternion); // billboard
+      const chip = chips.current[i];
+      const dot = dots.current[i];
+      const on = shown.has(i);
+      if (chip) chip.visible = on;
+      if (dot) dot.visible = !on;
+      if (on) maxPx = Math.max(maxPx, labelWidthPx(texts[i]!), LABEL_H_PX);
+    });
+    const now = performance.now();
+    if (now - last.current < STAMP_MS) return;
+    last.current = now;
+    const host = gl.domElement.closest<HTMLElement>("[data-testid='viewer']");
+    if (host) {
+      host.dataset.visibleLabels = String(shown.size);
+      host.dataset.maxLabelPx = String(maxPx);
+    }
+  });
+
+  return (
+    <>
+      {markers.map((m, i) => {
+        const w = labelWidthPx(texts[i]!);
+        return (
+          <group key={m.id} position={m.xyz} ref={(el) => void (groups.current[i] = el)}>
+            <mesh ref={(el) => void (dots.current[i] = el)} renderOrder={10}>
+              <circleGeometry args={[DOT_PX, 16]} />
+              <meshBasicMaterial color={markerStatusColor(m)} depthTest={false} transparent opacity={0.9} />
+            </mesh>
+            <group ref={(el) => void (chips.current[i] = el)} visible={false}>
+              <mesh renderOrder={10}>
+                <planeGeometry args={[w, LABEL_H_PX]} />
+                <meshBasicMaterial color="#101b33" transparent opacity={0.88} depthTest={false} />
+              </mesh>
+              <Text
+                font={LABEL_FONT}
+                characters="#0123456789"
+                fontSize={LABEL_FONT_PX}
+                color="#ffffff"
+                anchorX="center"
+                anchorY="middle"
+                position={[0, 0, 0.01]}
+                renderOrder={11}
+                material-depthTest={false}
+              >
+                {texts[i]}
+              </Text>
+            </group>
+          </group>
+        );
+      })}
+    </>
+  );
+}
 function Frustum({
   cam,
   depth,
@@ -307,6 +388,7 @@ export default function Viewer(props: ViewerProps) {
           onHover={(on) => props.onHoverObject(on ? m.id : null)}
         />
       ))}
+      <MarkerLabels markers={markers} focusId={highlightObject ?? selectedObject} />
       {showRejected &&
         rejected
           .filter((d) => d.xyz)
