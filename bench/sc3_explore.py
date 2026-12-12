@@ -20,8 +20,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--scenes", nargs="*", default=[], help="substrings of scene ids; empty = all")
     p.add_argument("--csv", type=Path, required=True)
     a = p.parse_args(argv)
-    pl.k_grid = lambda *_a, **_k: []  # type: ignore[assignment]
-    pl.threshold_grid = lambda *_a, **_k: []  # type: ignore[assignment]
+    setattr(pl, "k_grid", lambda *_a, **_k: [])  # noqa: B010
+    setattr(pl, "threshold_grid", lambda *_a, **_k: [])  # noqa: B010
     cfg = BenchConfig.from_yaml(a.config).model_copy(update={"csv": a.csv})
     a.csv.parent.mkdir(parents=True, exist_ok=True)
     scenes = [s for s in dataset_scenes(cfg) if not a.scenes or any(x in s["id"] for x in a.scenes)]

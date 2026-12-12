@@ -57,8 +57,8 @@ def run(spec: dict[str, Any]) -> int:
     import countonce.pipeline as pl
     from bench.sweep import dataset_scenes, run_bench
 
-    pl.k_grid = lambda *_a, **_k: []  # type: ignore[assignment]  # as in bench.sc3_explore
-    pl.threshold_grid = lambda *_a, **_k: []  # type: ignore[assignment]
+    setattr(pl, "k_grid", lambda *_a, **_k: [])  # noqa: B010  # as in bench.sc3_explore
+    setattr(pl, "threshold_grid", lambda *_a, **_k: [])  # noqa: B010
     OUT.mkdir(parents=True, exist_ok=True)
     cfg = bench_config(spec, GRID_CSV)
     print(run_bench(cfg, dataset_scenes(cfg)))

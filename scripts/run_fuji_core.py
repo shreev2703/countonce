@@ -90,7 +90,9 @@ def cmd_overview(args: argparse.Namespace) -> None:
         src = np.stack([i.xyz for i in res.instances if i.n_views >= 2])
         all_idx = np.arange(len(ids))
 
-        def full_poses(sim: Any, local=local, ext=recon.extrinsics, all_idx=all_idx) -> np.ndarray:
+        def full_poses(
+            sim: Any, local: Any = local, ext: Any = recon.extrinsics, all_idx: Any = all_idx
+        ) -> np.ndarray:
             return fc.interpolate_poses(local, transform_extrinsics(ext, sim), all_idx)
 
         def accept(sim: Any, side: str = side) -> bool:  # a-priori gate (fc.overview_problems)

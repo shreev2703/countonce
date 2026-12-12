@@ -11,6 +11,7 @@ import csv
 import sys
 from collections import defaultdict
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -74,7 +75,7 @@ def summarize(rows: list[dict[str, str]]) -> list[dict[str, object]]:
     return out
 
 
-def figure(out: Path, summ: list[dict[str, object]], hist: list[dict[str, str]]) -> None:
+def figure(out: Path, summ: list[dict[str, Any]], hist: list[dict[str, str]]) -> None:
     import matplotlib
 
     matplotlib.use("Agg")
@@ -114,9 +115,9 @@ def figure(out: Path, summ: list[dict[str, object]], hist: list[dict[str, str]])
 
     # B: count over the truly visible fruit, per k
     for c in ("a_vggt", "b_truepose", "c_proxydepth"):
-        rr = sorted((r for r in summ if r["condition"] == c), key=lambda r: int(r["k"]))  # type: ignore[arg-type]
+        rr = sorted((r for r in summ if r["condition"] == c), key=lambda r: int(r["k"]))
         if rr:
-            ax[1].plot([int(r["k"]) for r in rr], [float(r["pred_over_visible"]) for r in rr],  # type: ignore[arg-type]
+            ax[1].plot([int(r["k"]) for r in rr], [float(r["pred_over_visible"]) for r in rr],
                        "o-", color=col[c], label=COND_LABEL[c])  # fmt: skip
     ax[1].axhline(1.0, color="k", lw=1, ls=":")
     ax[1].set_xscale("log")
@@ -132,8 +133,8 @@ def figure(out: Path, summ: list[dict[str, object]], hist: list[dict[str, str]])
                                     ("match_within_gate_mean", "inside the 0.5 gate"))):  # fmt: skip
         vals = []
         for c in conds:
-            rr = [r for r in summ if r["condition"] == c and int(r["k"]) == kmax]  # type: ignore[arg-type]
-            vals.append(float(rr[0][key]) if rr else 0.0)  # type: ignore[arg-type]
+            rr = [r for r in summ if r["condition"] == c and int(r["k"]) == kmax]
+            vals.append(float(rr[0][key]) if rr else 0.0)
         ax[2].bar(xs + (j - 0.5) * 0.38, vals, 0.38, label=lab,
                   color=["#7a7a7a", "#222222"][j], alpha=0.85)  # fmt: skip
     ax[2].set_xticks(xs, [COND_LABEL[c].split(")")[0] + ")" for c in conds])

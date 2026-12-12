@@ -100,18 +100,19 @@ def summarize(rows: Sequence[Row]) -> dict[str, Any]:
     domains: dict[str, dict[str, Any]] = {}
     for d in ("synthetic", "real"):
         domains[d] = {}
-        for k in (*KS, "all"):
+        ks_all: tuple[int | str, ...] = (*KS, "all")
+        for kx in ks_all:
             vals = {}
             for m in ALL:
                 per_scene = []
-                for kk in KS if k == "all" else (k,):
+                for kk in KS if kx == "all" else (int(kx),):
                     sm = scene_mean(rows, m, kk, _ape)
                     per_scene.append(
                         {s: v for s, v in sm.items() if is_synth(s) == (d == "synthetic")}
                     )
                 scenes = sorted(per_scene[0])
                 vals[m] = float(np.mean([np.mean([ps[s] for ps in per_scene]) for s in scenes]))
-            domains[d][str(k)] = vals
+            domains[d][str(kx)] = vals
     pooled = {
         m: float(np.mean([np.mean(list(scene_mean(rows, m, k, _ape).values())) for k in KS]))
         for m in ALL

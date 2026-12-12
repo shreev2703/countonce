@@ -50,4 +50,6 @@ def per_domain(
     for i, d in enumerate(domains):
         groups[d].append(i)
     p, g = np.asarray(pred, dtype=float), np.asarray(gt, dtype=float)
-    return {d: summarize(p[idx], g[idx], n_boot, seed) for d, idx in sorted(groups.items())}
+    return {
+        d: summarize(list(p[idx]), list(g[idx]), n_boot, seed) for d, idx in sorted(groups.items())
+    }

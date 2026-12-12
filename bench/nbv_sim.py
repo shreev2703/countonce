@@ -46,13 +46,15 @@ def _estimator_count(
         if len(vs) == 1:
             p = 0.6
         else:
-            ang = triangulation_angle_deg(pos[tid], centers[vs]) or 0.0
+            ang = triangulation_angle_deg(list(pos[tid]), centers[vs]) or 0.0
             p = 0.85 if ang < 5.0 else 0.97
         tri += int(rng.random() < p)
     return cov, tri
 
 
-def run_scene(row: dict[str, str], seed: int, strategy: str, cfg: dict[str, Any]) -> list[dict]:
+def run_scene(
+    row: dict[str, str], seed: int, strategy: str, cfg: dict[str, Any]
+) -> list[dict[str, Any]]:
     spec = build_scene(cell_of(row), int(row["seed"]), cfg)
     arc = make_cameras(spec, cfg)
     n_arc = len(arc)
@@ -84,7 +86,7 @@ def run_scene(row: dict[str, str], seed: int, strategy: str, cfg: dict[str, Any]
         observe(c, vi)
 
     used: list[nbv.Candidate] = []
-    rows: list[dict] = []
+    rows: list[dict[str, Any]] = []
     n_true = len(targets)
     for k in range(K0, K_MAX + 1):
         centers = camera_centers(np.stack([_ext(c) for c in cams]))
@@ -131,11 +133,13 @@ def run_scene(row: dict[str, str], seed: int, strategy: str, cfg: dict[str, Any]
     return rows
 
 
-def summarize(rows: list[dict]) -> tuple[list[dict], list[dict], list[dict]]:
+def summarize(
+    rows: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     """Per-(strategy, estimator, k) mean with CI; paired guided - random; per-domain."""
     import collections
 
-    per_scene: dict[tuple, dict[str, list[float]]] = collections.defaultdict(
+    per_scene: dict[tuple[Any, ...], dict[str, list[float]]] = collections.defaultdict(
         lambda: collections.defaultdict(list)
     )
     dom: dict[str, str] = {}
@@ -164,17 +168,17 @@ def summarize(rows: list[dict]) -> tuple[list[dict], list[dict], list[dict]]:
         for k in (5, K_MAX):
             for domain in sorted(set(dom.values())):
                 ids = sorted(s for s in scene_mean[("guided", est, k)] if dom[s] == domain)
-                g = [scene_mean[("guided", est, k)][i] for i in ids]
-                r_ = [scene_mean[("random", est, k)][i] for i in ids]
+                gl = [scene_mean[("guided", est, k)][i] for i in ids]
+                rl = [scene_mean[("random", est, k)][i] for i in ids]
                 bydom.append(
                     {"estimator": est, "k": k, "domain": domain, "n_scenes": len(ids),
-                     "guided_mape": float(np.mean(g)), "random_mape": float(np.mean(r_)),
-                     "diff": float(np.mean(g) - np.mean(r_))}
+                     "guided_mape": float(np.mean(gl)), "random_mape": float(np.mean(rl)),
+                     "diff": float(np.mean(gl) - np.mean(rl))}
                 )  # fmt: skip
     return summ, paired, bydom
 
 
-def write_csv(path: Path, rows: list[dict]) -> None:
+def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
     with path.open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
@@ -182,7 +186,7 @@ def write_csv(path: Path, rows: list[dict]) -> None:
             w.writerow({k: (round(v, 6) if isinstance(v, float) else v) for k, v in r.items()})
 
 
-def figure(summ: list[dict], paired: list[dict], out: Path) -> None:
+def figure(summ: list[dict[str, Any]], paired: list[dict[str, Any]], out: Path) -> None:
     import matplotlib
 
     matplotlib.use("Agg")
@@ -220,7 +224,7 @@ def main(argv: list[str] | None = None) -> int:
     manifest = [r for r in read_manifest() if r["split"] in ("val", "test")]
     if a.scenes:
         manifest = manifest[: a.scenes]
-    rows: list[dict] = []
+    rows: list[dict[str, Any]] = []
     for i, r in enumerate(manifest):
         for seed in SEEDS:
             for strat in STRATEGIES:

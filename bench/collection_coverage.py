@@ -75,7 +75,7 @@ def coverage(s: Scenario, reps: int = REPS, calibrate: bool = True) -> tuple[flo
         except CollectionError:  # every calibration spot counted 0
             refused += 1
             continue
-        hit += e.low <= truth <= e.high
+        hit += int(e.low <= truth <= e.high)
     return hit / (reps - refused), refused
 
 

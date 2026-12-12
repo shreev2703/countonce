@@ -317,12 +317,12 @@ def run_harness(
                 for t in thresholds:
                     kept = [d for d in raw if d.score >= t]
                     try:
-                        frames = window_frames(paths, recon, gt_ext, scene.gt_xyz, kept, hw)
+                        wframes = window_frames(paths, recon, gt_ext, scene.gt_xyz, kept, hw)
                     except (fc.AlignmentError, ChunkAlignmentError) as e:
                         failed[window] = f"{type(e).__name__}: {e}"
                         break
                     wrows = []
-                    for v, fr in enumerate(frames):
+                    for v, fr in enumerate(wframes):
                         s = asdict(score_frame(fr["det_xy"], fr["gt_uv"], fr["gt_visible"]))
                         wrows.append(
                             {"detector": label, "prompt": prompt, "threshold": t,
@@ -337,8 +337,8 @@ def run_harness(
     _write_csv(rows, out_csv)
     if failed:
         print(f"{len(failed)} window(s) failed the alignment gate and are excluded:")
-        for w, why in failed.items():
-            print(f"  {w}: {why}")
+        for fw, why in failed.items():
+            print(f"  {fw}: {why}")
     return rows
 
 

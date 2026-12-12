@@ -30,14 +30,9 @@ from bench.k20_diagnosis import (
 )
 from bench.k20_truth import GT_COUNT, cached_fruits, load_true_scene
 from countonce.config import Config
-from countonce.lift import lift_detections
-from countonce.pipeline import (
-    _make_associator,
-    apply_lift_region,
-    filter_by_score,
-    lift_kwargs,
-    nms_per_frame,
-)
+from countonce.detect.base import filter_by_score, nms_per_frame
+from countonce.lift import apply_lift_region, lift_detections
+from countonce.pipeline import _make_associator, lift_kwargs
 
 FIELDS = [
     "k", "sample", "method", "pred", "gt_total", "n_gt_visible", "n_lifted", "n_merges",

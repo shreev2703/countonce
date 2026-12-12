@@ -146,9 +146,10 @@ class GoogleClient:
         from google.genai import types
 
         parts = [types.Part.from_bytes(data=p.read_bytes(), mime_type=_b64(p)[0]) for p in images]
+        contents: list[types.PartUnionDict] = [*parts, prompt]
         r = self._c.models.generate_content(
             model=self.model,
-            contents=[*parts, prompt],
+            contents=contents,
             config=types.GenerateContentConfig(max_output_tokens=max_output_tokens),
         )
         u = r.usage_metadata

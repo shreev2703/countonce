@@ -1359,3 +1359,6 @@ Read-only check of the Zenodo 3712808 download for the oracle-geometry arm of th
 ## B2 (2026-12-12): MCP server moved out of `experimental/` and rebuilt as an API client
 - `experimental/integrations/mcp_server.py` (local `pipeline.run` wrapper, `images` paths) and its test are deleted. The shipped tool is `countonce/mcp_tool.py`: `count_objects(photos, prompt, exemplar?, share?)` is a client of the public `/v1` API, so the user's machine needs no torch/GPU. The `countonce-mcp` console script is back in `pyproject.toml`; the `mcp` extra is pinned `mcp>=1.2,<2` (mcp 2.x renamed `FastMCP`).
 - Result link is the owner-authenticated `/jobs/{id}/result`; a public share link is created only with `share=true` (it exposes the result to anyone holding it).
+
+## E1 (2026-12-12): mypy clean without excluding scripts
+- Bare `mypy` (69 errors in 18 files) and `mypy countonce` now report 0 errors by typing the bench/scripts code; no file is excluded, including the superseded `bench/sc3_explore.py` and `bench/sc3_loso.py` (their `pl.k_grid` monkeypatch became `setattr(pl, ...)`). Bench imports of names re-exported through `countonce.pipeline` now import from the defining modules. No behaviour change intended.

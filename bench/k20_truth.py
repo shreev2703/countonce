@@ -130,5 +130,5 @@ def cached_fruits(fruit: str, out_dir: Path) -> np.ndarray:
     ts = load_true_scene(fruit)
     got = triangulate_fruits(ts)
     out_dir.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(f, **got)
+    np.savez_compressed(f, **got)  # type: ignore[arg-type]
     return np.asarray(got["xyz"])

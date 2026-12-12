@@ -89,7 +89,7 @@ def loso_intervals(
                 sig = [sigma_hat(t.low, t.high) for t in train]
                 scores = normalized_scores([t.y for t in train], [t.count for t in train], sig)
                 out.append(
-                    split_conformal_interval(s.count, sigma_hat(s.low, s.high), scores, level)
+                    split_conformal_interval(s.count, sigma_hat(s.low, s.high), list(scores), level)
                 )
             else:  # jackknife_plus with the global-scale tuned parameter
                 fit, predict = TUNERS["scale"]

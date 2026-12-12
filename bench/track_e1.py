@@ -102,7 +102,7 @@ def score_tracks(
     keep = [bool(f) for v in views for f in win.views[v].in_roi]
     gt = {g for v in views for g in win.views[v].gt_visible}
     return {
-        "pred": count_tracks(flat_ids, keep),
+        "pred": count_tracks([int(t) for t in flat_ids], keep),
         "gt": len(gt),
         "n_dets": int(len(keep)),
         "n_dets_roi": int(sum(keep)),

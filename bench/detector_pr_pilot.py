@@ -20,6 +20,7 @@ import sys
 import tempfile
 from collections import defaultdict
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -62,7 +63,7 @@ def match(dets: list[Detection], gt: list[np.ndarray], thr: float) -> tuple[int,
     for d in kept:
         best, bj = IOU, -1
         for j, g in enumerate(gt):
-            if j not in used and (v := _iou(d.box_xyxy / SCALE, g)) >= best:  # type: ignore[operator]
+            if j not in used and (v := _iou(np.asarray(d.box_xyxy) / SCALE, g)) >= best:
                 best, bj = v, j
         if bj >= 0:
             used.add(bj)
@@ -81,7 +82,7 @@ def _scenes() -> list[tuple[str, str, str]]:
     return sorted(test + val)
 
 
-def run_scene(scene: str, owl, gdino, tmp: Path) -> dict[str, list[list[Detection]]]:  # type: ignore[no-untyped-def]
+def run_scene(scene: str, owl, gdino, tmp: Path) -> dict[str, list[list[Any]]]:  # type: ignore[no-untyped-def]
     from PIL import Image
 
     z = np.load(PILOT / f"{scene}.npz", allow_pickle=True)
@@ -93,16 +94,17 @@ def run_scene(scene: str, owl, gdino, tmp: Path) -> dict[str, list[list[Detectio
     frames = []
     for v in range(len(imgs)):
         p = tmp / f"{scene}_{v}.png"
-        Image.fromarray(imgs[v]).resize((96 * SCALE,) * 2, Image.BICUBIC).save(p)
+        Image.fromarray(imgs[v]).resize((96 * SCALE,) * 2, Image.Resampling.BICUBIC).save(p)
         frames.append(Frame(v, p, 96 * SCALE, 96 * SCALE, f"{scene}{v}"))
     g0 = gt_boxes(ids[0], targets)
     if not g0:
         return {}
     area = [(b[2] - b[0]) * (b[3] - b[1]) for b in g0]
     ex_box = g0[int(np.argsort(area)[len(area) // 2])] * SCALE
-    ex = Exemplar(0, tuple(float(x) for x in ex_box), frames[0].path)  # type: ignore[arg-type]
+    box4 = (float(ex_box[0]), float(ex_box[1]), float(ex_box[2]), float(ex_box[3]))
+    ex = Exemplar(0, box4, frames[0].path)
     rest = frames[1:]
-    out: dict[str, list[list[Detection]]] = {}
+    out: dict[str, list[list[Any]]] = {}
     raw = {
         "prompt": gdino.detect(rest, prompt),
         "owlv2-prompt": owl.detect(rest, prompt),
@@ -119,7 +121,7 @@ def run_scene(scene: str, owl, gdino, tmp: Path) -> dict[str, list[list[Detectio
                     for d in nms_per_frame([x for x in dets if x.frame_id == f.id], 0.5)
                 ]
         out[k] = [[d for d in dets if d.frame_id == f.id] for f in rest]
-    out["_gt"] = [gt_boxes(ids[f.id], targets) for f in rest]  # type: ignore[list-item]
+    out["_gt"] = [gt_boxes(ids[f.id], targets) for f in rest]
     return out
 
 
@@ -145,11 +147,11 @@ def pilot_rows(device: str = "cpu") -> list[dict[str, object]]:
                 for thr in (THRESH, FLOOR):
                     a = agg[(domain, scene, mode, thr)]
                     for dets, gt in zip(per_frame, gts, strict=True):
-                        n, tp = match(dets, gt, thr)  # type: ignore[arg-type]
+                        n, tp = match(dets, gt, thr)
                         a["n"] += 1
                         a["n_det"] += n
                         a["tp"] += tp
-                        a["n_gt"] += len(gt)  # type: ignore[arg-type]
+                        a["n_gt"] += len(gt)
     rows = []
     for (domain, scene, mode, thr), a in sorted(agg.items()):
         p = a["tp"] / a["n_det"] if a["n_det"] else 0.0

@@ -228,8 +228,9 @@ def instance_stats(
             fp += max(len(mem) - 1, 0)
             continue
         vals, cnt = np.unique(known, return_counts=True)
-        t += int(cnt.max()) - 1
-        f += len(known) - int(cnt.max())
+        top = int(np.max(cnt))
+        t += top - 1
+        f += len(known) - top
         fp += len(labs) - len(known)
         impure += int(len(vals) > 1)
         for g in vals:
@@ -248,13 +249,10 @@ def q(x: np.ndarray, p: float) -> float:
 # ------------------------------------------------------------------------------------- driver
 def build_tools(cache_dir: Path) -> tuple[Any, Any]:
     from countonce.config import Config
-    from countonce.pipeline import (
-        CachedDetector,
-        DetectionCache,
-        build_detector,
-        cache_kwargs,
-        wrap_detector,
-    )  # fmt: skip
+    from countonce.detect.cache import CachedDetector, DetectionCache
+    from countonce.optim import wrap_detector
+    from countonce.pipeline import build_detector
+    from countonce.storage.factory import cache_kwargs
 
     conf = Config(assoc="v2", backbone="vggt", cache_dir=cache_dir)
     det = CachedDetector(
@@ -267,8 +265,9 @@ def build_tools(cache_dir: Path) -> tuple[Any, Any]:
 def run_vggt(paths: list[Path], input_size: int, chunk: int | None) -> tuple[Recon, dict[str, Any]]:
     import torch
 
-    from countonce.pipeline import ChunkedReconstructor, make_frames
+    from countonce.pipeline import make_frames
     from countonce.recon.adapter import load_method
+    from countonce.recon.chunked import ChunkedReconstructor
 
     rec = load_method("vggt", input_size=input_size, raise_on_oom=True)
     frames = make_frames(paths, getattr(rec, "preprocess_mode", None))
@@ -303,11 +302,11 @@ def evaluate(
     box_px = float(
         np.median(
             [
-                max(x.det.box_xyxy[2] - x.det.box_xyxy[0], x.det.box_xyxy[3] - x.det.box_xyxy[1])
+                max(x.det.box_xyxy[2] - x.det.box_xyxy[0], x.det.box_xyxy[3] - x.det.box_xyxy[1])  # type: ignore[index]  # noqa: E501
                 for x in ok
             ]
         )
-    )  # type: ignore[index]  # noqa: E501
+    )
     zmed = float(
         np.median(
             [
@@ -397,7 +396,7 @@ def main(argv: list[str] | None = None) -> int:
         f"true fruits recovered {len(fruits)} (known {GT_COUNT[a.scene]}); diam {diam_m:.3f}, nn {nn_gap:.3f}"
     )  # noqa: E501
     conf, detector = build_tools(a.out.parent / "cache" if False else a.cache_dir)
-    from countonce.pipeline import filter_by_score, nms_per_frame
+    from countonce.detect.base import filter_by_score, nms_per_frame
 
     rows: list[dict[str, Any]] = []
     hist: dict[tuple[str, int, str], np.ndarray] = {}

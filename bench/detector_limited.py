@@ -19,6 +19,7 @@ import argparse
 import csv
 import json
 from pathlib import Path
+from typing import Any
 
 import cv2
 import numpy as np
@@ -67,7 +68,7 @@ def components(mask_path: Path) -> list[np.ndarray]:
     return [lab == i for i in range(1, n) if stats[i, cv2.CC_STAT_AREA] >= MIN_AREA]
 
 
-def score_frame(dets: list[dict], comps: list[np.ndarray], thr: float) -> dict[str, int]:
+def score_frame(dets: list[dict[str, Any]], comps: list[np.ndarray], thr: float) -> dict[str, int]:
     kept = sorted((d for d in dets if d["score"] >= thr), key=lambda d: -d["score"])
     matched: set[int] = set()
     tp = dup = fp = 0
@@ -92,12 +93,13 @@ def _on(comp: np.ndarray, cx: int, cy: int, r: int = 3) -> bool:
     )
 
 
-def detect_all(scene: str, prompt: str, tile: int) -> dict[str, list[dict]]:
+def detect_all(scene: str, prompt: str, tile: int) -> dict[str, list[dict[str, Any]]]:
     """Raw detections (score >= FLOOR) per image name, cached as JSON."""
     tag = f"{scene}__{prompt.replace(' ', '_')}__t{tile}"
     f = RAW / f"{tag}.json"
     if f.exists():
-        return json.loads(f.read_text())
+        cached: dict[str, list[dict[str, Any]]] = json.loads(f.read_text())
+        return cached
     from PIL import Image
 
     from countonce.detect.groundingdino import GroundingDinoDetector
@@ -108,7 +110,7 @@ def detect_all(scene: str, prompt: str, tile: int) -> dict[str, list[dict]]:
         from countonce.detect.tiling import TiledDetector
 
         det = TiledDetector(det, tile_size=tile, tile_overlap=0.2)  # type: ignore[assignment]
-    out: dict[str, list[dict]] = {}
+    out: dict[str, list[dict[str, Any]]] = {}
     for i, p in enumerate(sorted((scene_dir(scene) / "images").glob("*.png"))):
         with Image.open(p) as im:
             w, h = im.size
@@ -124,7 +126,7 @@ def detect_all(scene: str, prompt: str, tile: int) -> dict[str, list[dict]]:
     return out
 
 
-def frame_rows(scene: str, prompt: str, tile: int) -> list[dict]:
+def frame_rows(scene: str, prompt: str, tile: int) -> list[dict[str, Any]]:
     raw = detect_all(scene, prompt, tile)
     rows = []
     for name, dets in sorted(raw.items()):
@@ -133,7 +135,7 @@ def frame_rows(scene: str, prompt: str, tile: int) -> list[dict]:
     return rows
 
 
-def max_recall(rows: list[dict], gt: int) -> float:
+def max_recall(rows: list[dict[str, Any]], gt: int) -> float:
     """SC7: Max over the k sampled photos of correct detections / GT, mean over k and samples."""
     names = sorted(r["frame"] for r in rows)
     tp = {r["frame"]: r["tp"] for r in rows}
@@ -159,7 +161,7 @@ def real_upper_bound(scene: str) -> float:
     return float(np.mean([min(float(r["pred"]), gt) / gt for r in rows]))
 
 
-def write(path: Path, rows: list[dict]) -> None:
+def write(path: Path, rows: list[dict[str, Any]]) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))

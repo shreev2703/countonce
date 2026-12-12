@@ -11,6 +11,7 @@ import csv
 import json
 from collections import defaultdict
 from pathlib import Path
+from typing import Any
 
 METHODS = ["sum", "max", "median", "tracking", "co_v2_vggt"]
 LABELS = {
@@ -32,8 +33,8 @@ def detector_groups(path: Path = RULE_CSV) -> dict[str, str]:
                 for r in csv.DictReader(f)}  # fmt: skip
 
 
-def build(sweep_csv: Path) -> list[dict]:
-    per_run: dict[tuple, list[float]] = defaultdict(list)
+def build(sweep_csv: Path) -> list[dict[str, Any]]:
+    per_run: dict[tuple[str, ...], list[float]] = defaultdict(list)
     groups = detector_groups()
     with sweep_csv.open() as f:
         for r in csv.DictReader(f):
@@ -42,10 +43,10 @@ def build(sweep_csv: Path) -> list[dict]:
             gt, pred = float(r["gt"]), float(r["pred"])
             dom = "real" if "real" in r["scene_id"] else "synthetic"
             per_run[(dom, r["scene_id"], r["method"], r["n_views"])].append((pred - gt) / gt)
-    scene: dict[tuple, tuple[float, float]] = {}
+    scene: dict[tuple[str, ...], tuple[float, float]] = {}
     for key, v in per_run.items():
         scene[key] = (sum(v) / len(v), sum(abs(x) for x in v) / len(v))
-    agg: dict[tuple, list[tuple[float, float]]] = defaultdict(list)
+    agg: dict[tuple[str, ...], list[tuple[float, float]]] = defaultdict(list)
     for (dom, sc, m, k), val in scene.items():
         for d in (dom, groups[sc]):  # domain rows, plus the detector-limited group split
             agg[(d, m, k)].append(val)
@@ -65,7 +66,7 @@ def build(sweep_csv: Path) -> list[dict]:
     return rows
 
 
-def markdown(rows: list[dict]) -> str:
+def markdown(rows: list[dict[str, Any]]) -> str:
     out = []
     for dom in ["real", "synthetic", *GROUPS]:
         sub = {(r["method"], r["k"]): r for r in rows if r["domain"] == dom}
