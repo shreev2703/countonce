@@ -1133,3 +1133,6 @@ Pivot A v4 (LOSO folds, 144 v4 rows, 0 errors) is complete and committed (`resul
 
 ## 2026-12-12: F5 (E5 incremental vs batch) not run — GPU busy
 - `tmux ls` shows `e4run` alive and `nvidia-smi` reports 92% GPU utilisation, so per the F5 rule nothing was launched. E5 stays `[!]`; no numbers, no hypotheses checked. Re-queue once `e4run` exits (command in the E5 entry above).
+
+## 2026-12-12: F6 (v5 run, P1-P3) not run — GPU busy
+- `tmux e4run` is alive (pid 1000888) and `nvidia-smi` reports 92% GPU utilisation, so per the F5/F6 rule nothing was launched. No v5 outputs, no P1-P3 evaluation, no REPORT "v5 (trim)" section. G-A part 1 stays NOT met (v4, 47.5% at k=10, 72.9% at k=20); v5 is still pre-registered and unrun. Re-queue once `e4run` exits (and E5 has run); commands are in the E6 entry above.
