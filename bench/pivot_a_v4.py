@@ -3,6 +3,8 @@
     python -m bench.pivot_a_v4 run      # v4 on every scene with its LOSO-fold setting (resumable)
     python -m bench.pivot_a_v4 merge    # results/pivot_a/sweep.csv rows + v4 rows -> sweep.csv
 
+``--config`` / ``--out`` (defaults: configs/v4.yaml, results/pivot_a_v4) redirect both stages.
+
 The five original methods are not re-run: their rows (same scenes, same k, same four view samples,
 same prompts) are copied from ``results/pivot_a/sweep.csv`` so v2 and v4 are compared on identical
 runs. v4 settings per scene come from ``configs/v4.yaml`` ``folds`` (tuned on the OTHER eight scenes
@@ -28,6 +30,17 @@ SWEEP = OUT / "sweep.csv"
 OLD_SWEEP = Path("results/pivot_a/sweep.csv")
 METHOD = "co_v4_vggt"
 PROTOCOL = "pivot_a_v4"
+
+
+def point_at(cfg: Path, out: Path) -> None:
+    """Redirect config and outputs (v5 rerun); the defaults are the committed v4 paths.
+
+    The runs CSV is named after the protocol dir: ``pivot_a_v4`` -> ``v4_runs.csv``.
+    """
+    global CFG, OUT, V4_CSV, SWEEP
+    CFG, OUT = cfg, out
+    V4_CSV = out / f"{out.name.removeprefix('pivot_a_')}_runs.csv"
+    SWEEP = out / "sweep.csv"
 
 
 def scene_config(spec: dict[str, Any], fold: dict[str, Any]) -> Any:
@@ -65,7 +78,7 @@ def run(spec: dict[str, Any]) -> int:
 
     folds = spec.get("folds")
     if not folds:
-        print("configs/v4.yaml has no folds: run bench.v4_loso run + select first", file=sys.stderr)
+        print(f"{CFG} has no folds: run bench.v4_loso run + select first", file=sys.stderr)
         return 2
     OUT.mkdir(parents=True, exist_ok=True)
     totals = [0, 0, 0]
@@ -103,11 +116,14 @@ def merge() -> int:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("stage", choices=["run", "merge"])
+    p.add_argument("--config", type=Path, default=CFG, help="spec with the selected folds")
+    p.add_argument("--out", type=Path, default=OUT, help="output dir (runs CSV, sweep.csv, runs/)")
     a = p.parse_args(argv)
+    point_at(a.config, a.out)
     if a.stage == "merge":
         return merge()
     with running_marker(OUT):
-        return run(yaml.safe_load(CFG.read_text()))
+        return run(yaml.safe_load(a.config.read_text()))
 
 
 if __name__ == "__main__":

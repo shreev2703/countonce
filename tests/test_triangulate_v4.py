@@ -208,3 +208,50 @@ def test_v4_config_and_alias_declare_grid_before_folds():
         Config(**{**spec["fixed"], **{k: v for k, v in cell.items() if k != "name"}})
     if spec.get("folds"):
         assert all(f["cell"] in names for f in spec["folds"].values())
+
+
+def _outlier_track():
+    """One object seen in 6 views, one box shifted 12 px: a pose-noisy box on a single track."""
+    recon = make_recon(6)
+    lifted, _ = lifted_scene(recon, objects(1, seed=1), 0.25)
+    box = lifted[2].det.box_xyxy.copy()
+    box[[0, 2]] += 12
+    lifted[2] = LiftedDetection(
+        det=Detection(
+            id=lifted[2].det.id, frame_id=lifted[2].det.frame_id, score=0.9, box_xyxy=box
+        ),
+        xyz=lifted[2].xyz,
+        size=0.25,
+        lift_conf=0.9,
+    )
+    return recon, lifted
+
+
+def _members(recon, lifted, **kw):
+    cfg = V4Config(use_appearance=False, reproj_thr=0.5, **kw)
+    res = V4Associator(cfg).associate(lifted, recon)
+    return sorted(sorted(i.members) for i in res.instances)
+
+
+def test_trim_zero_reproduces_v4_and_trim_changes_outlier_track():
+    recon, lifted = _outlier_track()
+    assert V4Config().trim_frac == 0.0
+    assert _members(recon, lifted, trim_frac=0.0) == _members(recon, lifted)  # flag 0 == v4
+    assert len(_members(recon, lifted, trim_frac=0.0)) == 2  # max-error rule fragments the track
+    assert len(_members(recon, lifted, trim_frac=0.25)) == 1  # trimming the outlier keeps it whole
+    clean, _ = lifted_scene(recon, objects(1, seed=1), 0.25)  # no outlier: trim is a no-op
+    assert _members(recon, clean, trim_frac=0.25) == _members(recon, clean, trim_frac=0.0)
+
+
+def test_v5_config_trim_frac_reaches_associator():
+    from pathlib import Path
+
+    import yaml
+
+    spec = yaml.safe_load(
+        (Path(__file__).resolve().parents[1] / "configs/pivot_a_v5.yaml").read_text()
+    )
+    cfg = Config(**{**spec["fixed"], **{k: v for k, v in spec["grid"][0].items() if k != "name"}})
+    assert cfg.v4_trim_frac == 0.25
+    assert _make_associator(cfg, 3).config.trim_frac == 0.25
+    assert _make_associator(Config(assoc="v4"), 3).config.trim_frac == 0.0

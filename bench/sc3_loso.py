@@ -84,7 +84,8 @@ def fold_table(rows: list[dict[str, str]], order: list[str]) -> dict[str, Any]:
 
 
 def select(spec: dict[str, Any]) -> int:
-    rows = list(csv.DictReader(GRID_CSV.open()))
+    with GRID_CSV.open(newline="") as fh:
+        rows = list(csv.DictReader(fh))
     order = [c["name"] for c in spec["grid"]]
     folds = fold_table(rows, order)
     cells = {c["name"]: c for c in spec["grid"]}
