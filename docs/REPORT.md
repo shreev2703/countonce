@@ -604,6 +604,7 @@ Checkpoint v002 (the E7 seed-0 model, trained on SparseCount-Synth only) was run
 | 10 | 0.621 [0.311, 0.945] | 0.475 [0.294, 0.675] | 0.662 [0.344, 1.006] | +0.042 [0.016, 0.076] | +0.188 [-0.083, 0.502] |
 | 20 | 1.743 [1.045, 2.612] | 0.729 [0.353, 1.167] | 1.871 [1.112, 2.790] | +0.129 [0.058, 0.204] | +1.142 [0.585, 1.730] |
 
+<!-- results/match_v3_sparsecount/val_summary.csv -->
 **What the data say.** The synthetic-val advantage of v3 (E7: assoc F1 0.97 vs 0.58/0.60) does not transfer to real trees. v3 tracks v2 almost exactly at every k (paired differences of at most 0.13 MAPE, with the sign flipping from slightly better at k=3 to worse at k=10 and 20). Against v4, v3 is better only at k=3 (CI excludes 0) and clearly worse at k=20 (+1.14, CI excludes 0); at k=5 and k=10 the CIs include 0. At k=20 both v2 and v3 overcount heavily (MAPE above 1.7) while v4's triangulated merging holds it near 0.73. The shared failure mode is duplicate instances from many views, which a model trained on clean synthetic detections (no false positives or drops, exact depth) does not learn to merge.
 
 Caveats: 9 trees from one dataset, so the CIs are wide; the training distribution is synthetic and cleaner than a real detector's output. This is real-data evidence for gate G4, not the G4 decision, which needs the owner's own captures (H1). Files: `results/match_v3_real/{v3_runs.csv,v3_vs_v2_v4_by_k.csv,finding.json}`. The SparseCount-Synth test-split `baseline-v3` submission is still pending (needs the E4 recon cache to finish).
