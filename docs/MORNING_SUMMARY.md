@@ -1,3 +1,30 @@
+# Morning summary (2026-12-12, Z-MORNING-4 refresh: moving-scene fix, G2-G7)
+
+Branch `overnight/20261211`, everything committed locally, **nothing pushed or deployed**. `web/` untouched (UI session works in `~/countonce-ui`). This section supersedes the gate table and blocker list below where they differ. Related: `docs/STATUS.md`, `docs/GATES.md` "Z-MORNING-4", `docs/TOP_1_PERCENT_ROADMAP.md`.
+
+## Gates (exact status at Z-MORNING-4)
+| Gate | Status | Evidence |
+|---|---|---|
+| **G-A part 1** | **NOT met** | v4 47.5% at k=10, 72.9% at k=20. Clean v5 rerun **running** in `tmux v5run` (started 15:22, about 9-11 h), P1-P3 not evaluated. |
+| **G-A part 2** | **NOT met** (scored) | 79/79 test scenes at k=5: countonce-v4 131% [101, 164] vs Max 95%, Median 81%; v4 with true cameras 126%, so the detector dominates on Synth. `bench/sparsecount/submissions/scores.csv`. |
+| **G-B / G-C** | **NOT measured** | unchanged: no hosted instance, no own captures. |
+| **G4** | **Evidence negative, not decided** | frozen v3: worse than v4 on real trees (F7) and 432% on Synth test, about Sum. Decision needs H1. |
+
+## What changed
+- **ERR_MOVING_SCENE false positives fixed.** The old A4 rule counted pose-noise refusals as motion: 403 of 583 static runs refused. Refusal now needs a pose-consistent static majority; v5 runs `static_check: warn` like v4. Poisoned v5 data wiped. DEVIATIONS "G6".
+- **G2** E4 scored (above). **G3** `.venv` healthy: filtered pytest 1527 pass, 0 env failures. **G5** E5: incremental = batch + stale objects in 36/36 rows (+118/+222/+166 at k=12); A5's criterion fails on real trees. **G4** v3 row added. **G7** adapter + CPU test committed; the run is chained to start when `v5run` exits.
+- Phase 1-2: zero-token scout (`scripts/scout_intel.py`, `docs/intel/`), `docs/TOP_1_PERCENT_ROADMAP.md` (5 falsifiable G-A upgrades, 5 product upgrades, web cut list; copy in `~/countonce-ui/docs/UI_BRIEF.md`).
+
+## Next (no owner needed)
+1. When `logs/v5_run.log` ends with `V5_PIPELINE_DONE`: apply P1-P3 only (thresholds in GATES Z-MORNING-4), commit `results/v5/` and `results/pivot_a_v5/` whitelisted files, REPORT "v5 (trim)".
+2. When `logs/g7_failure_sources.log` ends with `EXIT 0`: whitelist and commit `results/failure_sources_sparsecount*`, add a REPORT section (perturbed-oracle geometry caveat).
+3. Then roadmap #1 (noise-calibrated gate) and #3 (k stopping rule, CPU only), each pre-registered first.
+
+## Owner-only checklist
+Unchanged from Z-MORNING-3 below (capture day H1, interviews, Modal and Vercel credentials, G-B test, Fuji A14 decision, accept or override G-A, pre-push audit, keys and files, demo video). New: decide whether the leaderboard should headline k=5 on all 79 test scenes (now) or keep a FruitNeRF-only k=10 view.
+
+---
+
 # Morning summary (2026-12-12, Z-MORNING-3 refresh: G1-G7)
 
 Branch `overnight/20261211`, everything committed locally, **nothing pushed or deployed**. Related: `docs/STATUS.md`, `docs/GATES.md`. The Z-MORNING-2 and earlier summaries follow unchanged; this section supersedes their gate tables and blocker lists where they differ.

@@ -92,6 +92,13 @@ evidence about real-model accuracy.
 - Leaderboard: `baseline-vlm` added (E3); scene sets differ across rows. **E4 (all methods on the 79 Synth test scenes) is running, not finished**, so no CountOnce Synth score is committed. **E5 (incremental vs batch) is blocked on the GPU**: harness and test exist, no result, no claim about the A5 "within 1 of batch" contract.
 - CI: mypy clean (E1), web e2e green (E2).
 
+## Update 2026-12-12 (Z-MORNING-4: ERR_MOVING_SCENE fix, G2-G5 done, G6 running, G7 queued)
+
+- **G-A part 1 NOT met** (v5 running, P1-P3 not evaluated). **G-A part 2 NOT met** (scored now: v4 131% vs Max 95% / Median 81% on 79 test scenes, k=5). **G-B, G-C not measured.** **G4: real-data evidence negative on both FruitNeRF and Synth test (v3 432% there, about Sum); decision still needs H1.**
+- Static-scene check (A4): synthetic-tested for both directions now (static scenes with 0.5-3 deg pose noise never refused; moved objects with exact poses still refused). Real-model behaviour: the poisoned v5 grid showed the old rule refusing 403/583 static runs; the new rule is exercised by the v5 rerun (warn mode).
+- Incremental engine (A5): **held-out real result is negative**: drifts above batch by the stale-object count (`results/incremental_vs_batch.csv`).
+- `.venv` healthy (numpy 2, pyarrow, pycolmap; torch 2.11+cu128 kept). Detail: `docs/GATES.md` "Z-MORNING-4", `docs/MORNING_SUMMARY.md`.
+
 ## Update 2026-12-12 (Z-MORNING-3, G1-G7)
 
 - **G-A part 1 NOT met; G-A part 2 moot, scoring not finalized; G-B and G-C not measured; G4 partial, undecided.** The v5 candidate is running (G6), no result, so P1-P3 are not evaluated.
