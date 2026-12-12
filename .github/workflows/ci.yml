@@ -83,6 +83,20 @@ jobs:
       - name: Demo assets check
         run: python scripts/build_demo.py --check
 
+  reproduce-cpu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install
+        run: pip install -e .[dev,test,data]
+      # CPU-only: rebuild Pivot A / K20 tables and the SparseCount baseline scores from committed files
+      - name: Reproduce from committed files
+        run: make reproduce-cpu FIGURES=warn
+
   web:
     runs-on: ubuntu-latest
     defaults:

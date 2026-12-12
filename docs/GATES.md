@@ -1026,3 +1026,5 @@ Pivot A v4 (LOSO folds, 144 v4 rows, 0 errors) is complete and committed (`resul
 - Status: code + CPU tests done (`countonce/incremental.py`, `tests/test_incremental.py`, `countonce count --incremental`). RTX 5070 latency committed in `results/incremental_latency.csv` (tree_01, 12 photos, VGGT + GDINO, v4; recon dominates and grows ~0.5-0.9 s per added photo, 3.3 s at 5 photos to 8.9 s at 12).
 - **Pending:** the L4 column. Needs Modal credentials; run `python -m bench.incremental_latency --device l4` on the worker and append (same CSV, `device` column).
 - Not a count-accuracy result: the real-tree counts in the CSV (57 -> 264) grow as photos are added and were not scored against GT; accuracy evidence is the synthetic known-camera tests only.
+
+**Update 2026-12-11 (D8):** `make reproduce-fruitnerf` now rebuilds the nine-tree results via Pivot A (CPU) instead of stopping at R7; see DEVIATIONS A16. The raw-image runner remains R7-blocked.

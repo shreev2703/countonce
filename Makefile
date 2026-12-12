@@ -1,9 +1,9 @@
 # Thin targets over the rerunnable synthetic-data DAG (stamps decide what actually reruns).
-PYTHON ?= $(shell command -v python3 || command -v python)
+PYTHON ?= $(shell test -x .venv/bin/python && echo .venv/bin/python || command -v python3 || command -v python)
 DAG_CONFIG ?= configs/dag.yaml
 CLI = countonce dag
 
-.PHONY: reproduce-fuji reproduce-fruitnerf sync-results fuji-data-check fruitnerf-data-check dvc-yaml dvc-check paper site dag dag-status dag-force recipe validate episodes train evaluate lint test
+.PHONY: reproduce-pivot-a reproduce-k20 reproduce-sparsecount reproduce-cpu reproduce-fuji reproduce-fruitnerf sync-results fuji-data-check fruitnerf-data-check dvc-yaml dvc-check paper site dag dag-status dag-force recipe validate episodes train evaluate lint test
 
 dag:
 	$(CLI) run --config $(DAG_CONFIG)
@@ -68,11 +68,24 @@ reproduce-fuji: fuji-data-check
 	$(PYTHON) -m bench.fuji_report
 	$(MAKE) sync-results
 
-# FruitNeRF zero-shot: loader check, then the R7 runner (not written yet, so this stops with a
-# clear error rather than faking a run), then the same report + web sync.
-reproduce-fruitnerf: fruitnerf-data-check
-	$(RUN) -m bench.datasets.fruitnerf
-	@test -f scripts/run_fruitnerf.py || { echo "scripts/run_fruitnerf.py not written yet (R7 blocked, see docs/GATES.md)" >&2; exit 2; }
-	$(RUN) scripts/run_fruitnerf.py --config configs/fuji_core.yaml
-	$(PYTHON) -m bench.web_summary
-	$(MAKE) sync-results
+# FruitNeRF zero-shot: the nine-tree results are the Pivot A sweep, so this target rebuilds them from the
+# committed sweep CSVs (CPU, no raw data, no GPU). Per-image re-detection needs data/fruitnerf and the
+# GPU env and is not part of this target (docs/DEVIATIONS.md, A16).
+reproduce-fruitnerf: reproduce-pivot-a
+
+# ---- CPU-only reproduction from committed files (A16) --------------------------------------------
+# Each target rebuilds into a temp dir and compares byte for byte with the committed outputs.
+# FIGURES=warn tolerates PNG byte differences from another matplotlib build (CI uses it).
+FIGURES ?= strict
+REPRO = $(PYTHON) scripts/reproduce_check.py --figures $(FIGURES)
+
+reproduce-pivot-a:
+	$(REPRO) pivot-a
+
+reproduce-k20:
+	$(REPRO) k20
+
+reproduce-sparsecount:
+	$(REPRO) sparsecount
+
+reproduce-cpu: reproduce-pivot-a reproduce-k20 reproduce-sparsecount

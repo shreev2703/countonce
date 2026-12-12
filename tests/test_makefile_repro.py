@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -46,17 +47,27 @@ def test_reproduce_fuji_dry_run_order():
     )
 
 
-def test_reproduce_fruitnerf_dry_run_order():
+def test_reproduce_fruitnerf_points_at_pivot_a():
     out = _dry("reproduce-fruitnerf")
-    _in_order(
-        out,
-        [
-            "-m bench.datasets.fruitnerf",
-            "scripts/run_fruitnerf.py",
-            "-m bench.web_summary",
-            "npm run sync:results",
-        ],
+    assert "reproduce_check.py --figures strict pivot-a" in out
+    assert "run_fruitnerf" not in out
+
+
+def test_cpu_targets_dry_run():
+    out = _dry("reproduce-cpu")
+    _in_order(out, ["reproduce_check.py", "pivot-a", "k20", "sparsecount"])
+
+
+@pytest.mark.parametrize("target", ["pivot-a", "k20", "sparsecount"])
+def test_cpu_reproduce_matches_committed(target):
+    r = subprocess.run(
+        [sys.executable, "scripts/reproduce_check.py", "--figures", "warn", target],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
     )
+    assert r.returncode == 0, r.stdout + r.stderr
 
 
 def test_dry_run_executes_nothing():
