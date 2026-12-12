@@ -3,8 +3,8 @@
 Install and register the server (stdio):
 
 ```bash
-pip install 'countonce[mcp,recon]'
-claude mcp add countonce -- countonce-mcp
+pip install 'countonce[mcp]'
+claude mcp add countonce -e COUNTONCE_API_URL=https://YOUR-API-HOST -e COUNTONCE_API_KEY=co_live_... -- countonce-mcp
 ```
 
 The user attaches four overlapping photos and asks:
@@ -15,10 +15,9 @@ The agent calls the `count_objects` tool:
 
 ```json
 {
-  "images": ["/data/orchard/row3_a.jpg", "/data/orchard/row3_b.jpg",
+  "photos": ["/data/orchard/row3_a.jpg", "/data/orchard/row3_b.jpg",
              "/data/orchard/row3_c.jpg", "/data/orchard/row3_d.jpg"],
-  "prompt": "ripe red apples, not leaves",
-  "config": {"max_frames": 8}
+  "prompt": "ripe red apples, not leaves"
 }
 ```
 

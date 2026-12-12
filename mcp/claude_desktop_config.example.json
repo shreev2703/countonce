@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "countonce": {
+      "command": "countonce-mcp",
+      "env": {
+        "COUNTONCE_API_URL": "https://YOUR-COUNTONCE-API-HOST",
+        "COUNTONCE_API_KEY": "co_live_REPLACE_ME"
+      }
+    }
+  }
+}
