@@ -16,11 +16,7 @@ configure_allocator()  # before anything can import torch
 from countonce.config import Config  # noqa: E402
 
 
-def _parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="countonce", description=__doc__)
-    sub = p.add_subparsers(dest="cmd", required=True)
-
-    r = sub.add_parser("run", help="count instances in images or a video")
+def _add_run_args(r: argparse.ArgumentParser) -> None:
     src = r.add_mutually_exclusive_group(required=True)
     src.add_argument("source", type=Path, nargs="?", help="image directory, image or video file")
     src.add_argument("--images", type=Path, nargs="+", help="image directory or files")
@@ -48,12 +44,27 @@ def _parser() -> argparse.ArgumentParser:
     r.add_argument("--backbone", choices=["vggt", "vggt_omega", "vggt_t3", "colmap", "fixture"])
     r.add_argument(
         "--assoc",
-        choices=["v1", "v2", "v3", "sync"],
+        choices=["v1", "v2", "v3", "v4", "sync"],
         help=f"associator (default: {Config.model_fields['assoc'].default})",
     )
     r.add_argument("--v3-checkpoint", type=Path, help="matcher checkpoint for --assoc v3")
     r.add_argument("--out", type=Path)
     r.add_argument("--fps", type=float)
+
+
+def _parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="countonce", description=__doc__)
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    r = sub.add_parser("run", help="count instances in images or a video")
+    _add_run_args(r)
+    c = sub.add_parser("count", help="count with a growing photo set (--incremental demo)")
+    _add_run_args(c)
+    c.add_argument(
+        "--incremental",
+        action="store_true",
+        help="add photos one at a time, keeping object ids stable; prints the count after each",
+    )
 
     e = sub.add_parser("env", help="check the Python/GPU environment")
     e.add_argument("--out", type=Path, default=Path("results/env.json"))
@@ -1380,6 +1391,44 @@ def _profile(args: argparse.Namespace) -> int:
     return 0
 
 
+def _count_incremental(args: argparse.Namespace) -> int:
+    """Local demo of the A5 engine: photo by photo, print the count and id changes."""
+    from countonce.incremental import count_incremental, new_state
+    from countonce.pipeline import build_detector, build_reconstructor, collect_paths
+
+    base = Config.from_yaml(args.config) if args.config else Config()
+    config = base.with_overrides(
+        detector=args.detector,
+        backbone=args.backbone,
+        assoc=args.assoc or "v4",
+        out_dir=args.out,
+        fps=args.fps,
+    )
+    inputs = args.images if args.images is not None else (args.source or args.video)
+    if isinstance(inputs, list) and len(inputs) == 1:
+        inputs = inputs[0]
+    if config.backbone == "fixture" and "scene" not in config.backbone_options:
+        if isinstance(inputs, Path) and inputs.is_dir():
+            opts = {**config.backbone_options, "scene": str(inputs / "scene.json")}
+            config = config.model_copy(update={"backbone_options": opts})
+    try:
+        paths = collect_paths(inputs, config.out_dir, config.fps)
+        state = new_state(build_detector(config), build_reconstructor(config), args.prompt, config)
+        for p in paths:
+            before = set(state.objects)
+            state = count_incremental(state, p)
+            h = state.history[-1]
+            print(
+                f"photo {state.n_photos}: count={state.count} "
+                f"new_ids={sorted(set(state.objects) - before)} total_s={h['total_s']:.2f}"
+            )
+    except (NotImplementedError, FileNotFoundError, ValueError) as exc:
+        print(f"countonce: error: {exc}", file=sys.stderr)
+        return 2
+    print(f"{args.prompt}: {state.count} (incremental, {state.n_photos} photos)")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     configure_allocator()
     args = _parser().parse_args(argv)
@@ -1461,6 +1510,8 @@ def main(argv: list[str] | None = None) -> int:
 
     from countonce.pipeline import run
 
+    if args.cmd == "count" and args.incremental:
+        return _count_incremental(args)
     base = Config.from_yaml(args.config) if args.config else Config()
     config = base.with_overrides(
         detector=args.detector,
