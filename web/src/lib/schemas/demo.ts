@@ -1,10 +1,10 @@
 /**
  * Demo asset manifest (`web/public/demo/<scene>/manifest.json`), written by
  * `scripts/build_demo.py` (countonce/export/demo.py). Versions must match the backend:
- * `CURRENT_VERSION` from result.ts, the `CPC1` point format below.
+ * `SUPPORTED_VERSIONS` from result.ts, the `CPC1` point format below.
  */
 import { z } from "zod";
-import { CURRENT_VERSION } from "./result";
+import { SUPPORTED_VERSIONS } from "./result";
 import { POINTS_FORMAT_VERSION } from "./points";
 
 export { parsePoints, POINTS_FORMAT_VERSION, POINTS_HEADER_BYTES } from "./points";
@@ -13,7 +13,8 @@ export const DEMO_FORMAT_VERSION = "1";
 
 export const DemoManifest = z.strictObject({
   demo_format_version: z.literal(DEMO_FORMAT_VERSION),
-  schema_version: z.literal(CURRENT_VERSION),
+  // Stored demo assets keep the version they were built at; parseResult upgrades them on load.
+  schema_version: z.enum(SUPPORTED_VERSIONS),
   points_format_version: z.literal(POINTS_FORMAT_VERSION),
   scene_id: z.string(),
   label: z.string(),
@@ -27,7 +28,8 @@ export const DemoManifest = z.strictObject({
 
 
 export const EvidenceFile = z.strictObject({
-  schema_version: z.literal(CURRENT_VERSION),
+  // Stored demo assets keep the version they were built at; parseResult upgrades them on load.
+  schema_version: z.enum(SUPPORTED_VERSIONS),
   scene_id: z.string(),
   evidence: z.array(
     z.strictObject({

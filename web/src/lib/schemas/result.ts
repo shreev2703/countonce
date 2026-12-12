@@ -9,7 +9,7 @@
  */
 import { z } from "zod";
 
-export const CURRENT_VERSION = "1.1";
+export const CURRENT_VERSION = "1.2";
 
 const xyz = z.tuple([z.number(), z.number(), z.number()]);
 
@@ -101,6 +101,14 @@ export const ResultV11 = z.strictObject({
   cameras: z.array(CameraRecord).default([]),
 });
 
+// 1.2 adds no fields: it documents the `moving_objects` warning and ERR_MOVING_SCENE (A4).
+export const ResultV12 = z.strictObject({
+  ...resultV1Shape,
+  schema_version: z.literal("1.2"),
+  detections: z.array(DetectionRecord).default([]),
+  cameras: z.array(CameraRecord).default([]),
+});
+
 export const Marker = z.strictObject({
   id: z.number().int(),
   xyz,
@@ -113,7 +121,7 @@ export const Marker = z.strictObject({
 
 // Backend `MarkersV1` is one model used for both versions (only schema_version differs).
 export const Markers = z.strictObject({
-  schema_version: z.enum(["1.0", "1.1"]),
+  schema_version: z.enum(["1.0", "1.1", "1.2"]),
   count: z.number().int().min(0),
   interval_low: z.number().int(),
   interval_high: z.number().int(),
@@ -121,7 +129,7 @@ export const Markers = z.strictObject({
   markers: z.array(Marker).default([]),
 });
 
-export type Result = z.infer<typeof ResultV11>;
+export type Result = z.infer<typeof ResultV12>;
 export type MarkersDoc = z.infer<typeof Markers>;
 
 export class SchemaVersionError extends Error {
@@ -131,7 +139,7 @@ export class SchemaVersionError extends Error {
   }
 }
 
-export const SUPPORTED_VERSIONS = ["1.0", "1.1"] as const;
+export const SUPPORTED_VERSIONS = ["1.0", "1.1", "1.2"] as const;
 
 function versionOf(raw: unknown): string {
   const v = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>).schema_version : undefined;
@@ -151,6 +159,7 @@ const UPGRADERS: Record<string, (raw: Record<string, unknown>) => Record<string,
     }
     return out;
   },
+  "1.1": (raw) => ({ ...raw, schema_version: "1.2" }),
 };
 
 function upgrade(raw: unknown): Record<string, unknown> {
@@ -168,7 +177,7 @@ function upgrade(raw: unknown): Record<string, unknown> {
 /** Validate (and upgrade, if old) a raw `result.json`. Throws SchemaVersionError / ZodError. */
 export function parseResult(raw: unknown): Result {
   versionOf(raw);
-  return ResultV11.parse(upgrade(raw));
+  return ResultV12.parse(upgrade(raw));
 }
 
 /** Validate (and upgrade, if old) a raw `markers.json`. */

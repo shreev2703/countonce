@@ -23,7 +23,7 @@ from countonce.detect.prompts import (
     negatives_supported,
     parse_prompt,
 )
-from countonce.errors import ErrorCode, MediaError
+from countonce.errors import ErrorCode, MediaError, MovingSceneError
 from countonce.explain import build_camera_records, build_detection_records
 from countonce.export import export_all
 from countonce.ingest.frames import IMAGE_EXTS, drop_blurry, extract_frames
@@ -57,7 +57,12 @@ from countonce.types import (
     ModelVersions,
 )
 from countonce.types import Recon as DenseRecon
-from countonce.warnings import assess_quality, negatives_ignored_warning, zero_count_warning
+from countonce.warnings import (
+    assess_quality,
+    moving_scene_check,
+    negatives_ignored_warning,
+    zero_count_warning,
+)
 
 log = logging.getLogger(__name__)
 
@@ -258,6 +263,7 @@ def _make_base_associator(config: Config, k: float) -> Associator:
                 support_weight=config.v4_support_weight,
                 reproj_thr=config.v4_reproj_thr,
                 merge_radius=config.v4_merge_radius * scale,
+                moving_resid=config.v4_moving_resid,
                 cannot_link=config.cannot_link,
                 use_appearance=config.appearance,
             ),
@@ -610,6 +616,13 @@ def _run(
             per_frame[ld.det.frame_id] += 1
 
     count = len(clustered.instances)
+    moving_warn, refuse_moving = (
+        moving_scene_check(clustered.instances, config.warning_thresholds())
+        if config.static_check != "off"
+        else (None, False)
+    )
+    if refuse_moving and config.static_check == "refuse" and moving_warn is not None:
+        raise MovingSceneError(moving_warn["message"], tip=moving_warn["fix"])
     quality = assess_quality(
         n_frames=len(frames),
         count=count,
@@ -633,7 +646,11 @@ def _run(
         count=count,
         interval=interval,
         confidence_method="sensitivity",
-        warnings=quality + neg_warnings + interval_warnings + ([zero_warn] if zero_warn else []),
+        warnings=quality
+        + ([moving_warn] if moving_warn else [])
+        + neg_warnings
+        + interval_warnings
+        + ([zero_warn] if zero_warn else []),
         model_versions=ModelVersions(
             detector=f"{det.name}@{det.version}", backbone=recon.backbone, associator=config.assoc
         ),

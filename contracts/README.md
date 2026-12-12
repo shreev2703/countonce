@@ -6,7 +6,7 @@ the consumer's task file.
 
 | File | Producer | Consumer | Status |
 |---|---|---|---|
-| `result.schema.json` | engine (`countonce/types.py`) | web, api, mcp | current, `schema_version` 1.1 |
+| `result.schema.json` | engine (`countonce/types.py`) | web, api, mcp | current, `schema_version` 1.2 |
 | `openapi.yaml` | `countonce/api/app.py` (generated) | web, mcp, app | current; `python scripts/export_contracts.py` |
 | `capture_session.schema.json` | engine + api | app (PWA) | planned, version 0.1 |
 

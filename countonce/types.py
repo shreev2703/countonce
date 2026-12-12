@@ -12,7 +12,7 @@ from typing import Any, cast
 
 import numpy as np
 
-SCHEMA_VERSION = "1.1"
+SCHEMA_VERSION = "1.2"
 
 DETECTION_STATUSES = ("new", "duplicate", "rejected")
 LIFT_FAIL_REASONS = ("low_conf", "privacy_mask", "too_few_pixels", "outside_recon")

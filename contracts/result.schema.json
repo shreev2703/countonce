@@ -3,10 +3,24 @@
   "$id": "https://countonce.invalid/contracts/result.schema.json",
   "title": "CountOnce result.json",
   "description": "Output of the engine (countonce.types.CountResult.to_dict). schema_version is bumped on any breaking or additive change; lane A bumps it and notes the change in TASKS_LANE_B.md.",
+  "x-changelog": {
+    "1.2": "A4 static-scene check. No new fields. Objects the engine thinks moved between photos carry instances[].possibly_moving = true. Above 10% of objects flagged (min 5 objects) warnings[] gains code 'moving_objects' (message + fix, see x-moving-scene); above 30% the run is refused with error code ERR_MOVING_SCENE and no result.json is written. Older 1.0/1.1 documents are upgraded on load (version change only)."
+  },
+  "x-moving-scene": {
+    "warn_above_fraction": 0.10,
+    "refuse_above_fraction": 0.30,
+    "min_instances": 5,
+    "warning_code": "moving_objects",
+    "warning_message": "{moved} of {n} objects ({pct}) look like they moved between photos and may be counted more than once.",
+    "warning_fix": "Retake the photos without moving the objects, or check the flagged objects in the overlay.",
+    "refusal_error_code": "ERR_MOVING_SCENE",
+    "refusal_message": "{moved} of {n} objects ({pct}) look like they moved between photos, so the count cannot be trusted.",
+    "refusal_tip": "Retake all photos in one short session without moving or touching the objects."
+  },
   "type": "object",
   "required": ["schema_version", "prompt", "count", "interval", "model_versions", "input_hash", "instances"],
   "properties": {
-    "schema_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+$", "const": "1.1"},
+    "schema_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+$", "const": "1.2"},
     "prompt": {"type": "string"},
     "count": {"type": "integer", "minimum": 0},
     "interval": {

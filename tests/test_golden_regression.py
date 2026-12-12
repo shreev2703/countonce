@@ -58,7 +58,7 @@ def test_result_schema_is_stable(golden_run):
     _, raw = golden_run
     assert set(raw) == RESULT_KEYS
     # Pinned literal: a schema version bump must be a conscious change to this test.
-    assert raw["schema_version"] == "1.1" == schemas.CURRENT_VERSION
+    assert raw["schema_version"] == "1.2" == schemas.CURRENT_VERSION
     assert set(raw["interval"]) == INTERVAL_KEYS
     assert raw["instances"]
     assert all(set(i) == INSTANCE_KEYS for i in raw["instances"])

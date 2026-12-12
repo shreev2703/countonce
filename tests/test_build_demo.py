@@ -48,7 +48,7 @@ def test_stale_manifest_version_fails(built: Path, tmp_path: Path) -> None:
     shutil.copytree(built, tmp_path / "d")
     mf = tmp_path / "d" / "tiny" / "manifest.json"
     man = json.loads(mf.read_text())
-    man["schema_version"] = "1.0"
+    man["schema_version"] = "0.9"
     mf.write_text(json.dumps(man))
     with pytest.raises(DemoVersionError, match="rebuild"):
         check_demo(tmp_path / "d", ROOT)

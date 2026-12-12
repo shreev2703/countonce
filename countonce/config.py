@@ -94,6 +94,11 @@ class Config(BaseModel):
     v4_support_weight: float = Field(0.5, ge=0)  # third-view support weight in the pair cost
     v4_reproj_thr: float = Field(0.5, gt=0)  # track triangulation check
     v4_merge_radius: float = Field(0.5, gt=0)  # track-track merge radius in object sizes
+    v4_moving_resid: float = Field(0.3, gt=0)  # A4: flag tracks with reprojection error / size >=
+    # Static-scene check (A4): "refuse" raises ERR_MOVING_SCENE above
+    # ``warnings.moving_refuse_fraction`` flagged objects, "warn" only adds the warning, "off"
+    # skips it. Benchmarks that must always produce a count can set "warn".
+    static_check: Literal["refuse", "warn", "off"] = "refuse"
     interval_level: float = Field(0.9, gt=0, lt=1)
     # Interval method (PLAN 8.8). "conformal"/"jackknife_plus" need a calibration artifact
     # (bench.calibration + countonce.conformal.CalibrationArtifact JSON).

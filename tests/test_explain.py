@@ -76,7 +76,7 @@ def test_v1_0_document_is_upgraded_and_explained():
     raw = _raw("1.0")
     assert raw["schema_version"] == "1.0" and "detections" not in raw
     upgraded = schemas.load_result(copy.deepcopy(raw))
-    assert upgraded.schema_version == "1.1" and upgraded.detections == []
+    assert upgraded.schema_version == "1.2" and upgraded.detections == []
 
     e = explain_pair(raw, "0:0", "1:0")  # merged, but no geometry stored in 1.0
     assert e.merged and e.dist_3d_norm == 0.0  # falls back to the logged match evidence
@@ -89,7 +89,7 @@ def test_v1_0_document_is_upgraded_and_explained():
 
 def test_markers_1_0_upgrade():
     m = schemas.load_markers(json.loads((FIX / "v1.0" / "markers.json").read_text()))
-    assert m.schema_version == "1.1"
+    assert m.schema_version == "1.2"
 
 
 def test_cli_text_and_json(tmp_path, capsys):

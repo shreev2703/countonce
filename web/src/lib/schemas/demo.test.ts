@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { DemoManifest, EvidenceFile, parsePoints } from "./demo";
-import { parseMarkers, parseResult } from "./result";
+import { SUPPORTED_VERSIONS, parseMarkers, parseResult } from "./result";
 
 const ROOT = path.resolve(__dirname, "../../../public/demo");
 const scenes = existsSync(ROOT)
@@ -21,7 +21,7 @@ describe("demo assets (built by scripts/build_demo.py)", () => {
     const result = parseResult(json(scene, "result.json"));
     const markers = parseMarkers(json(scene, "markers.json"));
     EvidenceFile.parse(json(scene, "evidence.json"));
-    expect(result.schema_version).toBe(manifest.schema_version);
+    expect(SUPPORTED_VERSIONS).toContain(manifest.schema_version);
     expect(markers.markers).toHaveLength(result.count);
     expect(manifest.count).toBe(result.count);
     for (const [rel, digest] of Object.entries(manifest.files)) {

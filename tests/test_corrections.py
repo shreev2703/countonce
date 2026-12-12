@@ -39,7 +39,7 @@ def test_split(res):
     assert set(new.members) == {"2:0", "3:0"} and _inst_of(out, "0:0").id != new.id
     assert set(_inst_of(out, "0:0").members) == {"0:0", "1:0"}
     assert out.interval.low == 6 and out.config["corrections_applied"][0]["action"] == "split"
-    assert out.schema_version == "1.1"
+    assert out.schema_version == "1.2"
 
 
 def test_merge(res):

@@ -27,6 +27,7 @@ class ErrorCode(StrEnum):
     ERR_INVALID_INPUT = "ERR_INVALID_INPUT"
     ERR_CHUNK_CORRUPT = "ERR_CHUNK_CORRUPT"
     ERR_UPLOAD_INCOMPLETE = "ERR_UPLOAD_INCOMPLETE"
+    ERR_MOVING_SCENE = "ERR_MOVING_SCENE"
 
 
 @dataclass(frozen=True)
@@ -89,6 +90,12 @@ ERROR_INFO: dict[ErrorCode, ErrorInfo] = {
     ErrorCode.ERR_UPLOAD_INCOMPLETE: ErrorInfo(
         False, "Some chunks are still missing. Resume the upload to send them, then finalize."
     ),
+    ErrorCode.ERR_MOVING_SCENE: ErrorInfo(
+        False,
+        "Too many objects seem to have moved between photos, so a reliable count is not "
+        "possible. Retake all photos in one short session without moving or touching the "
+        "objects, or count each group of unmoved objects separately.",
+    ),
 }
 
 
@@ -130,6 +137,12 @@ class CorrectionError(CountOnceError):
     """A user correction was refused (cannot-link violation or invalid reference)."""
 
     code = ErrorCode.ERR_INVALID_CORRECTION
+
+
+class MovingSceneError(CountOnceError):
+    """The scene is not static: too many objects moved between photos (A4)."""
+
+    code = ErrorCode.ERR_MOVING_SCENE
 
 
 class GpuOomError(CountOnceError):

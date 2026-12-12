@@ -25,7 +25,7 @@ import numpy as np
 
 from countonce.config import Config
 from countonce.export.ply import sample_points
-from countonce.schemas import CURRENT_VERSION, load_markers, load_result
+from countonce.schemas import CURRENT_VERSION, UPGRADERS, load_markers, load_result
 from countonce.types import Detection, Frame
 from countonce.types import Recon as DenseRecon
 
@@ -382,7 +382,8 @@ def check_scene(scene_dir: Path) -> None:
     man = json.loads((scene_dir / "manifest.json").read_text())
     if man["demo_format_version"] != DEMO_FORMAT_VERSION:
         raise DemoVersionError(f"{scene_dir}: demo_format_version {man['demo_format_version']}")
-    if man["schema_version"] != CURRENT_VERSION:
+    # Stored assets may be older versions the loaders upgrade (1.1 -> 1.2 changed no fields).
+    if man["schema_version"] != CURRENT_VERSION and man["schema_version"] not in UPGRADERS:
         raise DemoVersionError(
             f"{scene_dir}: assets built for schema {man['schema_version']!r}, "
             f"backend is {CURRENT_VERSION!r}; rebuild with scripts/build_demo.py"

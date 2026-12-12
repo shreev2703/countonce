@@ -52,6 +52,12 @@ class V4Config:
     use_appearance: bool = True
     absorb: bool = True  # let tracks absorb single boxes explained by reprojection
     cannot_link: bool = True  # never two boxes of one view in a track (ablation hook)
+    # Static-scene check (A4): an accepted track whose worst reprojection error / box size is at
+    # least this is flagged ``possibly_moving``; so is any track holding a box that took part in
+    # a union the reprojection check refused (epipolar-consistent boxes that do not triangulate
+    # together). Fixed before any real-data look; keep below ``reproj_thr``.
+    moving_resid: float = 0.3
+    flag_refused: bool = True
 
 
 @dataclass
@@ -240,11 +246,12 @@ class V4Associator:
             d.feat = feats.get(d.ld.det.id)
 
         edges = self._pair_edges(cams, dets)
-        tracks = self._join(cams, dets, edges, res)
+        refused: set[int] = set()
+        tracks = self._join(cams, dets, edges, res, refused)
         self._merge_tracks(cams, dets, tracks)
         if cfg.absorb:
             self._absorb(cams, dets, tracks)
-        self._build(cams, dets, tracks, res)
+        self._build(cams, dets, tracks, res, refused)
         return res
 
     # ------------------------------------------------------------------ pair matching
@@ -393,6 +400,7 @@ class V4Associator:
         dets: list[_Det],
         edges: list[tuple[float, int, int, float, float, float]],
         res: ClusterResult,
+        refused: set[int],
     ) -> list[_Track]:
         cfg = self.config
         uf = _UF(len(dets))
@@ -431,6 +439,8 @@ class V4Associator:
                     reason=reason,
                 )
             )
+            if reason == "reproj_reject":
+                refused.update(ti.members + tj.members)
             if not merged:
                 continue
             uf.parent[rj] = ri
@@ -516,7 +526,12 @@ class V4Associator:
 
     # ------------------------------------------------------------------ output
     def _build(
-        self, cams: _Cams, dets: list[_Det], tracks: list[_Track], res: ClusterResult
+        self,
+        cams: _Cams,
+        dets: list[_Det],
+        tracks: list[_Track],
+        res: ClusterResult,
+        refused: set[int],
     ) -> None:
         cfg = self.config
         ids = [d.ld.det.id for d in dets]
@@ -534,6 +549,11 @@ class V4Associator:
         groups.sort(key=lambda g: min(ids[m] for m in g[0].members))
         for next_id, (tr, tri) in enumerate(groups):
             members = [dets[m] for m in tr.members]
+            moving = any(m.ld.possibly_moving for m in members)
+            if tri:
+                moving = moving or tr.err >= cfg.moving_resid
+            if cfg.flag_refused and not tr.dead and refused.intersection(tr.members):
+                moving = True
             if tri:
                 assert tr.x is not None
                 xyz = cams.c0 + cams.s * tr.x
@@ -557,7 +577,7 @@ class V4Associator:
                     members=sorted(m.ld.det.id for m in members),
                     n_views=len({m.frame_id for m in members}),
                     conf=conf,
-                    possibly_moving=any(m.ld.possibly_moving for m in members),
+                    possibly_moving=moving,
                 )
             )
             best = max(members, key=lambda m: (m.ld.det.score, m.ld.det.id))

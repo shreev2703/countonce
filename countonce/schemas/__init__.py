@@ -12,7 +12,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-CURRENT_VERSION = "1.1"
+CURRENT_VERSION = "1.2"
 
 
 class _Strict(BaseModel):
@@ -109,6 +109,15 @@ class ResultV11(ResultV1):
     cameras: list[CameraRecordModel] = []
 
 
+class ResultV12(ResultV11):
+    """1.2 documents the ``moving_objects`` warning and the ERR_MOVING_SCENE refusal (A4).
+
+    No new fields: ``possibly_moving`` and ``warnings`` already existed.
+    """
+
+    schema_version: str = "1.2"
+
+
 class MarkerModel(_Strict):
     id: int
     xyz: tuple[float, float, float]
@@ -120,7 +129,7 @@ class MarkerModel(_Strict):
 
 
 class MarkersV1(_Strict):
-    schema_version: str = "1.1"
+    schema_version: str = "1.2"
     count: int = Field(ge=0)
     interval_low: int
     interval_high: int
@@ -139,10 +148,19 @@ def _upgrade_1_0(raw: dict[str, Any]) -> dict[str, Any]:
     return raw
 
 
-UPGRADERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {"1.0": _upgrade_1_0}
+def _upgrade_1_1(raw: dict[str, Any]) -> dict[str, Any]:
+    """1.1 -> 1.2: version only (a new warning code, no new fields)."""
+    raw["schema_version"] = "1.2"
+    return raw
 
-_RESULT_MODELS: dict[str, type[BaseModel]] = {"1.0": ResultV1, "1.1": ResultV11}
-_MARKER_MODELS: dict[str, type[BaseModel]] = {"1.0": MarkersV1, "1.1": MarkersV1}
+
+UPGRADERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
+    "1.0": _upgrade_1_0,
+    "1.1": _upgrade_1_1,
+}
+
+_RESULT_MODELS: dict[str, type[BaseModel]] = {"1.0": ResultV1, "1.1": ResultV11, "1.2": ResultV12}
+_MARKER_MODELS: dict[str, type[BaseModel]] = {"1.0": MarkersV1, "1.1": MarkersV1, "1.2": MarkersV1}
 
 
 def _upgrade(raw: dict[str, Any]) -> dict[str, Any]:
@@ -159,9 +177,9 @@ def _upgrade(raw: dict[str, Any]) -> dict[str, Any]:
     return raw
 
 
-def load_result(raw: dict[str, Any]) -> ResultV11:
+def load_result(raw: dict[str, Any]) -> ResultV12:
     """Validate (and upgrade, if old) a raw ``result.json`` dict."""
-    return ResultV11.model_validate(_upgrade(raw))
+    return ResultV12.model_validate(_upgrade(raw))
 
 
 def load_markers(raw: dict[str, Any]) -> MarkersV1:

@@ -51,6 +51,7 @@ HTTP_STATUS: dict[ErrorCode, int] = {
     ErrorCode.ERR_NO_OVERLAP: 422,
     ErrorCode.ERR_INVALID_CORRECTION: 422,
     ErrorCode.ERR_CANNOT_LINK: 409,
+    ErrorCode.ERR_MOVING_SCENE: 422,
     ErrorCode.ERR_UPLOAD_INCOMPLETE: 409,
     ErrorCode.ERR_GPU_OOM: 503,
     ErrorCode.ERR_STORAGE_TRANSIENT: 503,

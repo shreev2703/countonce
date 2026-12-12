@@ -19,6 +19,7 @@ MANY_FAILED_LIFTS = "many_failed_lifts"
 WIDE_RANGE = "wide_range"
 NO_OBJECTS_FOUND = "no_objects_found"
 NEGATIVES_IGNORED = "negative_prompts_ignored"
+MOVING_OBJECTS = "moving_objects"
 
 
 @dataclass
@@ -32,6 +33,11 @@ class WarningThresholds:
     min_range_width: int = 2  # ignore ranges narrower than this many objects
     small_count: int = 2  # counts up to this with an interval reaching 0 count as 'near zero'
     top_below_threshold: int = 3  # labels listed in the no-objects summary
+    # Static-scene check (A4), fixed before any real-data look. Share of counted objects flagged
+    # ``possibly_moving``: warn above the first, refuse (ERR_MOVING_SCENE) above the second.
+    moving_warn_fraction: float = 0.10
+    moving_refuse_fraction: float = 0.30
+    moving_min_instances: int = 5  # below this many objects the fraction is too coarse to judge
 
     @classmethod
     def from_overrides(cls, overrides: Mapping[str, float] | None) -> WarningThresholds:
@@ -58,6 +64,37 @@ def negatives_ignored_warning(detector: str, negatives: Sequence[str]) -> dict[s
         "Use detector 'gdino' for negative-prompt suppression, or review false positives "
         "with the correction tools.",
     )
+
+
+def moving_scene_check(
+    instances: Sequence[Instance], thresholds: WarningThresholds | None = None
+) -> tuple[dict[str, str] | None, bool]:
+    """A4 static-scene rule -> ``(warning or None, refuse)``.
+
+    The fraction is flagged objects / all counted objects, so it does not depend on scene scale.
+    """
+    th = thresholds or WarningThresholds()
+    n = len(instances)
+    if n < th.moving_min_instances:
+        return None, False
+    moved = sum(i.possibly_moving for i in instances)
+    frac = moved / n
+    if frac > th.moving_refuse_fraction:
+        return _w(
+            MOVING_OBJECTS,
+            f"{moved} of {n} objects ({frac:.0%}) look like they moved between photos, so the "
+            "count cannot be trusted.",
+            "Retake all photos in one short session without moving or touching the objects.",
+        ), True
+    if frac > th.moving_warn_fraction:
+        return _w(
+            MOVING_OBJECTS,
+            f"{moved} of {n} objects ({frac:.0%}) look like they moved between photos and may "
+            "be counted more than once.",
+            "Retake the photos without moving the objects, or check the flagged objects "
+            "in the overlay.",
+        ), False
+    return None, False
 
 
 def assess_quality(
