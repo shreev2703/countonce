@@ -94,7 +94,9 @@ def test_committed_fruitnerf_scenes_are_attributed_and_fuji_free() -> None:
         assert "fuji" not in prov.read_text().lower()
         if "fruitnerf" in prov.parent.name:
             s = meta["source"]
-            assert s["license"] == "CC BY 4.0" and s["url"] == "https://meyerls.github.io/fruit_nerf"
+            assert (
+                s["license"] == "CC BY 4.0" and s["url"] == "https://meyerls.github.io/fruit_nerf"
+            )
             assert "Lukas Meyer" in s["authors"] and "Marc Stamminger" in s["authors"]
             assert meta["synthetic"] is False
     assert not [p for p in (web / "public").rglob("*") if "fuji" in p.name.lower()]

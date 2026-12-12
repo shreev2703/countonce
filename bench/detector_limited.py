@@ -35,14 +35,21 @@ MIN_AREA = 20
 THRESHOLD_RECALL = 0.20  # SC7
 KS = (3, 5, 10, 20)
 SAMPLES: tuple[int | None, ...] = (0, 1, 2, None)  # random0-2 (seed base*1000+i, base 0) + even
-COLOUR = {"mango": "green", "apple": "red", "lemon": "yellow", "plum": "purple"}  # task names "green fruit" for mango; others by analogy
+COLOUR = {
+    "mango": "green",
+    "apple": "red",
+    "lemon": "yellow",
+    "plum": "purple",
+}  # task names "green fruit" for mango; others by analogy
 TILE = 640
 MAIN_PROMPT = "fruit"
 
 
 def scene_dir(scene: str) -> Path:
     key = scene.removeprefix("fruitnerf_synth_")
-    return next(p for p in sorted(SYN.iterdir()) if f"_{key}_tree" in p.name and "SAM" not in p.name)
+    return next(
+        p for p in sorted(SYN.iterdir()) if f"_{key}_tree" in p.name and "SAM" not in p.name
+    )
 
 
 def synth_scenes() -> list[str]:
@@ -80,7 +87,9 @@ def score_frame(dets: list[dict], comps: list[np.ndarray], thr: float) -> dict[s
 
 def _on(comp: np.ndarray, cx: int, cy: int, r: int = 3) -> bool:
     h, w = comp.shape
-    return bool(comp[max(cy - r, 0) : min(cy + r + 1, h), max(cx - r, 0) : min(cx + r + 1, w)].any())
+    return bool(
+        comp[max(cy - r, 0) : min(cy + r + 1, h), max(cx - r, 0) : min(cx + r + 1, w)].any()
+    )
 
 
 def detect_all(scene: str, prompt: str, tile: int) -> dict[str, list[dict]]:
@@ -129,7 +138,9 @@ def max_recall(rows: list[dict], gt: int) -> float:
     names = sorted(r["frame"] for r in rows)
     tp = {r["frame"]: r["tp"] for r in rows}
     vals = [
-        max(tp[p.name] for p in sample_frames([Path(n) for n in names], k, None if s is None else s))
+        max(
+            tp[p.name] for p in sample_frames([Path(n) for n in names], k, None if s is None else s)
+        )
         / gt
         for k in KS
         for s in SAMPLES
@@ -138,8 +149,11 @@ def max_recall(rows: list[dict], gt: int) -> float:
 
 
 def real_upper_bound(scene: str) -> float:
-    rows = [r for r in csv.DictReader(open("results/pivot_a/sweep.csv")) if r["scene_id"] == scene
-            and r["method"] == "max" and r["status"] == "ok"]
+    rows = [
+        r
+        for r in csv.DictReader(open("results/pivot_a/sweep.csv"))
+        if r["scene_id"] == scene and r["method"] == "max" and r["status"] == "ok"
+    ]
     gt = float(rows[0]["gt"])
     return float(np.mean([min(float(r["pred"]), gt) / gt for r in rows]))
 
@@ -158,17 +172,33 @@ def cmd_rule() -> None:
         rows = frame_rows(sc, MAIN_PROMPT, 0)
         frames += rows
         gt = gt_count(sc)
-        out.append({
-            "scene": sc, "domain": "synthetic", "gt": gt, "basis": "exact (masks)",
-            "max_recall": round(max_recall(rows, gt), 4),
-            "mean_det_per_frame": round(np.mean([r["n_det"] for r in rows]), 2),
-            "mean_true_visible_per_frame": round(np.mean([r["n_true"] for r in rows]), 2),
-            "mean_frame_recall": round(sum(r["tp"] for r in rows) / max(sum(r["n_true"] for r in rows), 1), 4),
-            "mean_frame_precision": round(sum(r["tp"] for r in rows) / max(sum(r["n_det"] for r in rows), 1), 4),
-        })
+        out.append(
+            {
+                "scene": sc,
+                "domain": "synthetic",
+                "gt": gt,
+                "basis": "exact (masks)",
+                "max_recall": round(max_recall(rows, gt), 4),
+                "mean_det_per_frame": round(np.mean([r["n_det"] for r in rows]), 2),
+                "mean_true_visible_per_frame": round(np.mean([r["n_true"] for r in rows]), 2),
+                "mean_frame_recall": round(
+                    sum(r["tp"] for r in rows) / max(sum(r["n_true"] for r in rows), 1), 4
+                ),
+                "mean_frame_precision": round(
+                    sum(r["tp"] for r in rows) / max(sum(r["n_det"] for r in rows), 1), 4
+                ),
+            }
+        )
     for sc in sorted(p.name for p in DS.iterdir() if "real" in p.name):
-        out.append({"scene": sc, "domain": "real", "gt": gt_count(sc), "basis": "upper bound (no masks)",
-                    "max_recall": round(real_upper_bound(sc), 4)})
+        out.append(
+            {
+                "scene": sc,
+                "domain": "real",
+                "gt": gt_count(sc),
+                "basis": "upper bound (no masks)",
+                "max_recall": round(real_upper_bound(sc), 4),
+            }
+        )
     for r in out:
         r["detector_limited"] = r["max_recall"] < THRESHOLD_RECALL
     keys = sorted({k for r in out for k in r})
@@ -183,21 +213,36 @@ def cmd_rule() -> None:
 
 def cmd_variants() -> None:
     rule = list(csv.DictReader(open(OUT / "recall_rule.csv")))
-    flagged = [r["scene"] for r in rule if r["detector_limited"] == "True" and r["domain"] == "synthetic"]
+    flagged = [
+        r["scene"] for r in rule if r["detector_limited"] == "True" and r["domain"] == "synthetic"
+    ]
     res, frames = [], []
     for sc in flagged:
         fruit = sc.removeprefix("fruitnerf_synth_")
         prompts = [fruit, f"{fruit} fruit", f"{COLOUR.get(fruit, 'green')} fruit"]
         gt = gt_count(sc)
-        for prompt, tile in [(MAIN_PROMPT, 0)] + [(p, 0) for p in prompts] + [(MAIN_PROMPT, TILE)] + [(prompts[0], TILE)]:
+        for prompt, tile in (
+            [(MAIN_PROMPT, 0)]
+            + [(p, 0) for p in prompts]
+            + [(MAIN_PROMPT, TILE)]
+            + [(prompts[0], TILE)]
+        ):
             rows = frame_rows(sc, prompt, tile)
             frames += rows
             tp, nt, nd = (sum(r[k] for r in rows) for k in ("tp", "n_true", "n_det"))
-            res.append({
-                "scene": sc, "prompt": prompt, "tile": tile, "gt": gt, "max_recall": round(max_recall(rows, gt), 4),
-                "frame_recall": round(tp / nt, 4), "frame_precision": round(tp / max(nd, 1), 4),
-                "mean_det_per_frame": round(nd / len(rows), 2), "mean_true_per_frame": round(nt / len(rows), 2),
-            })
+            res.append(
+                {
+                    "scene": sc,
+                    "prompt": prompt,
+                    "tile": tile,
+                    "gt": gt,
+                    "max_recall": round(max_recall(rows, gt), 4),
+                    "frame_recall": round(tp / nt, 4),
+                    "frame_precision": round(tp / max(nd, 1), 4),
+                    "mean_det_per_frame": round(nd / len(rows), 2),
+                    "mean_true_per_frame": round(nt / len(rows), 2),
+                }
+            )
             print(res[-1], flush=True)
     write(OUT / "variants.csv", res)
     write(OUT / "frames_variants.csv", frames)

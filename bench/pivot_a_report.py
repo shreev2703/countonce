@@ -190,8 +190,7 @@ def finding_sentence(s: Mapping[str, Any]) -> str:
         f"(MAPE {v} vs {mx}) but loses at k = 20 "
         f"({pct(bk[20]['mape'][THREE_D])} vs {pct(bk[20]['mape'][RIVAL])}), so 3D association "
         f"is not better than Max overall ({pct(s['pooled_mape'][THREE_D])} vs "
-        f"{pct(s['pooled_mape'][RIVAL])} pooled over all runs)."
-        + track
+        f"{pct(s['pooled_mape'][RIVAL])} pooled over all runs)." + track
     )
 
 

@@ -1,3 +1,5 @@
+# SUPERSEDED by configs/v4.yaml (A1: v4 triangulated association replaced depth-lifted v2; the SC3
+# grid stopped at 26/504 rows). Kept only as the record of the pre-A1 plan; nothing should read it.
 # SC3: fix for the k=20 over-count (docs/K20_DIAGNOSIS.md: monocular depth lifting + the v2 depth
 # visibility test). The grid below was declared BEFORE the LOSO run (SC7: tuning grid fixed in the
 # config in advance, ties broken to the smaller setting). `folds:` is written by

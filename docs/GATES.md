@@ -987,3 +987,8 @@ A2b updates the paper and one-pager with the v2 vs v4 comparison, and every numb
   1. Only if `v4run` is gone and `wc -l results/pivot_a_v4/v4_runs.csv` is below 145: `cd ~/countonce && tmux new-session -d -s v4run ".venv/bin/python -m bench.pivot_a_v4 run >> logs/pivot_a_v4_run.log 2>&1"`
   2. `.venv/bin/python -m bench.pivot_a_v4 merge && .venv/bin/python -m bench.pivot_a_v4_report`
   3. Commit `results/pivot_a_v4/{sweep.csv,v4_runs.csv,per_tree.csv,per_seed.csv,finding.json,*.png}`, then finish A2's DONE WHEN (apple correct-merge counts per k, s/tree + peak VRAM, G-A part 1 here, REPORT/README/ONE_PAGER from the CSVs) and flip A2 to `[x]` in `TASKS_LANE_A.md`.
+
+## C2 (2026-12-11): B16 leftovers left for the owner
+- `docs/design-refs/qa-2026-12-12/` (untracked, 9 pages x 2 viewports, all axe/console/overflow clean, no README or Lighthouse files) is a later re-run of the `visual-qa` spec than the committed `qa-2026-12-11/`; not committed, not deleted. Owner: commit it as the newer B16 evidence (add a README) or remove it.
+- `docs/design-refs/UI4-photo-mode-390x844.png` was modified by `web/e2e/photo-mode.spec.ts` (a different spec), not the visual-qa run; restored with `git restore`.
+- Finding: the v4 apple k=20 regression test fails (MAPE 1.443 vs 0.302 at k=10); recorded in DEVIATIONS C2 and kept as a strict xfail.

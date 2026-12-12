@@ -6,8 +6,14 @@ from pathlib import Path
 PAPER = Path(__file__).resolve().parents[1] / "docs" / "paper" / "paper.md"
 NUMBER = re.compile(r"\d+\.\d|\d+%|\b\d{3,}\b")
 EXEMPT = (
-    "#", "*Draft", "FruitNeRF (arXiv",
-    "1. **Detect", "2. **Reconstruct", "3. **Lift", "4. **Associate", "5. **Baselines",
+    "#",
+    "*Draft",
+    "FruitNeRF (arXiv",
+    "1. **Detect",
+    "2. **Reconstruct",
+    "3. **Lift",
+    "4. **Associate",
+    "5. **Baselines",
 )
 
 

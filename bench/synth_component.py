@@ -79,9 +79,7 @@ class DepthModel:
     object_radius: float = NOMINAL_OBJECT_SIZE / 2.0  # occluder radius in world units
 
 
-def render_depth(
-    ep: Episode, model: DepthModel | None = None, grid: int = GRID
-) -> np.ndarray:
+def render_depth(ep: Episode, model: DepthModel | None = None, grid: int = GRID) -> np.ndarray:
     """Finite (V, grid, grid) depth maps: z-buffered instance discs over a ground plane."""
     model = model or DepthModel()
     rng = np.random.default_rng(ep.seed + 7919)

@@ -57,9 +57,7 @@ def build(sweep_csv: Path) -> list[dict]:
                 "domain": dom,
                 "method": m,
                 "k": k,
-                "n_scenes": len(
-                    {s for (d, s, mm, kk) in scene if dom in (d, groups[s])}
-                ),
+                "n_scenes": len({s for (d, s, mm, kk) in scene if dom in (d, groups[s])}),
                 "signed": sum(v[0] for v in vals) / len(vals),
                 "mape": sum(v[1] for v in vals) / len(vals),
             }

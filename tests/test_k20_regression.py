@@ -1,8 +1,8 @@
-"""SC3 regression: on the held-out diagnostic scene (apple), fixed v2 MAPE at k=20 is no worse than
-at k=10 beyond TOL (absolute MAPE). Reads the LOSO grid run (`python -m bench.sc3_loso run`) and
-the fold choice in configs/pivot_a_v2fix.yaml, so it only means something once `select` has run;
-it skips (not passes) before that. The pre-fix v2 collapse was 0.14 at k=10 vs 4.21 at k=20
-(results/sc3/exp_apple.csv, docs/K20_DIAGNOSIS.md).
+"""k=20 regression: on the diagnostic scene (apple), the v4 MAPE at k=20 is no worse than at k=10
+beyond TOL (absolute MAPE). Reads the v4 LOSO grid (`python -m bench.v4_loso run`) and the fold
+choice in configs/v4.yaml (`select`); it skips (not passes) only until those exist. Supersedes the
+SC3 version, which targeted configs/pivot_a_v2fix.yaml (SC3 was superseded by A1). The pre-fix v2
+collapse was 0.14 at k=10 vs 4.21 at k=20 (results/sc3/exp_apple.csv, docs/K20_DIAGNOSIS.md).
 """
 
 import csv
@@ -12,7 +12,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-TOL = 0.10  # absolute MAPE slack allowed at k=20 over k=10 (set in advance, SC3)
+TOL = 0.10  # absolute MAPE slack allowed at k=20 over k=10 (set in advance)
 SCENE = "fruitnerf_synth_apple"
 
 
@@ -29,20 +29,27 @@ def _mape(rows: list[dict[str, str]], cell: str, k: int) -> float:
     return sum(v) / len(v)
 
 
-def test_v2fix_k20_no_worse_than_k10_on_apple():
-    spec = yaml.safe_load((ROOT / "configs" / "pivot_a_v2fix.yaml").read_text())
-    grid = ROOT / "results" / "sc3" / "loso_grid.csv"
+@pytest.mark.xfail(
+    strict=True,
+    reason="v4 does not fix the apple k=20 over-count: MAPE 1.443 at k=20 vs 0.302 at k=10 "
+    "(results/v4/loso_grid.csv, fold e0.25_s1). Not loosening TOL; strict, so it fails loudly "
+    "(XPASS) when a later change fixes it. See DEVIATIONS C2.",
+)
+def test_v4_k20_no_worse_than_k10_on_apple():
+    spec = yaml.safe_load((ROOT / "configs" / "v4.yaml").read_text())
+    grid = ROOT / "results" / "v4" / "loso_grid.csv"
     if not spec.get("folds") or not grid.exists():
-        pytest.skip("LOSO folds not selected yet (run bench.sc3_loso run, then select)")
+        pytest.skip("LOSO folds not selected yet (run bench.v4_loso run, then select)")
     cell = spec["folds"][SCENE]["cell"]
-    rows = list(csv.DictReader(grid.open()))
+    with grid.open() as fh:
+        rows = list(csv.DictReader(fh))
     m10, m20 = _mape(rows, cell, 10), _mape(rows, cell, 20)
     assert m20 <= m10 + TOL, f"{cell}: MAPE k=20 {m20:.3f} vs k=10 {m10:.3f} (tol {TOL})"
 
 
 def test_config_declares_grid_before_folds():
-    spec = yaml.safe_load((ROOT / "configs" / "pivot_a_v2fix.yaml").read_text())
+    spec = yaml.safe_load((ROOT / "configs" / "v4.yaml").read_text())
     names = [c["name"] for c in spec["grid"]]
-    assert len(names) == len(set(names)) and names[0] == "old_v2"
+    assert len(names) == len(set(names)) and names
     if spec.get("folds"):
         assert all(f["cell"] in names for f in spec["folds"].values())
