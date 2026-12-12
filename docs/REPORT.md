@@ -484,6 +484,22 @@ v4 makes about five times more correct merges than v2 at k = 10 and 20, but also
 
 Limits: nine scenes, all of which were used to develop v4 (LOSO folds avoid tuning on the scored scene, but the design was chosen after seeing these scenes); five scenes are detector-limited, so they say little about association; the apple labelling is approximate.
 
+## Next-best-view in simulation (A7)
+
+**Finding.** On the primary cell (parameter-free *coverage* estimator, k = 5, i.e. two added photos), guided next-view selection has lower error than a random next view by 0.7 points (MAPE 1.5% vs 2.2%), but the paired scene-bootstrap CI is [-1.36, +0.03] points, so by the frozen rule the benefit is **not demonstrated**. Guided is ahead at k = 4 (-1.1 points, CI [-1.7, -0.4]) and indistinguishable from random by k = 8 (0.57% vs 0.57%). With the stylised *triangulation-aware* estimator (secondary, parameters invented) guided is better at k = 4 to 7 (about -1.4, -1.3, -1.2, -0.8 points; k = 5: MAPE 5.8% vs 7.1%, CI [-2.0, -0.5]) and equal at k = 8. The gain is small in absolute terms because random views from a ring also see most objects.
+<!-- results/nbv/paired.csv: diff_guided_minus_random, ci_low, ci_high; results/nbv/summary.csv: mape -->
+<!-- results/nbv/paired.csv, results/nbv/summary.csv -->
+
+Setup (frozen in `docs/NBV_PROTOCOL.md` before the run): 147 SparseCount-Synth val + test scenes, 3 starting photos from the dataset's own arc, 36 candidates per step (12 azimuths x level / +25 / -20 degrees), oracle association, p_det 0.9, position noise 5% of scene extent, 3 seeds, 10,000-resample scene bootstrap. `countonce/nbv.py` scores candidates by expected drop in A6 per-object uncertainty over objects visible and unoccluded from the candidate; the ghost camera and the instruction ("Step about 2 m to your right, ... aim slightly down and turn left.") come from the same pose. Files: `results/nbv/{runs,summary,paired,by_domain}.csv`, figure `docs/assets/nbv_error_vs_k.png`, code `bench/nbv_sim.py`.
+
+![guided vs random error by k](assets/nbv_error_vs_k.png)
+<!-- results/nbv/runs.csv -->
+
+Domains: the largest guided-vs-random gaps at k = 5 (coverage) are in bike_rack (-2.3 points) and retail_shelf (-1.3); fruit_tree is -0.3 and the rest are near zero (`results/nbv/by_domain.csv`).
+<!-- results/nbv/by_domain.csv -->
+
+Limits: association is oracle, renders are 96 px primitives on one arc, and the guide only knows objects it has already detected, so it cannot aim at unseen objects (the main source of error here). The triangulation-aware estimator is a stylised model (seen once: counted with p 0.6), not fitted to v4. This tests the viewpoint heuristic, not the pipeline, and says nothing yet about real photos or about users following the instruction.
+
 ## Analysis plan (pre-registered, written before the SC2 diagnosis and the SC4 rerun)
 
 This section is fixed before any rerun. SC4 applies it unchanged; any departure is logged in
