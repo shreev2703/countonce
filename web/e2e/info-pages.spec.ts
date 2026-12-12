@@ -47,11 +47,16 @@ test("benchmark shows the SparseCount leaderboard with submission instructions",
   const board = page.getByTestId("leaderboard");
   await expect(board.getByRole("heading", { name: "SparseCount leaderboard" })).toBeVisible();
   const rows = board.getByTestId("leaderboard-row");
-  await expect(rows).toHaveCount(6);
+  await expect(rows).toHaveCount(7);
   await expect(board.getByRole("columnheader", { name: /MAPE % fruitnerf:real/ })).toBeVisible();
   await expect(board.getByRole("columnheader", { name: "95% interval" })).toBeVisible();
-  await expect(rows.first()).toContainText("CountOnce v4");
-  await expect(rows.first().getByRole("link", { name: "source" })).toHaveAttribute("href", /bench\/sparsecount/);
+  const v4 = rows.filter({ hasText: "CountOnce v4" });
+  await expect(v4).toHaveCount(1);
+  await expect(v4.getByRole("link", { name: "source" })).toHaveAttribute("href", /bench\/sparsecount/);
+  const vlm = rows.filter({ hasText: "gemini-3.5-flash-lite" });
+  await expect(vlm).toHaveCount(1);
+  await expect(vlm).toContainText("2026-12-12");
+  await expect(vlm).toContainText("0 unanswered, not imputed");
   await expect(board).toContainText("python -m bench.sparsecount.evaluate");
 });
 

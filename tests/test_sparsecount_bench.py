@@ -122,7 +122,8 @@ def test_committed_baselines_score():
     assert {f.stem for f in files} >= {"baseline-sum", "baseline-max", "baseline-median"}
     for f in files:
         res = evaluate.evaluate(submission.load(f), reg, allow_partial=True, n_boot=50)
-        assert res["n_scenes_scored"] == 9  # FruitNeRF only; Synth omitted (no cached detections)
+        # FruitNeRF only (no cached Synth detections), except the VLM baseline (73 answered)
+        assert res["n_scenes_scored"] == (73 if f.stem == "baseline-vlm" else 9)
 
 
 def _run(clone: Path, *args: str) -> subprocess.CompletedProcess:
@@ -162,3 +163,49 @@ def test_fresh_clone_scores_dummy_submission_in_one_command(tmp_path):
     r = _run(clone, "oracle.json", "--n-boot", "50")
     assert r.returncode == 0, r.stderr
     assert "scored 79/79" in r.stdout
+
+
+def _vlm_csv(path: Path, rows: list[tuple[str, str, str]]) -> Path:
+    cols = "scene_id,domain,gt,prompt_object,model,date,k_requested,k_used,status,pred".split(",")
+    lines = [",".join(cols)]
+    for sid, status, pred in rows:
+        lines.append(f"{sid},d,5,x,m1,2026-01-02,10,6,{status},{pred}")
+    path.write_text("\n".join(lines) + "\n")
+    return path
+
+
+def test_vlm_baseline_uses_only_ok_rows_and_reports_missing(tmp_path):
+    p = _vlm_csv(
+        tmp_path / "p.csv",
+        [
+            ("a", "ok", "4"),
+            ("b", "error", ""),  # transient failure, retried below
+            ("b", "ok", "7"),
+            ("c", "refused", ""),
+            ("d", "unparsed", ""),
+            ("e", "ok", "0"),  # a stated zero is a prediction, not a missing value
+        ],
+    )
+    sub, n_missing, model, date = baselines.build_vlm(p)
+    assert {k: v.count for k, v in sub.predictions.items()} == {"a": 4, "b": 7, "e": 0}
+    assert n_missing == 2  # c and d: never imputed
+    assert (model, date) == ("m1", "2026-01-02")
+    assert "2 scene(s)" in (sub.notes or "")
+
+
+def test_committed_vlm_baseline_matches_a12_csv_and_scores():
+    sub = submission.load(baselines.OUT_DIR / "baseline-vlm.json")
+    reg = loaders.load_registry()
+    res = evaluate.evaluate(sub, reg, allow_partial=True, n_boot=50)
+    expected, n_missing, _, _ = baselines.build_vlm()
+    assert sub.predictions == expected.predictions
+    assert res["n_scenes_scored"] == len(sub.predictions)
+    with open(baselines.OUT_DIR / "scores.csv", newline="") as fh:
+        row = next(
+            r for r in csv.DictReader(fh) if r["method"] == "baseline-vlm" and r["domain"] == "ALL"
+        )
+    assert int(row["n_unanswered"]) == n_missing
+    assert int(row["n_scored"]) == len(sub.predictions)
+    with open(baselines.OUT_DIR / "index.csv", newline="") as fh:
+        meta = next(r for r in csv.DictReader(fh) if r["method"] == "baseline-vlm")
+    assert "gemini-3.5-flash-lite" in meta["label"] and meta["date"] == "2026-12-12"

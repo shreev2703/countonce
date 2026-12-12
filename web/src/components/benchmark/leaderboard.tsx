@@ -12,8 +12,8 @@ export function LeaderboardSection({ board }: { board: Leaderboard | null }) {
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             Counting from a few photos per scene. MAPE is the mean absolute percentage error (lower is better); signed
             error is the mean of predicted minus true count (negative means undercounting). The interval is a 95%
-            scene-bootstrap range. Only scenes with cached detections are scored, so n is small and the intervals are
-            wide: differences between neighbouring rows are mostly not significant.
+            scene-bootstrap range. Each method is scored only on the scenes it has predictions for (the Scenes column), so n is small and the intervals are
+            wide, and rows are not scored on the same scenes: differences between neighbouring rows are mostly not significant.
           </p>
           <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Leaderboard values">
             <table className="tabular w-full text-sm">
@@ -40,7 +40,8 @@ export function LeaderboardSection({ board }: { board: Leaderboard | null }) {
                     <td className="py-2 pr-4">{r.mape.toFixed(1)}</td>
                     <td className="whitespace-nowrap py-2 pr-4">[{r.ciLow.toFixed(1)}, {r.ciHigh.toFixed(1)}]</td>
                     <td className="py-2 pr-4">{r.signed.toFixed(1)}</td>
-                    <td className="whitespace-nowrap py-2 pr-4">{r.nScored}{r.nExpected ? ` of ${r.nExpected}` : ""}</td>
+                    <td className="whitespace-nowrap py-2 pr-4">{r.nScored}{r.nExpected ? ` of ${r.nExpected}` : ""}
+                      {r.nUnanswered !== null ? ` (${r.nUnanswered} unanswered, not imputed)` : ""}</td>
                     {board.domains.map((d) => {
                       const c = r.domains.find((x) => x.domain === d);
                       return (

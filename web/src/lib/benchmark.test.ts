@@ -39,10 +39,15 @@ describe("loadLeaderboard", () => {
   it("reads the committed scores sorted by MAPE with per-domain cells", async () => {
     const { loadLeaderboard } = await import("./benchmark");
     const b = loadLeaderboard(join(process.cwd(), "content", "sparsecount"));
-    expect(b?.rows).toHaveLength(6);
-    expect(b?.rows[0]?.method).toBe("countonce-v4");
-    expect(b?.rows[0]?.domains.length).toBe(2);
-    expect(b?.rows[0]?.codeUrl).toContain("github.com");
+    expect(b?.rows).toHaveLength(7);
+    const mapes = b?.rows.map((r) => r.mape) ?? [];
+    expect(mapes).toEqual([...mapes].sort((x, y) => x - y));
+    const v4 = b?.rows.find((r) => r.method === "countonce-v4");
+    expect(v4?.domains.length).toBe(2);
+    expect(v4?.codeUrl).toContain("github.com");
+    const vlm = b?.rows.find((r) => r.method === "baseline-vlm");
+    expect(vlm?.nUnanswered).toBe(0);
+    expect(vlm?.label).toContain("gemini-3.5-flash-lite");
   });
   it("is null for an empty directory", async () => {
     const { loadLeaderboard } = await import("./benchmark");

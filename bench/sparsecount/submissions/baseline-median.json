@@ -1,7 +1,7 @@
 {
   "schema_version": "sparsecount-submission/1",
   "method": "baseline-median",
-  "notes": "Mean over the Pivot A view samples at k=10 views, from committed results/pivot_a_v4/sweep.csv. FruitNeRF scenes only: SparseCount-Synth has no cached detections and no committed VLM rows, so those are omitted. Mean-of-predictions MAPE differs from the per-sample mean MAPE in REPORT.",
+  "notes": "Mean over the Pivot A view samples at k=10 views, from committed results/pivot_a_v4/sweep.csv. FruitNeRF scenes only: SparseCount-Synth has no cached detections, so those are omitted. Mean-of-predictions MAPE differs from the per-sample mean MAPE in REPORT.",
   "predictions": {
     "fruitnerf_real_tree_01": {
       "count": 22.875

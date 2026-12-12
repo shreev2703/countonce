@@ -147,6 +147,7 @@ export interface LeaderboardRow {
   ciLow: number;
   ciHigh: number;
   signed: number;
+  nUnanswered: number | null;
   domains: { domain: string; n: number; mape: number }[];
 }
 
@@ -180,6 +181,7 @@ export function loadLeaderboard(dir = sparsecountDir()): Leaderboard | null {
       ciLow: num(r.mape_ci_low, "mape_ci_low"),
       ciHigh: num(r.mape_ci_high, "mape_ci_high"),
       signed: num(r.signed_error, "signed_error"),
+      nUnanswered: r.n_unanswered ? num(r.n_unanswered, "n_unanswered") : null,
       domains: scores
         .filter((d) => d.method === r.method && d.k === r.k && d.domain !== "ALL")
         .map((d) => ({ domain: d.domain ?? "", n: num(d.n_scored, "n_scored"), mape: num(d.mape, "mape") })),
