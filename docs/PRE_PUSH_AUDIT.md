@@ -23,3 +23,10 @@ Run 2026-12-12 on branch `overnight/20261211`, working tree at HEAD plus the B16
 
 ## History finding (FAIL for pushing existing history as-is)
 `git log --all --name-only` shows `.claude/` files (hooks, `settings.json`, skills) were committed in earlier history, although they are untracked at HEAD. No Fuji images, `.ply/.npz/.las` files or `data/` paths appear in history. Decision for the owner: push a history-cleaned copy (rewrite needs explicit approval) or accept `.claude/` content being public. Review `.claude/settings.json` for personal paths first.
+
+## E2 (2026-12-12): full web e2e suite
+| # | Check | Result |
+|---|---|---|
+| 13 | `cd web && npx playwright test` (desktop + phone, 176 tests) | PASS: **172 passed, 4 skipped, 0 failed** (9.5 min). The 4 skips are by-design project conditionals (`results.spec.ts` x2, `merge-toggle.spec.ts` x2). First run on the untouched tree: 168 passed, 4 failed (`info-pages` how-it-works, `pivot-research` home, each on both viewports). |
+| 14 | `npm run lint`, `npm run typecheck`, `npm test` (vitest), `npm run build` | PASS: eslint and tsc clean, vitest 95/95 (13 files), build and `check-no-todo` (243 files) clean. |
+| 15 | `ruff check .`, `pytest -m "not slow and not gpu"` | ruff clean; 1504 passed, 25 skipped, 3 xfailed, 1 setup error (`test_zero_target` known flake). `test_mypy_clean` now passes (fixed in E1; row 10 is stale). |

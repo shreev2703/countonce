@@ -7,8 +7,9 @@ const finding = JSON.parse(readFileSync(join(process.cwd(), "content", "pivot_a"
 
 test("home shows the verified finding sentence, a real tree poster and the limits box", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText(finding, { exact: false }).first()).toBeVisible();
-  await expect(page.locator('section[aria-labelledby="demo"] img')).toHaveAttribute("src", /fruitnerf-tree-\d+\/poster\.png/);
+  // The landing page (B13) shows only the first sentence of finding.json; /research shows all of it.
+  await expect(page.getByText(finding.split(". ")[0]!, { exact: false }).first()).toBeVisible();
+  await expect(page.locator('section[aria-labelledby="demo"] img')).toHaveAttribute("src", /fruitnerf-tree-\d+(%2F|\/)poster\.png/); // next/image (B16) URL-encodes the path
   const box = page.getByTestId("limits-box");
   await expect(box.getByRole("heading", { name: "What CountOnce can't do yet" })).toBeVisible();
   for (const t of ["Static scenes only", "above about 300 objects", "mango and plum", "More than 10 photos"]) {

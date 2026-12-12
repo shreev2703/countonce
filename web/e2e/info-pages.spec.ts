@@ -26,7 +26,7 @@ test("how-it-works steps through to the count", async ({ page }) => {
   await page.goto("/how-it-works");
   for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Next stage" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Count" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Explore this scene in 3D" })).toHaveAttribute("href", "/demo/tiny");
+  await expect(page.getByRole("link", { name: "Explore this scene in 3D" })).toHaveAttribute("href", /^\/demo\/fruitnerf-tree-\d+$/);
 });
 
 test("status shows the worker state without signing in", async ({ page, request }) => {

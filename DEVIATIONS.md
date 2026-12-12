@@ -1,0 +1,3 @@
+
+## E2 (2026-12-12): stale e2e assertions updated, no tests removed
+All four failures were stale assertions, not product bugs; each follows an intentional copy or markup change. `info-pages.spec.ts` expected the how-it-works link to `/demo/tiny`, but the page links the first exported demo scene (`fruitnerf-tree-NN`), so it now matches that pattern. `pivot-research.spec.ts` (home) expected the full `finding.json` text, but B13's landing page shows only its first sentence (the full text stays on `/research`, still asserted in full), and B16's `next/image` URL-encodes the poster path, so the `src` regex accepts `%2F`.
