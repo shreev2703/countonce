@@ -294,3 +294,87 @@ export function methodBarRows(c: {
     truePct: c.hand_count === null ? null : pct(c.hand_count),
   };
 }
+
+export interface LabelRect {
+  /** Index into the marker list. */
+  i: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+const rectsOverlap = (a: LabelRect, b: LabelRect, gap: number) =>
+  a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
+
+/**
+ * Greedy label placement. `candidates` must already be in priority order (selected, hovered, then
+ * nearest first). A candidate is kept unless its screen rect overlaps one already kept, so the
+ * result never contains two overlapping rects. At most `max` are kept.
+ */
+export function pickLabels(candidates: LabelRect[], max: number, gap = 2): LabelRect[] {
+  const kept: LabelRect[] = [];
+  for (const c of candidates) {
+    if (kept.length >= max) break;
+    if (kept.every((k) => !rectsOverlap(c, k, gap))) kept.push(c);
+  }
+  return kept;
+}
+
+/** Tooltip shown for an object whose 3D position is implausibly far from the scene's points. */
+export const DEPTH_ERROR_TIP = "This one landed in the wrong place; depth error";
+
+/**
+ * Marker ids lifted farther than `widths` object-widths from the nearest scene point. Uses a
+ * uniform grid (cell = one search radius) so it stays fast for a million points.
+ */
+export function depthOutliers(xyz: Float32Array, markers: MarkersDoc["markers"], widths = 2): Set<number> {
+  const out = new Set<number>();
+  const n = xyz.length / 3;
+  if (n === 0 || markers.length === 0) return out;
+  const stride = Math.max(1, Math.ceil(n / 200_000));
+  const radius = (m: MarkersDoc["markers"][number]) => widths * Math.max(m.size, 1e-6);
+  const cell = Math.max(1e-6, Math.min(...markers.map(radius)));
+  const key = (x: number, y: number, z: number) => `${x},${y},${z}`;
+  const grid = new Map<string, number[]>();
+  for (let p = 0; p < n; p += stride) {
+    const k = key(Math.floor(xyz[p * 3]! / cell), Math.floor(xyz[p * 3 + 1]! / cell), Math.floor(xyz[p * 3 + 2]! / cell));
+    const bucket = grid.get(k);
+    if (bucket) bucket.push(p);
+    else grid.set(k, [p]);
+  }
+  for (const m of markers) {
+    const r = radius(m);
+    const reach = Math.ceil(r / cell);
+    const [mx, my, mz] = m.xyz;
+    const cx = Math.floor(mx / cell);
+    const cy = Math.floor(my / cell);
+    const cz = Math.floor(mz / cell);
+    let near = false;
+    if ((2 * reach + 1) ** 3 > grid.size * 4) {
+      // Search radius spans more cells than exist: scan the occupied cells instead.
+      for (const bucket of grid.values()) {
+        for (const p of bucket) {
+          if (Math.hypot(xyz[p * 3]! - mx, xyz[p * 3 + 1]! - my, xyz[p * 3 + 2]! - mz) <= r) near = true;
+          if (near) break;
+        }
+        if (near) break;
+      }
+    } else {
+      search: for (let a = -reach; a <= reach; a++)
+        for (let b = -reach; b <= reach; b++)
+          for (let c = -reach; c <= reach; c++) {
+            const bucket = grid.get(key(cx + a, cy + b, cz + c));
+            if (!bucket) continue;
+            for (const p of bucket) {
+              if (Math.hypot(xyz[p * 3]! - mx, xyz[p * 3 + 1]! - my, xyz[p * 3 + 2]! - mz) <= r) {
+                near = true;
+                break search;
+              }
+            }
+          }
+    }
+    if (!near) out.add(m.id);
+  }
+  return out;
+}

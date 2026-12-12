@@ -14,6 +14,8 @@ import {
   buildCameras,
   buildDetections,
   CHIP_BAR_MAX,
+  DEPTH_ERROR_TIP,
+  depthOutliers,
   MAX_POINTS_DESKTOP,
   MAX_POINTS_PHONE,
   objectLabel,
@@ -25,6 +27,7 @@ import { cn } from "@/lib/utils";
 
 import { ObjectNavigator } from "./object-navigator";
 import { CountCard } from "./count-card";
+import { Legend } from "./legend";
 import { PhotoTile } from "./photo-tile";
 import { ExplainTab, PhotosTab, TechnicalDetails, WarningsTab, type PanelCtx } from "./panels";
 import type { ViewCommand } from "./viewer";
@@ -39,6 +42,7 @@ const Viewer = dynamic(() => import("./viewer"), {
   ),
 });
 
+const NARROW_QUERY = "(max-width: 639px)";
 const PHONE_QUERY = "(pointer: coarse), (max-width: 767px)";
 
 /**
@@ -120,6 +124,9 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
   const rejected = useMemo(() => detections.filter((d) => d.status === "rejected"), [detections]);
   const ids = useMemo(() => scene.markers.markers.map((m) => m.id), [scene]);
   const highlightObject = hoverObject ?? selectedObject;
+  const outliers = useMemo(() => (pts.data ? depthOutliers(pts.data.xyz, scene.markers.markers) : new Set<number>()), [pts.data, scene]);
+  const narrow = useMedia(NARROW_QUERY);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const run = useCallback((kind: ViewCommand["kind"], id?: number) => {
     setView3d(true);
@@ -185,6 +192,25 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
     onSelectObject: selectObject,
     onHoverObject: setHoverObject,
   };
+  const itemCls = narrow ? "glass-btn w-full rounded-lg text-left" : "glass-btn rounded-full";
+  const toolbarExtras = (
+    <>
+      <button type="button" role={narrow ? "menuitem" : undefined} className={itemCls} onClick={screenshot} disabled={!pts.data}>Screenshot</button>
+      <button type="button" role={narrow ? "menuitem" : undefined} className={itemCls} onClick={fullscreen}>Fullscreen</button>
+      {cameras.length > 0 && (
+        <label className="flex items-center gap-1.5 px-2 py-1 text-sm">
+          <input type="checkbox" checked={showCameras} onChange={(e) => setCamerasOverride(e.target.checked)} />
+          Show cameras
+        </label>
+      )}
+      {rejected.length > 0 && (
+        <label className="flex items-center gap-1.5 px-2 py-1 text-sm">
+          <input type="checkbox" checked={showRejected} onChange={(e) => setShowRejected(e.target.checked)} />
+          Show discarded ({rejected.length})
+        </label>
+      )}
+    </>
+  );
   const photoCam = photoMode !== null ? cameras.find((c) => c.view === photoMode) : undefined;
   const photoFrame = photoCam ? scene.manifest.frames[photoCam.view] : undefined;
   const camPhoto = selectedCamera !== null ? scene.manifest.frames[selectedCamera] : null;
@@ -258,7 +284,9 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                       showCameras={showCameras}
                       sightings={sightings}
                       merge={merge}
+                      outliers={outliers}
                       selectedObject={selectedObject}
+                      hoverObject={hoverObject}
                       highlightObject={highlightObject}
                       selectedCamera={selectedCamera}
                       command={command}
@@ -328,22 +356,29 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
               </div>
 
               <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-start justify-between gap-2">
-              <div className="glass pointer-events-auto flex flex-wrap items-center gap-0.5 rounded-2xl p-1" role="toolbar" aria-label="Viewer controls">
+              <div className="glass pointer-events-auto flex items-center gap-0.5 rounded-2xl p-1 sm:flex-wrap" role="toolbar" aria-label="Viewer controls">
                 <button type="button" className="glass-btn rounded-full" onClick={() => { setSelectedCamera(null); run("reset"); }}>Reset</button>
                 <button type="button" className="glass-btn rounded-full" onClick={() => run("top")}>Top view</button>
-                <button type="button" className="glass-btn rounded-full" onClick={screenshot} disabled={!pts.data}>Screenshot</button>
-                <button type="button" className="glass-btn rounded-full" onClick={fullscreen}>Fullscreen</button>
-                {cameras.length > 0 && (
-                  <label className="flex items-center gap-1.5 px-2 text-sm">
-                    <input type="checkbox" checked={showCameras} onChange={(e) => setCamerasOverride(e.target.checked)} />
-                    Show cameras
-                  </label>
-                )}
-                {rejected.length > 0 && (
-                  <label className="flex items-center gap-1.5 px-2 text-sm">
-                    <input type="checkbox" checked={showRejected} onChange={(e) => setShowRejected(e.target.checked)} />
-                    Show discarded ({rejected.length})
-                  </label>
+                {narrow ? (
+                  <div className="relative">
+                    <button
+                      type="button"
+                      data-testid="toolbar-more"
+                      className="glass-btn rounded-full"
+                      aria-haspopup="true"
+                      aria-expanded={moreOpen}
+                      onClick={() => setMoreOpen((o) => !o)}
+                    >
+                      More
+                    </button>
+                    {moreOpen && (
+                      <div role="menu" data-testid="toolbar-more-menu" className="glass absolute left-0 top-full z-30 mt-1 flex w-52 flex-col gap-0.5 rounded-2xl p-1">
+                        {toolbarExtras}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  toolbarExtras
                 )}
               </div>
 
@@ -374,6 +409,17 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
               </div>
               </div>
 
+              <Legend hasOutliers={outliers.size > 0} />
+              {highlightObject !== null && outliers.has(highlightObject) && (
+                <p
+                  role="tooltip"
+                  data-testid="depth-error-tip"
+                  title={DEPTH_ERROR_TIP}
+                  className="glass pointer-events-none absolute right-3 top-16 z-10 max-w-60 rounded-xl px-3 py-2 text-sm"
+                >
+                  {DEPTH_ERROR_TIP}
+                </p>
+              )}
               {ids.length > CHIP_BAR_MAX ? (
                 <ObjectNavigator ids={ids} selected={selectedObject} onSelect={selectObject} />
               ) : (
@@ -386,6 +432,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                     aria-pressed={selectedObject === marker.id}
                     aria-label={`Object ${objectLabel(marker.id)}`}
                     onClick={() => selectObject(selectedObject === marker.id ? null : marker.id)}
+                    title={outliers.has(marker.id) ? DEPTH_ERROR_TIP : undefined}
                     onPointerEnter={() => setHoverObject(marker.id)}
                     onPointerLeave={() => setHoverObject(null)}
                     className={cn(

@@ -13,6 +13,8 @@ test.describe("viewer stage", () => {
     const viewer = page.getByTestId("viewer");
     await expect(viewer.locator("canvas")).toBeVisible({ timeout: 20_000 });
 
+    const more = page.getByTestId("toolbar-more"); // below 640 px the checkboxes live in this menu
+    if (await more.isVisible()) await more.click();
     const toggle = page.getByLabel("Show cameras");
     await expect(toggle).toBeVisible();
     await toggle.check();

@@ -13,6 +13,8 @@ import {
   frustumCorners,
   intervalText,
   labelPlan,
+  pickLabels,
+  depthOutliers,
   lodStride,
   stepObject,
   sceneFrame,
@@ -126,5 +128,25 @@ describe("sceneFrame", () => {
   });
   it("falls back to +Z with no cameras", () => {
     expect(sceneFrame([]).up).toEqual([0, 0, 1]);
+  });
+});
+
+describe("pickLabels", () => {
+  it("skips overlapping rects in priority order and never keeps overlaps", () => {
+    const r = (i: number, x: number) => ({ i, x, y: 0, w: 20, h: 10 });
+    const kept = pickLabels([r(0, 0), r(1, 10), r(2, 40), r(3, 45), r(4, 70)], 10);
+    expect(kept.map((k) => k.i)).toEqual([0, 2, 4]);
+    expect(pickLabels([r(0, 0), r(1, 100), r(2, 200)], 2).length).toBe(2);
+  });
+});
+
+describe("depthOutliers", () => {
+  it("flags markers more than 2 widths from every point", () => {
+    const xyz = new Float32Array([0, 0, 0, 0.1, 0, 0, 5, 5, 5]);
+    const markers = [
+      { id: 0, xyz: [0.05, 0, 0], size: 0.2 },
+      { id: 1, xyz: [2, 2, 2], size: 0.2 },
+    ] as never;
+    expect([...depthOutliers(xyz, markers)]).toEqual([1]);
   });
 });

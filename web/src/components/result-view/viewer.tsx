@@ -9,9 +9,10 @@ import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import {
   cameraFovDeg,
   frustumCorners,
-  labelPlan,
   lodStride,
   markerStatusColor,
+  pickLabels,
+  type LabelRect,
   objectLabel,
   sceneBounds,
   sceneFrame,
@@ -37,7 +38,10 @@ export interface ViewerProps {
   /** Every kept sighting, animated into its merged object as `merge.value` goes 0 to 1. */
   sightings: Detection[];
   merge: MergeProgress;
+  /** Marker ids whose 3D position is far from every scene point (drawn in a warning colour). */
+  outliers: Set<number>;
   selectedObject: number | null;
+  hoverObject: number | null;
   highlightObject: number | null;
   selectedCamera: number | null;
   command: ViewCommand;
@@ -140,9 +144,11 @@ function Marker({
   dimmed,
   reducedMotion,
   merge,
+  outlier,
   onSelect,
   onHover,
 }: {
+  outlier: boolean;
   merge: MergeProgress;
   m: MarkersDoc["markers"][number];
   active: boolean;
@@ -165,7 +171,7 @@ function Marker({
     const s = active && !reducedMotion ? 1 + 0.15 * Math.sin(clock.elapsedTime * 6) : 1;
     ref.current.scale.setScalar(s);
   });
-  const color = selected ? "#f59e0b" : active ? "#fbbf24" : "#2546f0";
+  const color = selected ? "#f59e0b" : active ? "#fbbf24" : baseColor(m, outlier);
   return (
     <group position={m.xyz}>
       <mesh
@@ -187,6 +193,18 @@ function Marker({
   );
 }
 
+/** Objects that landed far from any scene point (depth error). */
+const OUTLIER_COLOR = "#d946ef";
+const SEEN_ONCE_COLOR = "#64748b";
+const CONFIDENT_BLUE = "#2546f0";
+
+/** Resting colour of an object: wrong place > status colour; a confident object seen in one photo is slate. */
+function baseColor(m: MarkersDoc["markers"][number], outlier: boolean): string {
+  if (outlier) return OUTLIER_COLOR;
+  const c = markerStatusColor(m);
+  return c === CONFIDENT_BLUE && m.members.length === 1 ? SEEN_ONCE_COLOR : c;
+}
+
 /** Label chip metrics in screen pixels (constant at any zoom). */
 const LABEL_H_PX = 14;
 const LABEL_FONT_PX = 9;
@@ -196,36 +214,60 @@ const NEAR_LABELS = 15;
 const STAMP_MS = 200;
 
 /**
- * Level of detail for object numbers: a number chip only for the hovered/selected object plus the
- * NEAR_LABELS nearest to the camera; every other object is a small status-coloured dot. Both are
- * scaled by camera distance each frame so they stay the same pixel size at any zoom. The counts
- * are mirrored (throttled) onto the viewer container as data-visible-labels / data-max-label-px.
+ * Level of detail for object numbers. Candidates are ordered selected, hovered, then nearest to the
+ * camera; each is projected to a screen rect and kept only if it overlaps no rect already kept (greedy),
+ * up to NEAR_LABELS + the focus ones. Every other object is a small status-coloured dot. Chips and
+ * dots are scaled by camera distance each frame so they stay the same pixel size at any zoom. The
+ * result is mirrored (throttled) onto the viewer container as data-visible-labels, data-max-label-px
+ * and data-label-rects (JSON, canvas pixels) so tests can check for overlaps.
  */
 function MarkerLabels({
   markers,
-  focusId,
+  selectedId,
+  hoverId,
+  outliers,
   merge,
 }: {
   markers: MarkersDoc["markers"];
-  focusId: number | null;
+  selectedId: number | null;
+  hoverId: number | null;
+  outliers: Set<number>;
   merge: MergeProgress;
 }) {
   const groups = useRef<(THREE.Group | null)[]>([]);
   const chips = useRef<(THREE.Group | null)[]>([]);
   const dots = useRef<(THREE.Mesh | null)[]>([]);
   const last = useRef(0);
-  const focus = useRef(focusId);
+  const focus = useRef({ selectedId, hoverId });
   useEffect(() => {
-    focus.current = focusId;
-  }, [focusId]);
+    focus.current = { selectedId, hoverId };
+  }, [selectedId, hoverId]);
   const positions = useMemo(() => markers.map((m) => new THREE.Vector3(...m.xyz)), [markers]);
   const texts = useMemo(() => markers.map((m) => objectLabel(m.id)), [markers]);
+  const ndc = useMemo(() => new THREE.Vector3(), []);
 
   useFrame(({ camera, gl, size }) => {
     const cam = camera as THREE.PerspectiveCamera;
     const dists = positions.map((p) => p.distanceTo(cam.position));
-    const focusIdx = markers.flatMap((m, i) => (m.id === focus.current ? [i] : []));
-    const shown = labelPlan(dists, focusIdx, NEAR_LABELS);
+    const idxOf = (id: number | null) => (id === null ? -1 : markers.findIndex((m) => m.id === id));
+    const order: number[] = [];
+    for (const i of [idxOf(focus.current.selectedId), idxOf(focus.current.hoverId)]) if (i >= 0 && !order.includes(i)) order.push(i);
+    const nearest = dists.map((_, i) => i).sort((a, b) => dists[a]! - dists[b]!);
+    const onScreen = (i: number): LabelRect | null => {
+      ndc.copy(positions[i]!).project(cam);
+      if (ndc.z < -1 || ndc.z > 1) return null; // behind the camera or past the far plane
+      const w = labelWidthPx(texts[i]!);
+      return { i, x: ((ndc.x + 1) / 2) * size.width - w / 2, y: ((1 - ndc.y) / 2) * size.height - LABEL_H_PX / 2, w, h: LABEL_H_PX };
+    };
+    const candidates: LabelRect[] = [];
+    for (const i of [...order, ...nearest]) {
+      if (candidates.some((c) => c.i === i)) continue;
+      const r = onScreen(i);
+      if (r) candidates.push(r);
+      if (candidates.length >= NEAR_LABELS * 4 + 2) break;
+    }
+    const kept = merge.value > 0.6 ? pickLabels(candidates, NEAR_LABELS + order.length) : [];
+    const shown = new Set(kept.map((r) => r.i));
     const tanHalf = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2);
     let maxPx = 0;
     markers.forEach((_, i) => {
@@ -249,6 +291,9 @@ function MarkerLabels({
     if (host) {
       host.dataset.visibleLabels = String(shown.size);
       host.dataset.maxLabelPx = String(maxPx);
+      host.dataset.labelRects = JSON.stringify(
+        kept.map((r) => ({ id: markers[r.i]!.id, x: Math.round(r.x), y: Math.round(r.y), w: r.w, h: r.h })),
+      );
     }
   });
 
@@ -260,12 +305,12 @@ function MarkerLabels({
           <group key={m.id} position={m.xyz} ref={(el) => void (groups.current[i] = el)}>
             <mesh ref={(el) => void (dots.current[i] = el)} renderOrder={10}>
               <circleGeometry args={[DOT_PX, 16]} />
-              <meshBasicMaterial color={markerStatusColor(m)} depthTest={false} transparent opacity={0.9} />
+              <meshBasicMaterial color={baseColor(m, outliers.has(m.id))} depthTest={false} transparent opacity={0.9} />
             </mesh>
             <group ref={(el) => void (chips.current[i] = el)} visible={false}>
               <mesh renderOrder={10}>
                 <planeGeometry args={[w, LABEL_H_PX]} />
-                <meshBasicMaterial color="#101b33" transparent opacity={0.88} depthTest={false} />
+                <meshBasicMaterial color={outliers.has(m.id) ? "#86198f" : "#101b33"} transparent opacity={0.88} depthTest={false} />
               </mesh>
               <Text
                 font={LABEL_FONT}
@@ -463,12 +508,13 @@ export default function Viewer(props: ViewerProps) {
           dimmed={(highlightObject ?? selectedObject) !== null && m.id !== highlightObject && m.id !== selectedObject}
           reducedMotion={props.reducedMotion}
           merge={props.merge}
+          outlier={props.outliers.has(m.id)}
           onSelect={() => props.onSelectObject(m.id)}
           onHover={(on) => props.onHoverObject(on ? m.id : null)}
         />
       ))}
       <Sightings detections={props.sightings} markers={markers} merge={props.merge} />
-      <MarkerLabels markers={markers} focusId={highlightObject ?? selectedObject} merge={props.merge} />
+      <MarkerLabels markers={markers} selectedId={selectedObject} hoverId={props.hoverObject} outliers={props.outliers} merge={props.merge} />
       {showRejected &&
         rejected
           .filter((d) => d.xyz)

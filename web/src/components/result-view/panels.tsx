@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { StatusBadge } from "@/components/ui/status-badge";
 import type { DemoScene } from "@/lib/result-view/demo";
 import {
+  CHIP_BAR_MAX,
   explainPair,
   intervalText,
   objectLabel,
@@ -15,6 +16,7 @@ import {
 import { plainWarning } from "@/lib/result-view/plain";
 import { cn } from "@/lib/utils";
 
+import { ObjectNavigator } from "./object-navigator";
 import { PhotoTile } from "./photo-tile";
 
 export interface PanelCtx {
@@ -147,22 +149,35 @@ export function ExplainTab({ ctx }: { ctx: PanelCtx }) {
         Pick an object to see where it appears, or compare any two sightings to see why they were (or were not)
         counted as one.
       </p>
-      <div role="group" aria-label="Objects" className="flex flex-wrap gap-2">
-        {scene.result.instances.map((i) => (
-          <button
-            key={i.id}
-            type="button"
-            aria-pressed={selectedObject === i.id}
-            onClick={() => {
-              ctx.onSelectObject(i.id);
-              setPair(null);
-            }}
-            className={cn("rounded-full border border-border px-3 py-1 text-sm", selectedObject === i.id && "bg-accent text-accent-foreground")}
-          >
-            {objectLabel(i.id)}
-          </button>
-        ))}
-      </div>
+      {scene.result.instances.length > CHIP_BAR_MAX ? (
+        <ObjectNavigator
+          ids={scene.result.instances.map((i) => i.id)}
+          selected={selectedObject}
+          testId="explain-nav"
+          className="w-fit"
+          onSelect={(id) => {
+            ctx.onSelectObject(id);
+            setPair(null);
+          }}
+        />
+      ) : (
+        <div role="group" aria-label="Objects" className="flex flex-wrap gap-2">
+          {scene.result.instances.map((i) => (
+            <button
+              key={i.id}
+              type="button"
+              aria-pressed={selectedObject === i.id}
+              onClick={() => {
+                ctx.onSelectObject(i.id);
+                setPair(null);
+              }}
+              className={cn("rounded-full border border-border px-3 py-1 text-sm", selectedObject === i.id && "bg-accent text-accent-foreground")}
+            >
+              {objectLabel(i.id)}
+            </button>
+          ))}
+        </div>
+      )}
       {selectedObject !== null && (
         <section aria-label={`Members of ${objectLabel(selectedObject)}`}>
           <h3 className="text-sm font-semibold">
