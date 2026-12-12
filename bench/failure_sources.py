@@ -533,3 +533,82 @@ def synth_bundle(episode: Any, *, seed: int = 0, grid: int | None = None) -> Sce
         surface_offset=0.0,
         lift_kw={"min_pixels": 1, "conf_percentile": 0.0},
     )
+
+
+def sparsecount_bundle(
+    scene_dir: Path | str,
+    npz_path: Path | str,
+    *,
+    views: Sequence[int] | None = None,
+    detections: Sequence[Detection] | None = None,
+    score_threshold: float = 0.0,
+    estimated: Recon | None = None,
+    seed: int = 0,
+) -> SceneBundle:
+    """A SparseCount-Synth scene (G7): oracle = rendered cameras + depth, real = cached detector.
+
+    ``scene_dir`` is the materialized scene (``bench.sparsecount_synth.materialize``: ``images/``
+    plus ``scene.json`` with the upscaled cameras and depth); ``npz_path`` is the rendered source,
+    read only for the target ids and their 3D centres / radii (metadata). ``views`` selects a
+    k-view subset (indices into the scene's views); frame ids are re-numbered 0..k-1 like
+    ``pipeline.make_frames``. ``detections`` are the real detector output for those frames (frame
+    ids 0..k-1), kept at ``score >= score_threshold``. ``estimated`` defaults to a perturbed copy
+    of the oracle, as :func:`synth_bundle` does; it is NOT a VGGT reconstruction, and rows built
+    that way measure sensitivity to a fixed synthetic pose/depth error, labelled as such.
+    """
+    import json
+
+    from countonce.pipeline import make_frames
+    from countonce.recon.fixture import FixtureReconstructor
+
+    scene_dir, npz_path = Path(scene_dir), Path(npz_path)
+    scene = json.loads((scene_dir / "scene.json").read_text())
+    names = [v["image"] for v in scene["views"]]
+    idx = list(range(len(names))) if views is None else [int(i) for i in views]
+    frame_list = make_frames([scene_dir / "images" / names[i] for i in idx])
+    frames = {f.id: f for f in frame_list}
+    oracle = FixtureReconstructor(scene_dir / "scene.json").reconstruct(frame_list)
+
+    meta = json.loads(str(np.load(npz_path, allow_pickle=True)["metadata"]))
+
+    def _js(v: Any) -> Any:
+        return json.loads(v) if isinstance(v, str) else v
+
+    targets = [int(t) for t in _js(meta["target_ids"])]
+    centres = ast_dict(meta["instance_centers"])
+    radii = ast_dict(meta.get("instance_radius", {}))
+    gt_xyz = np.array([centres[str(t)] for t in targets], dtype=np.float64).reshape(-1, 3)
+    rad = [float(radii[str(t)]) for t in targets if str(t) in radii]
+    dets = [
+        d for d in (detections or []) if d.frame_id in frames and float(d.score) >= score_threshold
+    ]
+    return SceneBundle(
+        name=str(meta.get("scene_id", scene_dir.name)),
+        prompt=str(meta.get("prompt", "object")),
+        frames=frames,
+        gt_ids=[f"gt{t}" for t in targets],
+        gt_xyz=gt_xyz,
+        gt_radius=float(np.median(rad)) if rad else 1.0,
+        cam_K=oracle.intrinsics,
+        cam_E=oracle.extrinsics,
+        oracle_recon=oracle,
+        estimated_recon=estimated if estimated is not None else perturb_recon(oracle, seed=seed),
+        real_dets=dets,
+        surface_offset=1.0,
+        lift_kw={"min_pixels": 3, "conf_percentile": 0.0},
+    )
+
+
+def ast_dict(v: Any) -> dict[str, Any]:
+    """Metadata dicts are stored as JSON or as a Python repr string; keys become str."""
+    import ast
+    import json
+
+    if isinstance(v, dict):
+        return {str(k): x for k, x in v.items()}
+    s = str(v)
+    try:
+        d = json.loads(s)
+    except json.JSONDecodeError:
+        d = ast.literal_eval(s)
+    return {str(k): x for k, x in d.items()}

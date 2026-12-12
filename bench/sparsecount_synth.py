@@ -5,6 +5,7 @@
     python -m bench.sparsecount_synth detect        # test: cache raw detections for every frame
     python -m bench.sparsecount_synth run           # test: all methods, VGGT + known-camera arm
     python -m bench.sparsecount_synth submit        # CSV -> bench.sparsecount submissions + report
+    python -m bench.sparsecount_synth run-v3        # test: frozen CountOnce-Match v3 (v002), G4
 
 Protocol (frozen before the test split is touched: ``configs/sparsecount/detector_frozen.yaml``):
 the detector prompt per domain is ``synth.sparsecount.PROMPTS``; the score threshold is the
@@ -293,6 +294,50 @@ def _cfg(frozen: dict[str, Any], scene: dict[str, Any], csv_path: Path) -> Any:
     )
 
 
+V3_CSV = OUT / "v3_runs.csv"
+V3_CKPT = "models/checkpoints/v002.pt"
+
+
+def _v3_cfg(frozen: dict[str, Any], scene: dict[str, Any], csv_path: Path) -> Any:
+    """E4's frozen inputs (threshold, dedup, cache, view samples) with the v3 associator only.
+
+    Checkpoint v002 is frozen (E7, trained on Synth train, threshold 0.5 fixed on val)."""
+    cfg = _cfg(frozen, scene, csv_path)
+    co = {k: frozen[k] for k in ("score_threshold", "dedup_threshold")}
+    cfg.methods = [
+        type(cfg.methods[0]).model_validate(
+            {"name": "co_v3_vggt", "kind": "countonce",
+             "config": {**co, "assoc": "v3", "backbone": "vggt",
+                        "appearance_model": "dinov2_vits14", "v3_checkpoint": V3_CKPT}}
+        )
+    ]  # fmt: skip
+    return cfg
+
+
+def run_v3() -> int:
+    """G4/F7: v002 once on the 70 Synth test scenes (resumable, same cache as E4)."""
+    from bench.sweep import run_bench
+
+    frozen = _frozen()
+    scenes = materialize("test")
+    partial = Path(str(V3_CSV) + ".partial")
+    if V3_CSV.exists() and not partial.exists():
+        print(f"{V3_CSV} is complete; move it aside to redo")
+        return 0
+    totals = [0, 0, 0]
+    with running_marker(OUT):
+        for i, s in enumerate(scenes):
+            res = run_bench(_v3_cfg(frozen, s, partial), [s])
+            print(f"v3 {i + 1}/{len(scenes)} {s['id']} ran/skipped/errored={res}", flush=True)
+            totals = [a + b for a, b in zip(totals, res, strict=True)]
+        if totals[2]:
+            print(f"{totals[2]} runs errored; partial kept for a resume", file=sys.stderr)
+            return 1
+        os.replace(partial, V3_CSV)
+    print("done", totals)
+    return 0
+
+
 def run() -> int:
     from bench.sweep import run_bench
 
@@ -334,7 +379,7 @@ def submit() -> int:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m bench.sparsecount_synth", description=__doc__)
-    ap.add_argument("stage", choices=["materialize", "freeze", "detect", "run", "submit"])
+    ap.add_argument("stage", choices=["materialize", "freeze", "detect", "run", "submit", "run-v3"])
     ap.add_argument("--split", default="test")
     a = ap.parse_args(argv)
     if a.stage == "materialize":
@@ -348,6 +393,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if a.stage == "submit":
         return submit()
+    if a.stage == "run-v3":
+        return run_v3()
     return run()
 
 

@@ -46,6 +46,18 @@ METHODS = {
 # Known-camera arm (SparseCount-Synth only; rendered cameras + depth through the fixture backbone)
 KNOWNCAM = {"co_v2_knowncam": "countonce-v2-knowncam", "co_v4_knowncam": "countonce-v4-knowncam"}
 SYNTH_RUNS = ROOT / "results" / "sparsecount_synth" / "runs.csv"
+# Frozen CountOnce-Match v3 (registry v002, G4/F7): FruitNeRF from the F7 Pivot A run, Synth from
+# ``bench.sparsecount_synth run-v3`` (E4's cached inputs). Added only when both files exist.
+V3 = {"co_v3_vggt": "countonce-v3"}
+V3_REAL_RUNS = ROOT / "results" / "match_v3_real" / "v3_runs.csv"
+V3_SYNTH_RUNS = ROOT / "results" / "sparsecount_synth" / "v3_runs.csv"
+V3_NOTE = (
+    "Frozen CountOnce-Match v3 checkpoint v002 (trained on SparseCount-Synth train, association "
+    "threshold 0.5 fixed on val, no tuning on test). Mean over the view samples at k={k}: "
+    "FruitNeRF "
+    "from committed results/match_v3_real/v3_runs.csv, SparseCount-Synth test from committed "
+    "results/sparsecount_synth/v3_runs.csv (same detections and VGGT cache as E4)."
+)
 HEADLINE_K = 5  # SparseCount-Synth scenes have 6 views, so k=10 is not available there
 SYNTH_NOTE = (
     " SparseCount-Synth test scenes (70) come from committed "
@@ -86,12 +98,18 @@ def build(
     use_synth = synth_runs is not None and synth_runs.exists()
     if use_synth:
         _read_means(synth_runs, {**METHODS, **KNOWNCAM}, k, acc)  # type: ignore[arg-type]
+    use_v3 = use_synth and V3_REAL_RUNS.exists() and V3_SYNTH_RUNS.exists()
+    if use_v3:
+        _read_means(V3_REAL_RUNS, V3, k, acc)
+        _read_means(V3_SYNTH_RUNS, V3, k, acc)
     out = {}
-    for m, name in {**METHODS, **(KNOWNCAM if use_synth else {})}.items():
+    for m, name in {**METHODS, **(KNOWNCAM if use_synth else {}), **(V3 if use_v3 else {})}.items():
         if not acc[m]:
             continue
         if m in KNOWNCAM:
             notes = KNOWNCAM_NOTE.format(k=k)
+        elif m in V3:
+            notes = V3_NOTE.format(k=k)
         else:
             sw = sweep.relative_to(ROOT).as_posix() if sweep.is_relative_to(ROOT) else sweep.name
             notes = NOTE.format(k=k, sweep=sw)

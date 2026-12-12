@@ -109,3 +109,91 @@ def test_tune_returns_grid_points_and_not_worse_than_default():
 def test_unknown_condition_rejected(tiny):
     with pytest.raises(ValueError):
         fs.build_upstream(tiny, "nope")
+
+
+# --- G7: SparseCount-Synth bundle on a generated two-scene fixture (CPU, no data/) ----------
+
+
+def _look_at(c: np.ndarray) -> np.ndarray:
+    z = -c / np.linalg.norm(c)
+    x = np.cross(np.array([0.0, 0.0, 1.0]), z)
+    x /= np.linalg.norm(x)
+    r = np.stack([x, np.cross(z, x), z])
+    return np.hstack([r, (-r @ c)[:, None]])
+
+
+def _sparsecount_fixture(root: Path, name: str, centres: np.ndarray, radius: float = 0.3):
+    """Rendered-like scene: ray-cast spheres -> depth, scene.json, PNGs and an npz with metadata."""
+    import json
+
+    from PIL import Image
+
+    size, f = 48, 60.0
+    k = np.array([[f, 0, size / 2], [0, f, size / 2], [0, 0, 1.0]])
+    d = root / name
+    (d / "images").mkdir(parents=True)
+    views = []
+    for v, ang in enumerate(np.deg2rad([-30.0, 0.0, 30.0])):
+        c = 4.0 * np.array([np.sin(ang), -np.cos(ang), 0.4])
+        e = _look_at(c)
+        u, w = np.meshgrid(np.arange(size) + 0.5, np.arange(size) + 0.5)
+        rays = np.linalg.inv(k) @ np.stack([u.ravel(), w.ravel(), np.ones(u.size)])
+        rays_w = e[:, :3].T @ (rays / np.linalg.norm(rays, axis=0))
+        depth = np.full(u.size, 50.0)
+        for p in centres:
+            oc = c - p
+            b = rays_w.T @ oc
+            disc = b**2 - (oc @ oc - radius**2)
+            t = -b - np.sqrt(np.clip(disc, 0, None))
+            hit = (disc > 0) & (t > 0)
+            z = t * (rays[2] / np.linalg.norm(rays, axis=0))  # ray length -> camera z
+            depth = np.where(hit & (z < depth), z, depth)
+        depth = depth.reshape(size, size)
+        img = np.where(depth[..., None] < 50, 200, 30).astype(np.uint8).repeat(3, axis=2)
+        Image.fromarray(img).save(d / "images" / f"{v:05d}.png")
+        views.append({"image": f"{v:05d}.png", "intrinsics": k.tolist(),
+                      "extrinsics": e.tolist(), "depth": depth.round(4).tolist()})  # fmt: skip
+    (d / "scene.json").write_text(
+        json.dumps(
+            {
+                "format": "countonce-tiny-scene-1",
+                "image_size": [size, size],
+                "gt_count": len(centres),
+                "views": views,
+            }
+        )  # fmt: skip
+    )
+    ids = list(range(1, len(centres) + 1))
+    meta = {"scene_id": name, "prompt": "ball", "target_ids": json.dumps(ids),
+            "instance_centers": repr({str(i): centres[i - 1].tolist() for i in ids}),
+            "instance_radius": repr({str(i): radius for i in ids})}  # fmt: skip
+    np.savez(root / f"{name}.npz", metadata=np.array(json.dumps(meta)))
+    return d, root / f"{name}.npz"
+
+
+def test_sparsecount_bundle_two_scenes_cpu(tmp_path):
+    from countonce.merge.triangulate import V4Associator, V4Config
+
+    scenes = [
+        _sparsecount_fixture(tmp_path, "s1", np.array([[0.0, 0.0, 0.0], [1.0, 0.5, 0.0]])),
+        _sparsecount_fixture(
+            tmp_path, "s2", np.array([[-0.8, 0.0, 0.2], [0.0, 0.6, 0.0], [0.8, -0.4, 0.1]])
+        ),  # fmt: skip
+    ]
+    bundles = []
+    for d, npz in scenes:
+        full = fs.sparsecount_bundle(d, npz)
+        dets, _ = fs.oracle_detections(full)  # stand-in "real" detector: projected GT
+        b = fs.sparsecount_bundle(d, npz, detections=dets, views=[0, 1, 2], seed=1)
+        assert b.true_count == len(b.gt_ids) and len(b.frames) == 3
+        assert b.oracle_recon.depth.shape == (3, 48, 48)
+        bundles.append(b)
+    assert [b.true_count for b in bundles] == [2, 3]
+    sub = fs.sparsecount_bundle(*scenes[0], views=[0, 2])
+    assert sorted(sub.frames) == [0, 1]  # k-view subset is re-numbered like make_frames
+    assoc = {"v4": V4Associator(V4Config(use_appearance=False))}
+    rows = fs.run_bundles(bundles, assoc, conditions=["oracle_det__oracle_geom", "full"])
+    assert len(rows) == 4
+    ceiling = [r for r in rows if r["condition"] == "oracle_det__oracle_geom"]
+    assert [r["pred"] for r in ceiling] == [2.0, 3.0]  # perfect inputs: exact count
+    assert len({r["input_hash"] for r in rows if r["scene"] == "s1"}) == 2
