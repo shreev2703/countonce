@@ -14,6 +14,13 @@ for (const n of [1, 2, 3]) {
       await expect(page.getByTestId(`method-${m}`)).toContainText(String(c.methods[m]));
     }
     await expect(page.getByTestId("method-countonce")).toContainText(String(c.countonce));
+    // Honesty note: shown exactly when a baseline is nearer the hand count than CountOnce.
+    const err = (v: number) => Math.abs(v - c.hand_count);
+    const closer = Object.values(c.methods as Record<string, number>).some((v) => err(v) < err(c.countonce));
+    await expect(page.getByTestId("method-note")).toHaveCount(closer ? 1 : 0);
+    if (closer) await expect(page.getByTestId("method-note")).toContainText("closer to the hand count of " + c.hand_count);
+    const markers: number[] = c.marker_photos ?? [];
+    await expect(page.getByTestId("method-marker-note")).toHaveCount(markers.length ? 1 : 0);
   });
 }
 

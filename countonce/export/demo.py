@@ -288,6 +288,7 @@ def method_comparison(
     gt_count: int | None,
     score_threshold: float,
     nms_iou: float,
+    marker_photos: Sequence[int] = (),
 ) -> dict[str, Any]:
     """Sum / Max / Median / Tracking over the demo's own photos and kept detections.
 
@@ -312,6 +313,7 @@ def method_comparison(
         )
     values = {m: BASELINES[m](per_frame) for m in ("sum", "max", "median")}
     values["tracking"] = float(count_unique_tracks(series))
+    flags = {"marker_photos": sorted(marker_photos)} if marker_photos else {}
     return {
         "schema": "comparison/1",
         "scene_id": scene_id,
@@ -322,12 +324,18 @@ def method_comparison(
         "hand_count": gt_count,
         "countonce": countonce,
         "methods": {m: values[m] for m in COMPARISON_METHODS},
+        **flags,
         "note": "Baselines run on the same photos and kept detections as this demo; "
         "Tracking treats the photos as an ordered sequence.",
     }
 
 
-def add_comparison(scene_dir: Path, photos_dir: Path, extra_config: dict[str, Any]) -> Path:
+def add_comparison(
+    scene_dir: Path,
+    photos_dir: Path,
+    extra_config: dict[str, Any],
+    marker_photos: Sequence[int] = (),
+) -> Path:
     """Write ``comparison.json`` for an already built scene (detector only, no reconstruction).
 
     ``photos_dir`` must hold the scene's exact photos in order; ``extra_config`` the detection
@@ -354,6 +362,7 @@ def add_comparison(scene_dir: Path, photos_dir: Path, extra_config: dict[str, An
         method_comparison(
             kept, [f.id for f in frames], scene_id=man["scene_id"], countonce=man["count"],
             gt_count=man["gt_count"], score_threshold=cfg.score_threshold, nms_iou=cfg.nms_iou,
+            marker_photos=marker_photos,
         ),
     )  # fmt: skip
     man["files"]["comparison.json"] = sha256_file(out / "comparison.json")

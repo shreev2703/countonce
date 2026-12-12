@@ -117,6 +117,19 @@ describe("method bar rows", () => {
   });
 });
 
+describe("method bar note", () => {
+  it("explains a closer baseline and stays quiet otherwise", async () => {
+    const { methodBarNote } = await import("./model");
+    const m = { sum: 178, max: 33, median: 11.5, tracking: 54 };
+    const sum = methodBarNote({ countonce: 156, hand_count: 179, methods: m }, 172);
+    expect(sum).toContain("missed objects cancel out double counts: 172 sightings, 16 merged");
+    expect(methodBarNote({ countonce: 113, hand_count: 113, methods: m }, 200)).toBeNull();
+    expect(methodBarNote({ countonce: 156, hand_count: null, methods: m }, 172)).toBeNull();
+    const t = methodBarNote({ countonce: 196, hand_count: 113, methods: { sum: 209, max: 30, median: 17, tracking: 70 } }, 205);
+    expect(t).toContain("Tracking (70)");
+  });
+});
+
 describe("sceneFrame", () => {
   const cam = (up: [number, number, number]) => ({ view: 0, center: [0, 0, 0], forward: [0, 0, 1], up, width: 1, height: 1, fx: 1, fy: 1 }) as never;
   it("uses the mean camera up-vector and returns an orthonormal frame", () => {

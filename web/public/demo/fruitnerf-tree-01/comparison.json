@@ -26,5 +26,8 @@
     "median": 11.5,
     "tracking": 54.0
   },
+  "marker_photos": [
+    0
+  ],
   "note": "Baselines run on the same photos and kept detections as this demo; Tracking treats the photos as an ordered sequence."
 }

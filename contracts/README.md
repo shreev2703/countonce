@@ -12,3 +12,11 @@ the consumer's task file.
 
 `tests/test_contracts.py` fails when `openapi.yaml` is stale or `result.schema.json` disagrees with
 `CountResult`.
+
+## Demo `comparison.json` (`comparison/1`)
+
+Optional `marker_photos` (0-based photo indices): photos that show a calibration marker instead of
+the subject. Producer: `countonce/export/demo.py` (flags set in `scripts/build_demo.py`); consumer:
+web method bar and photo captions, which label those photos. FruitNeRF real trees 1 and 3 open on the
+marker (photo 1); tree 2 has none. Detections on marker photos are kept in every count, so the label
+is disclosure only.

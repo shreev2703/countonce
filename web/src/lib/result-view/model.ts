@@ -295,6 +295,45 @@ export function methodBarRows(c: {
   };
 }
 
+const BASELINE_NAMES = { sum: "Sum", max: "Max", median: "Median", tracking: "Tracking" } as const;
+
+/**
+ * One generated line explaining why a baseline beats CountOnce, or null when CountOnce is the
+ * closest (or there is no hand count). Numbers only; the reason is chosen by which baseline wins.
+ */
+export function methodBarNote(
+  c: { countonce: number; hand_count: number | null; methods: { sum: number; max: number; median: number; tracking: number } },
+  sightings: number,
+): string | null {
+  if (c.hand_count === null) return null;
+  const truth = c.hand_count;
+  const own = Math.abs(c.countonce - truth);
+  let best: keyof typeof BASELINE_NAMES | null = null;
+  let bestErr = own;
+  for (const k of ["sum", "tracking", "median", "max"] as const) {
+    const e = Math.abs(c.methods[k] - truth);
+    if (e < bestErr) {
+      best = k;
+      bestErr = e;
+    }
+  }
+  if (best === null) return null;
+  const merged = Math.max(0, sightings - c.countonce);
+  const name = BASELINE_NAMES[best];
+  const v = c.methods[best];
+  const lead = `${name} (${fmtNum(v)}) is closer to the hand count of ${truth} than CountOnce (${c.countonce})`;
+  const tally = `${sightings} sightings, ${merged} merged`;
+  if (best === "sum") {
+    return `${lead}: Sum is close here because missed objects cancel out double counts: ${tally}.`;
+  }
+  if (best === "tracking") {
+    return `${lead}: Tracking merges sightings along the photo order, and here that happens to land nearer. CountOnce: ${tally}.`;
+  }
+  return `${lead} by coincidence: ${name} reads one photo, not the whole scene. CountOnce: ${tally}.`;
+}
+
+const fmtNum = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+
 export interface LabelRect {
   /** Index into the marker list. */
   i: number;

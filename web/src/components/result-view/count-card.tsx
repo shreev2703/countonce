@@ -132,7 +132,7 @@ export function CountCard({ scene, merge }: { scene: DemoScene; merge: MergeProg
         )}
       </div>
 
-      {scene.comparison && <MethodBar comparison={scene.comparison} synthetic={scene.provenance.synthetic} />}
+      {scene.comparison && <MethodBar comparison={scene.comparison} synthetic={scene.provenance.synthetic} sightings={sightings} />}
 
       <div className="flex flex-wrap gap-2 border-t border-border pt-5">
         <button type="button" className={action} onClick={downloadCsv}>

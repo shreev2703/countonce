@@ -33,6 +33,12 @@ TINY = ROOT / "examples" / "tiny_scene"
 TINY_LABEL = "synthetic test scene"
 
 
+# 0-based photo indices that show the ground fiducial marker, not the tree (checked by eye on
+# the exported thumbs: trees 1 and 3 open on the marker, tree 2 does not). Flagged in
+# comparison.json as `marker_photos`; see contracts/README.md.
+FRUITNERF_MARKER_PHOTOS: dict[int, tuple[int, ...]] = {1: (0,), 3: (0,)}
+
+
 def _stage_photos(src: Path, dst: Path, n: int, width: int = 1600) -> None:
     """Evenly spaced ``n`` photos from ``src``, downscaled, so VGGT and the overlays stay light."""
     from PIL import Image
@@ -81,7 +87,10 @@ def _comparison_only(a: argparse.Namespace) -> None:
         sc = real[f"fruitnerf_real_tree_{n:02d}"]
         with tempfile.TemporaryDirectory() as tmp:
             _stage_photos(Path(sc.frames[0]).parent, Path(tmp), a.views)
-            path = add_comparison(a.out / f"fruitnerf-tree-{n:02d}", Path(tmp), FRUITNERF_CONFIG)
+            path = add_comparison(
+                a.out / f"fruitnerf-tree-{n:02d}", Path(tmp), FRUITNERF_CONFIG,
+                marker_photos=FRUITNERF_MARKER_PHOTOS.get(n, ()),
+            )  # fmt: skip
         print(f"wrote {path}")
 
 

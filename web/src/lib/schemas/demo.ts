@@ -59,6 +59,8 @@ export const ComparisonFile = z.strictObject({
     median: z.number().min(0),
     tracking: z.number().min(0),
   }),
+  /** 0-based photos that show a calibration marker rather than the subject (contracts/README.md). */
+  marker_photos: z.array(z.number().int().min(0)).optional(),
   note: z.string(),
 });
 export type Comparison = z.infer<typeof ComparisonFile>;

@@ -1,5 +1,5 @@
 import type { Comparison } from "@/lib/schemas/demo";
-import { methodBarRows } from "@/lib/result-view/model";
+import { methodBarNote, methodBarRows } from "@/lib/result-view/model";
 import { cn } from "@/lib/utils";
 
 const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
@@ -8,8 +8,10 @@ const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
  * One compact row of bars: the same photos counted five ways, with the true count marked.
  * Every value comes from the scene's comparison.json (hashed in its manifest).
  */
-export function MethodBar({ comparison, synthetic }: { comparison: Comparison; synthetic: boolean }) {
+export function MethodBar({ comparison, synthetic, sightings }: { comparison: Comparison; synthetic: boolean; sightings: number }) {
   const { rows, truePct } = methodBarRows(comparison);
+  const note = methodBarNote(comparison, sightings);
+  const markers = comparison.marker_photos ?? [];
   const noun = synthetic ? "True count" : "Hand count";
   return (
     <div data-testid="method-bar" className="border-t border-border pt-5 text-sm">
@@ -42,6 +44,17 @@ export function MethodBar({ comparison, synthetic }: { comparison: Comparison; s
         <p className="mt-2 text-xs text-muted-foreground">
           <span className="font-semibold text-status-new">┆</span> {noun}: {comparison.hand_count}. Sum also counts
           detections that could not be placed in 3D; Tracking treats the photos as one ordered sequence.
+        </p>
+      )}
+      {note && (
+        <p data-testid="method-note" className="mt-1 text-xs text-muted-foreground">
+          {note}
+        </p>
+      )}
+      {markers.length > 0 && (
+        <p data-testid="method-marker-note" className="mt-1 text-xs text-muted-foreground">
+          {markers.length === 1 ? `Photo ${markers[0]! + 1} shows` : `Photos ${markers.map((m) => m + 1).join(", ")} show`} a
+          calibration marker, not the tree; its detections are kept in every count above.
         </p>
       )}
     </div>

@@ -88,7 +88,8 @@ export function PhotosTab({
           const all = ctx.detections.filter((d) => d.view === cam.view && d.status !== "rejected");
           const fresh = all.filter((d) => d.status === "new").length;
           const here = openPhoto === cam.view;
-          const caption = `Photo ${cam.view + 1} · ${all.length} found · ${fresh} new`;
+          const marker = ctx.scene.comparison?.marker_photos?.includes(cam.view) ? " · calibration marker" : "";
+          const caption = `Photo ${cam.view + 1} · ${all.length} found · ${fresh} new${marker}`;
           return (
             <li key={cam.view} data-testid={`photo-${cam.view}`} className={cn(scrolls && "w-40 shrink-0 snap-start sm:w-44")}>
               <PhotoTile
