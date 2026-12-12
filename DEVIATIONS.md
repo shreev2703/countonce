@@ -8,3 +8,6 @@ All four failures were stale assertions, not product bugs; each follows an inten
 - **Dedup filter (amendment, committed before the test CSV was read).** The first launch showed `near-duplicate filter kept 1 of 3 frames` for CountOnce runs at the default `dedup_threshold` 0.02 on 96 px renders; that run was killed and its partial output deleted before any count was inspected. `dedup_threshold: 0` is added to the frozen config for all CountOnce arms.
 - **v4 setting.** One fixed setting (modal FruitNeRF LOSO fold), `static_check: warn`.
 - **Known-camera arm.** Oracle: rendered cameras and exact depth through the `fixture` backbone; Synth only; labelled `-knowncam`, never mixed with VGGT rows.
+
+## 2026-12-12: E5 left pending (no comparison run)
+E5 asks for incremental vs batch v4 on three real trees. The GPU was held by E4, nothing is cached for it and VGGT has no CPU path, so no CSV was produced and the task is `[!]`, not `[x]`. Added `bench/incremental_vs_batch.py` (+ a busy-GPU test) only. Details and hypotheses in `docs/GATES.md`.
