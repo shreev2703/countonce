@@ -92,7 +92,8 @@ def build(
         if m in KNOWNCAM:
             notes = KNOWNCAM_NOTE.format(k=k)
         else:
-            notes = NOTE.format(k=k, sweep=sweep.relative_to(ROOT).as_posix())
+            sw = sweep.relative_to(ROOT).as_posix() if sweep.is_relative_to(ROOT) else sweep.name
+            notes = NOTE.format(k=k, sweep=sw)
             notes += SYNTH_NOTE if use_synth else ""
         out[name] = submission.parse(
             {

@@ -209,3 +209,42 @@ def test_committed_vlm_baseline_matches_a12_csv_and_scores():
     with open(baselines.OUT_DIR / "index.csv", newline="") as fh:
         meta = next(r for r in csv.DictReader(fh) if r["method"] == "baseline-vlm")
     assert "gemini-3.5-flash-lite" in meta["label"] and meta["date"] == "2026-12-12"
+
+
+def test_synth_runs_merge_into_one_submission_per_method(tmp_path):
+    """E4: FruitNeRF sweep rows and Synth runs at the same k average per scene, per method."""
+    sweep = tmp_path / "sweep.csv"
+    runs = tmp_path / "runs.csv"
+    head = "status,scene_id,method,n_views,pred\n"
+    sweep.write_text(
+        head + "ok,fruitnerf_real_tree_01,sum,5,100\nok,fruitnerf_real_tree_01,sum,10,1\n"
+    )
+    runs.write_text(
+        head
+        + "ok,s1,sum,5,10\nok,s1,sum,5,20\nok,s1,co_v4_knowncam,5,7\nerror,s2,sum,5,3\n"
+        + "ok,s2,sum,3,3\n"
+    )
+    subs = baselines.build(sweep, k=5, synth_runs=runs)
+    assert {n: len(s.predictions) for n, s in subs.items()} == {
+        "baseline-sum": 2,
+        "countonce-v4-knowncam": 1,
+    }
+    assert subs["baseline-sum"].predictions["s1"].count == 15
+    assert "KNOWN-CAMERA" in (subs["countonce-v4-knowncam"].notes or "")
+    only_fruit = baselines.build(sweep, k=5, synth_runs=tmp_path / "absent.csv")
+    assert set(only_fruit) == {"baseline-sum"} and len(only_fruit["baseline-sum"].predictions) == 1
+
+
+def test_synth_detector_match_helpers():
+    import numpy as np
+
+    from bench import sparsecount_synth as ss
+    from countonce.types import Detection
+
+    gt = [np.array([0.0, 0.0, 10.0, 10.0])]
+    hit = Detection(id="0:0", frame_id=0, score=0.4, box_xyxy=(0.0, 0.0, 10.0, 10.0))
+    low = Detection(id="0:0", frame_id=0, score=0.04, box_xyxy=(0.0, 0.0, 10.0, 10.0))
+    miss = Detection(id="0:0", frame_id=0, score=0.9, box_xyxy=(50.0, 50.0, 60.0, 60.0))
+    assert ss._tp([hit, miss], gt, 0.3) == (2, 1)
+    assert ss._tp([low], gt, 0.05) == (0, 0)
+    assert ss.HEADLINE_K in ss.VIEWS and max(ss.VIEWS) == 6
