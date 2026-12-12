@@ -1,0 +1,68 @@
+protocol: sparsecount_synth_e4
+frozen_before_test: true
+detector: gdino
+prompts:
+  retail_shelf: cereal box
+  warehouse_boxes: carton
+  nursery_pots: potted plant
+  fruit_tree: apple
+  chairs_room: chair
+  bike_rack: bicycle
+  small_parts: screw
+score_threshold: 0.05
+threshold_selection:
+  split: val
+  n_scenes: 77
+  criterion: pooled box F1 at IoU 0.5 over all val frames, ties to the higher value
+  grid:
+  - threshold: 0.05
+    precision: 0.3306
+    recall: 0.3182
+    f1: 0.3242
+  - threshold: 0.07
+    precision: 0.3908
+    recall: 0.2607
+    f1: 0.3127
+  - threshold: 0.1
+    precision: 0.456
+    recall: 0.2064
+    f1: 0.2841
+  - threshold: 0.15
+    precision: 0.4954
+    recall: 0.1361
+    f1: 0.2136
+  - threshold: 0.2
+    precision: 0.4916
+    recall: 0.0873
+    f1: 0.1482
+  - threshold: 0.25
+    precision: 0.4591
+    recall: 0.0545
+    f1: 0.0974
+  - threshold: 0.3
+    precision: 0.41
+    recall: 0.0312
+    f1: 0.0581
+  - threshold: 0.35
+    precision: 0.3327
+    recall: 0.0148
+    f1: 0.0283
+  - threshold: 0.4
+    precision: 0.2172
+    recall: 0.0057
+    f1: 0.0112
+  - threshold: 0.5
+    precision: 0.0382
+    recall: 0.0005
+    f1: 0.0009
+v4_settings:
+  source: modal LOSO fold cell 'e0.25_s1' of configs/v4.yaml (FruitNeRF); no tuning
+    on SparseCount-Synth
+  v4_epi_thr: 0.25
+  v4_sim_weight: 1.0
+views:
+- 3
+- 5
+- 6
+headline_k: 5
+samples: three seeded random + even (as Pivot A)
