@@ -992,3 +992,6 @@ A2b updates the paper and one-pager with the v2 vs v4 comparison, and every numb
 - `docs/design-refs/qa-2026-12-12/` (untracked, 9 pages x 2 viewports, all axe/console/overflow clean, no README or Lighthouse files) is a later re-run of the `visual-qa` spec than the committed `qa-2026-12-11/`; not committed, not deleted. Owner: commit it as the newer B16 evidence (add a README) or remove it.
 - `docs/design-refs/UI4-photo-mode-390x844.png` was modified by `web/e2e/photo-mode.spec.ts` (a different spec), not the visual-qa run; restored with `git restore`.
 - Finding: the v4 apple k=20 regression test fails (MAPE 1.443 vs 0.302 at k=10); recorded in DEVIATIONS C2 and kept as a strict xfail.
+
+## 2026-12-11: C8 full SparseCount render still running (not a blocker)
+- `python -m synth.sparsecount render --subset all --out data/sparsecount_full` (504 scenes, detached, resumable; log `logs/sparsecount_full.log`, stats `logs/sparsecount_full_stats.csv` written at the end). Re-run the same command to resume (a scene file that exists is not rewritten). Pilot (84 scenes) is done and committed as stats only.

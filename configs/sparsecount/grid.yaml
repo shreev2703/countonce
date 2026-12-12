@@ -1,0 +1,40 @@
+# SparseCount-Synth generator config (A10). Changing anything here changes scenes: bump
+# `generator_version` in synth/sparsecount.py and regenerate configs/sparsecount/manifest.csv.
+# Full grid = 7 domains x 3 densities x 2 occlusion x 3 lighting x 2 distractor levels
+#           = 252 cells x scenes_per_cell (2) = 504 scenes. Pilot = lighting "normal" only, 1 per cell.
+seed_base: 100000
+scenes_per_cell: 2
+split_salt: sparsecount-v1
+split_percent: {train: 70, val: 15}   # remainder (15) = test; assigned per scene seed, frozen
+resolution: 96
+views: 6
+arc_deg: 120
+fov_deg: 50
+elevation_deg:
+  retail_shelf: 12
+  warehouse_boxes: 30
+  nursery_pots: 28
+  fruit_tree: 15
+  chairs_room: 32
+  bike_rack: 22
+  small_parts: 40
+density:            # target instances per scene
+  low: 8
+  medium: 24
+  high: 60
+packing:            # slot pitch as a multiple of the target diameter (smaller = denser)
+  low: 2.4
+  medium: 1.7
+  high: 1.25
+occlusion:          # occluder boxes: count, size as a fraction of the layout half-extent
+  low: {count: 2, size: 0.12}
+  high: {count: 7, size: 0.28}
+lighting:
+  dim: {sun: 0.25, ambient: 0.22, elevation: 70}
+  normal: {sun: 0.8, ambient: 0.35, elevation: 55}
+  harsh: {sun: 1.2, ambient: 0.12, elevation: 18}
+distractor_levels: [0, 1]
+distractor_fraction: 0.25   # distractors per target when on
+pilot:
+  lighting: [normal]
+  scenes_per_cell: 1
