@@ -44,6 +44,11 @@ results/pivot_a_v4/*
 !results/pivot_a_v4/before_after.csv
 !results/pivot_a_v4/cost.csv
 !results/pivot_a_v4/apple_merges.csv
+!results/match_v3_real/
+results/match_v3_real/*
+!results/match_v3_real/v3_runs.csv
+!results/match_v3_real/v3_vs_v2_v4_by_k.csv
+!results/match_v3_real/finding.json
 !results/pivot_a_v4/*.png
 !results/v5/
 results/v5/*

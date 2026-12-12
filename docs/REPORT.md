@@ -592,6 +592,22 @@ All methods get the same val episodes and lifted detections. 95% CIs are bootstr
 <!-- results/match_v3_sparsecount/val_summary.csv -->
 Caveats: v3 is trained on this distribution while v1/v2/v4 are not tuned on it, and the gap is far larger than the seed spread, but this is in-distribution synthetic evidence only. It says nothing about real data (G4 real part waits on H1). Seed 0 (best val F1) is registered as model v002 in `models/registry.json`, not promoted. Files: `results/match_v3_sparsecount/{sanity.json,val_per_scene.csv,val_summary.csv,curves_seed*.csv}`.
 
+## CountOnce-Match v3 on real FruitNeRF trees (F7, frozen registry v002)
+
+<!-- results/match_v3_real/v3_vs_v2_v4_by_k.csv -->
+Checkpoint v002 (the E7 seed-0 model, trained on SparseCount-Synth only) was run frozen through the Pivot A protocol on the 9 FruitNeRF trees: same scenes, k in {3, 5, 10, 20}, same three random samples plus the even sample, same cached detections and VGGT reconstructions as v2/v4 (`bench/match_v3_real.py`). No retraining, no fine-tuning, association threshold left at the 0.5 default fixed on E7 val. All 144 runs finished with status ok (0 errored, 0 skipped), so no row was dropped. Count MAPE is the mean over trees of the per-tree mean absolute percentage error; 95% CIs are bootstrapped over the 9 trees. The paired columns are v3 minus the other method on the same trees (negative = v3 better).
+
+| k | v2 MAPE | v4 MAPE | v3 MAPE | v3 - v2 | v3 - v4 |
+|---|---|---|---|---|---|
+| 3 | 0.563 [0.378, 0.748] | 0.651 [0.512, 0.794] | 0.554 [0.365, 0.744] | -0.009 [-0.019, -0.002] | -0.096 [-0.155, -0.045] |
+| 5 | 0.544 [0.374, 0.728] | 0.576 [0.380, 0.766] | 0.539 [0.366, 0.725] | -0.005 [-0.011, 0.001] | -0.037 [-0.124, 0.065] |
+| 10 | 0.621 [0.311, 0.945] | 0.475 [0.294, 0.675] | 0.662 [0.344, 1.006] | +0.042 [0.016, 0.076] | +0.188 [-0.083, 0.502] |
+| 20 | 1.743 [1.045, 2.612] | 0.729 [0.353, 1.167] | 1.871 [1.112, 2.790] | +0.129 [0.058, 0.204] | +1.142 [0.585, 1.730] |
+
+**What the data say.** The synthetic-val advantage of v3 (E7: assoc F1 0.97 vs 0.58/0.60) does not transfer to real trees. v3 tracks v2 almost exactly at every k (paired differences of at most 0.13 MAPE, with the sign flipping from slightly better at k=3 to worse at k=10 and 20). Against v4, v3 is better only at k=3 (CI excludes 0) and clearly worse at k=20 (+1.14, CI excludes 0); at k=5 and k=10 the CIs include 0. At k=20 both v2 and v3 overcount heavily (MAPE above 1.7) while v4's triangulated merging holds it near 0.73. The shared failure mode is duplicate instances from many views, which a model trained on clean synthetic detections (no false positives or drops, exact depth) does not learn to merge.
+
+Caveats: 9 trees from one dataset, so the CIs are wide; the training distribution is synthetic and cleaner than a real detector's output. This is real-data evidence for gate G4, not the G4 decision, which needs the owner's own captures (H1). Files: `results/match_v3_real/{v3_runs.csv,v3_vs_v2_v4_by_k.csv,finding.json}`. The SparseCount-Synth test-split `baseline-v3` submission is still pending (needs the E4 recon cache to finish).
+
 ## Failure analysis
 
 M6 harness, k=10, 16 test windows, v1/v2 tuned on 6 training windows; mean per window
