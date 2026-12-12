@@ -3,6 +3,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { CountRoll } from "@/components/live/count-roll";
+import { SceneMapCard } from "@/components/live/scene-map";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { api, type JobView } from "@/lib/api/browser";
@@ -76,9 +78,7 @@ export function ResultPanel({ job, initialResult, initialParsed, initialCorrecti
             Count result
           </h2>
           <p className="text-sm text-muted-foreground">{result.prompt}</p>
-          <p data-testid="count" className="text-6xl font-semibold leading-none tabular-nums" aria-label={`Count: ${corrected ?? result.count} ${result.prompt}`}>
-            {corrected ?? result.count}
-          </p>
+          <CountRoll data-testid="count" className="text-6xl font-semibold leading-none tabular-nums" aria-label={`Count: ${corrected ?? result.count} ${result.prompt}`} value={corrected ?? result.count} />
           {corrected !== null && corrected !== result.count && (
             <p className="mt-1 text-sm" data-testid="corrected-note">
               Your corrections changed this from {result.count}.
@@ -123,6 +123,8 @@ export function ResultPanel({ job, initialResult, initialParsed, initialCorrecti
           </ul>
         </Card>
       )}
+
+      <SceneMapCard result={result} />
 
       <CorrectionsPanel
         jobId={job.id}

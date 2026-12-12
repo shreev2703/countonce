@@ -8,6 +8,7 @@ import type { JobView as JobT } from "@/lib/api/browser";
 import type { JobBundle } from "@/lib/server/job";
 import { useJob } from "@/lib/job-events";
 
+import { StageProgress } from "@/components/live/stage-progress";
 import { ResultPanel } from "./result-panel";
 import { WorkerBanner } from "./worker-banner";
 
@@ -47,6 +48,7 @@ export function JobView({ id, initial, initialResult, initialParsed, initialCorr
           <div role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-2 w-full overflow-hidden rounded-full bg-muted">
             <div className="h-full bg-accent transition-[width]" style={{ width: `${pct}%` }} />
           </div>
+          <StageProgress stage={job.stage} status={job.status} />
           <p aria-live="polite" data-testid="stage" className="text-sm">
             {stage} ({pct}%)
           </p>

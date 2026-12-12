@@ -209,3 +209,42 @@ test("sign-in and new-count pages have no serious accessibility violations", asy
     expect(serious, `${path}: ${JSON.stringify(serious, null, 2)}`).toEqual([]);
   }
 });
+
+test("live result page: staged progress, count roll-in, amber seen-once object, ghost camera, share poster", async ({ page, browser, request }) => {
+  await mock(request, "config", { stepMs: 700 });
+  await signIn(page, unique("u"));
+  await fillNewJob(page, { n: 6, prompt: "widgets" });
+  await page.getByTestId("submit").click();
+
+  const stages = page.getByTestId("stages");
+  await expect(stages.getByRole("listitem")).toHaveText(["1Finding objects", "2Building 3D", "3Matching across photos", "4Counting"]);
+  await expect(page.getByTestId("stage-0")).toHaveAttribute("data-state", /active|done/);
+  await expect(page.getByTestId("stage-2")).toHaveAttribute("data-state", "active", { timeout: 15_000 });
+  await expect(page.getByTestId("stage-0")).toHaveAttribute("data-state", "done");
+
+  await expect(page.getByTestId("count")).toHaveText("5", { timeout: 15_000 });
+  await expect(page.getByTestId("count")).toHaveAttribute("data-rolling", "false", { timeout: 5_000 });
+
+  const map = page.getByTestId("scene-map");
+  await expect(map).toHaveAttribute("data-seen-once", "1");
+  await expect(page.locator('[data-testid^="map-object-"][data-certainty="seen_once"]')).toHaveCount(1);
+  await expect(page.getByTestId("certainty-legend")).toContainText("Seen in one photo only (1)");
+  await expect(page.getByTestId("ghost-camera")).toBeVisible();
+  await expect(page.getByTestId("next-view")).toContainText(/^(Step|Stay)/);
+  await expect(page.getByRole("link", { name: "Take one more photo here" })).toHaveAttribute("href", "/new");
+
+  await page.getByRole("button", { name: "Create share link" }).click();
+  const link = await page.getByTestId("share-url").getByRole("link").getAttribute("href");
+  const anon = await browser.newContext();
+  const p = await anon.newPage();
+  await p.goto(link!);
+  await expect(p.getByTestId("shared-poster").locator("circle")).toHaveCount(5);
+  await expect(p.locator('[data-testid="shared-poster"] circle[data-certainty="seen_once"]')).toHaveCount(1);
+  expect(await p.locator('meta[property="og:image:width"]').getAttribute("content")).toBe("1200");
+  expect(await p.locator('meta[name="twitter:card"]').getAttribute("content")).toBe("summary_large_image");
+  const og = await p.locator('meta[property="og:image"]').getAttribute("content");
+  const img = await anon.request.get(new URL(og!).pathname);
+  expect(img.status()).toBe(200);
+  expect(img.headers()["content-type"]).toBe("image/png");
+  await anon.close();
+});

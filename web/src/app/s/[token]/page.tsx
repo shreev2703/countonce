@@ -1,18 +1,21 @@
 import type { Metadata } from "next";
 
 import { PageShell } from "@/components/chrome/site-chrome";
+import { CERTAINTY_FILL } from "@/components/live/scene-map";
 import { Card } from "@/components/ui/card";
+import { sceneMap } from "@/lib/result-view/live";
 import { confidenceBadge, intervalText } from "@/lib/result-view/model";
 import { fetchShare } from "@/lib/server/share";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
-  const v = await fetchShare((await params).token);
+  const token = (await params).token;
+  const v = await fetchShare(token);
   if (!v?.result) return { title: "Shared count · CountOnce", robots: { index: false } };
   const title = `${v.result.count} ${v.prompt} · CountOnce`;
   const description = `Counted from photos, each object once: ${intervalText(v.result)}.`;
-  return { title, description, robots: { index: false }, openGraph: { title, description, type: "website" }, twitter: { card: "summary_large_image", title, description } };
+  return { title, description, robots: { index: false }, openGraph: { title, description, type: "website", siteName: "CountOnce", images: [{ url: `/s/${token}/opengraph-image`, width: 1200, height: 630, alt: `${v.result.count} ${v.prompt}` }] }, twitter: { card: "summary_large_image", title, description, images: [`/s/${token}/opengraph-image`] } };
 }
 
 export default async function SharedPage({ params }: { params: Promise<{ token: string }> }) {
@@ -28,6 +31,7 @@ export default async function SharedPage({ params }: { params: Promise<{ token: 
     );
   }
   const conf = confidenceBadge(v.result);
+  const map = sceneMap(v.result, null);
   return (
     <PageShell>
       <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-8">
@@ -43,6 +47,16 @@ export default async function SharedPage({ params }: { params: Promise<{ token: 
             <span className="text-muted-foreground">because {conf.reason}</span>
           </p>
         </Card>
+        {map.objects.length > 0 && (
+          <Card aria-label="Poster">
+            <svg viewBox="0 0 1 1" role="img" aria-label={`Map of ${map.objects.length} counted objects`} data-testid="shared-poster" className="aspect-square w-full max-w-64 rounded-md bg-muted/40">
+              {map.objects.map((o) => (
+                <circle key={o.id} cx={o.x} cy={o.y} r={0.04} fill={CERTAINTY_FILL[o.certainty]} data-certainty={o.certainty} />
+              ))}
+            </svg>
+            <p className="mt-2 text-xs text-muted-foreground">Amber objects were seen in one photo only.</p>
+          </Card>
+        )}
         {v.result.warnings.length > 0 && (
           <Card aria-label="Warnings">
             <ul className="list-disc pl-5 text-sm">

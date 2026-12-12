@@ -16,7 +16,7 @@ const STAGES = ["ingest", "detecting", "recon", "matching", "counting"];
 
 let cfg, jobs, uploads, keys, shares, feedback, corrections, creates;
 function reset() {
-  cfg = { workerOnline: true, sse: true, failChunks: 0 };
+  cfg = { workerOnline: true, sse: true, failChunks: 0, stepMs: 150 };
   jobs = new Map();
   uploads = new Map();
   keys = new Map();
@@ -42,6 +42,8 @@ const view = (j) => ({
 setInterval(() => {
   if (!cfg.workerOnline) return;
   for (const j of jobs.values()) {
+    if (j.stepAt && Date.now() - j.stepAt < cfg.stepMs) continue;
+    j.stepAt = Date.now();
     if (j.status === "queued") Object.assign(j, { status: "running", stage: STAGES[0], progress: 0.1 });
     else if (j.status === "running") {
       const i = STAGES.indexOf(j.stage) + 1;
@@ -49,7 +51,7 @@ setInterval(() => {
       else Object.assign(j, { stage: STAGES[i], progress: Math.min(0.95, 0.1 + i * 0.2) });
     }
   }
-}, 150);
+}, 30);
 
 const body = (req) => new Promise((r) => { const c = []; req.on("data", (d) => c.push(d)); req.on("end", () => r(Buffer.concat(c))); });
 
@@ -180,5 +182,7 @@ createServer(async (req, res) => {
 }).listen(port, "127.0.0.1", () => console.log(`mock api on ${port}`));
 
 function resultFor(j) {
-  return { ...fixture, prompt: j.prompt };
+  // Object 1 rests on a single photo (A6 `seen_once`) so the uncertainty colours and the next-photo hint show up.
+  const instances = fixture.instances.map((i, k) => (k === 0 ? { ...i, n_views: 1, members: [i.members[0]], seen_once: true } : { ...i, tri_angle_deg: 35, seen_once: false }));
+  return { ...fixture, prompt: j.prompt, instances };
 }
