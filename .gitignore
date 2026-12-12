@@ -20,6 +20,7 @@ results/*
 !results/sparsecount_synth/
 results/sparsecount_synth/*
 !results/sparsecount_synth/runs.csv
+!results/sparsecount_synth/v3_runs.csv
 !results/pivot_a/
 results/pivot_a/*
 !results/pivot_a/sweep.csv

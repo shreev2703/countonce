@@ -89,7 +89,10 @@ def _read_means(path: Path, methods: dict[str, str], k: int, acc: dict[Any, Any]
 
 
 def build(
-    sweep: Path = SWEEP, k: int = 10, synth_runs: Path | None = None
+    sweep: Path = SWEEP,
+    k: int = 10,
+    synth_runs: Path | None = None,
+    v3_runs: tuple[Path, Path] | None = None,
 ) -> dict[str, submission.Submission]:
     """Submissions per method: FruitNeRF from the Pivot A sweep at ``k``, plus SparseCount-Synth
     test scenes from ``synth_runs`` (same ``k``) when given, plus the known-camera arm."""
@@ -98,10 +101,11 @@ def build(
     use_synth = synth_runs is not None and synth_runs.exists()
     if use_synth:
         _read_means(synth_runs, {**METHODS, **KNOWNCAM}, k, acc)  # type: ignore[arg-type]
-    use_v3 = use_synth and V3_REAL_RUNS.exists() and V3_SYNTH_RUNS.exists()
+    use_v3 = use_synth and v3_runs is not None and all(p.exists() for p in v3_runs)
     if use_v3:
-        _read_means(V3_REAL_RUNS, V3, k, acc)
-        _read_means(V3_SYNTH_RUNS, V3, k, acc)
+        assert v3_runs is not None
+        for path in v3_runs:  # (FruitNeRF F7 runs, Synth test runs)
+            _read_means(path, V3, k, acc)
     out = {}
     for m, name in {**METHODS, **(KNOWNCAM if use_synth else {}), **(V3 if use_v3 else {})}.items():
         if not acc[m]:
@@ -171,7 +175,10 @@ def main(argv: list[str] | None = None) -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     rows = []
     subs: dict[str, tuple[Any, Any, int]] = {
-        name: (sub, "", a.k) for name, sub in build(k=a.k, synth_runs=SYNTH_RUNS).items()
+        name: (sub, "", a.k)
+        for name, sub in build(
+            k=a.k, synth_runs=SYNTH_RUNS, v3_runs=(V3_REAL_RUNS, V3_SYNTH_RUNS)
+        ).items()
     }
     vlm, n_unanswered, _, _ = build_vlm()
     subs[VLM_METHOD] = (vlm, n_unanswered, VLM_K)
