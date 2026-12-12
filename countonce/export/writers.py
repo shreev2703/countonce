@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
@@ -98,7 +99,10 @@ def export_all(
         "markers": write_markers_json(result, out / "markers.json", scene_scale),
         "counts": write_counts_csv(result, out / "counts.csv"),
     }
-    if frames is not None and detections is not None:
+    # COUNTONCE_SKIP_OVERLAYS=1: benchmark drivers skip the PNG overlays (~130 s of a 170 s run
+    # on 4000 px photos); result.json, markers.json and counts.csv are still written.
+    skip_overlays = bool(os.environ.get("COUNTONCE_SKIP_OVERLAYS"))
+    if frames is not None and detections is not None and not skip_overlays:
         from countonce.export.overlay import render_overlays
 
         paths["overlays"] = render_overlays(frames, detections, result, out / "overlays")

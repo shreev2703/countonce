@@ -34,12 +34,12 @@ def read_rows(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(fh))
 
 
-def verify_sweep(rows: Sequence[Row]) -> dict[str, Any]:
+def verify_sweep(rows: Sequence[Row], methods: Sequence[str] = METHODS) -> dict[str, Any]:
     """Count errors and check every method has the same, complete run grid."""
     statuses: dict[str, int] = defaultdict(int)
     for r in rows:
         statuses[r["status"]] += 1
-    per_method: dict[str, set[tuple[str, str, str]]] = {m: set() for m in METHODS}
+    per_method: dict[str, set[tuple[str, str, str]]] = {m: set() for m in methods}
     for r in rows:
         if r["method"] in per_method:
             per_method[r["method"]].add((r["scene_id"], r["n_views"], r["sample"]))
@@ -52,7 +52,7 @@ def verify_sweep(rows: Sequence[Row]) -> dict[str, Any]:
         "n_errors": n_err,
         "runs_per_method": grids,
         "identical_grid_across_methods": same,
-        "ok": n_err == 0 and same and set(grids) == set(METHODS) and min(grids.values()) > 0,
+        "ok": n_err == 0 and same and set(grids) == set(methods) and min(grids.values()) > 0,
     }
 
 
@@ -72,7 +72,7 @@ def is_synth(scene: str) -> bool:
     return "synth" in scene
 
 
-def per_tree(rows: Sequence[Row]) -> list[dict[str, Any]]:
+def per_tree(rows: Sequence[Row], methods: Sequence[str] = METHODS) -> list[dict[str, Any]]:
     """One row per (scene, k): gt, MAPE per method, and the 3D advantage over Max."""
     out: list[dict[str, Any]] = []
     for sc in sorted({r["scene_id"] for r in rows}):
@@ -84,14 +84,14 @@ def per_tree(rows: Sequence[Row]) -> list[dict[str, Any]]:
                 "gt": gt,
                 "k": k,
             }
-            for m in METHODS:
+            for m in methods:
                 row[f"mape_{m}"] = _mean(rows, scene_id=sc, n_views=k, method=m)
             row["advantage_3d_vs_max"] = row[f"mape_{RIVAL}"] - row[f"mape_{THREE_D}"]
             out.append(row)
     return out
 
 
-def per_seed(rows: Sequence[Row]) -> list[dict[str, Any]]:
+def per_seed(rows: Sequence[Row], methods: Sequence[str] = METHODS) -> list[dict[str, Any]]:
     """One row per (view sample, k) pooled over all scenes, plus a pooled-over-k row."""
     out: list[dict[str, Any]] = []
     for s in SEEDS:
@@ -100,7 +100,7 @@ def per_seed(rows: Sequence[Row]) -> list[dict[str, Any]]:
             if k != "all":
                 where["n_views"] = k
             row: dict[str, Any] = {"sample": s, "k": k}
-            for m in METHODS:
+            for m in methods:
                 row[f"mape_{m}"] = _mean(rows, method=m, **where)
             row["advantage_3d_vs_max"] = row[f"mape_{RIVAL}"] - row[f"mape_{THREE_D}"]
             out.append(row)
@@ -118,17 +118,17 @@ def scene_bootstrap_ci(
     return float(lo), float(hi)
 
 
-def summarize(rows: Sequence[Row]) -> dict[str, Any]:
+def summarize(rows: Sequence[Row], methods: Sequence[str] = METHODS) -> dict[str, Any]:
     """Headline numbers: pooled and per-k MAPE, scene win counts, scene-bootstrap CIs."""
-    pt = per_tree(rows)
-    pooled = {m: _mean(rows, method=m) for m in METHODS}
+    pt = per_tree(rows, methods)
+    pooled = {m: _mean(rows, method=m) for m in methods}
     by_k: dict[int, dict[str, Any]] = {}
     for k in KS:
         sub = [r for r in pt if r["k"] == k]
         diffs = [r["advantage_3d_vs_max"] for r in sub]
         lo, hi = scene_bootstrap_ci(diffs)
         by_k[k] = {
-            "mape": {m: _mean(rows, method=m, n_views=k) for m in METHODS},
+            "mape": {m: _mean(rows, method=m, n_views=k) for m in methods},
             "scenes_3d_beats_max": sum(d > 0 for d in diffs),
             "n_scenes": len(diffs),
             "mean_scene_advantage": float(np.mean(diffs)),
@@ -145,7 +145,7 @@ def summarize(rows: Sequence[Row]) -> dict[str, Any]:
                     ]
                 )
             )
-            for m in METHODS
+            for m in methods
         }
         for d in ("synthetic", "real")
     }

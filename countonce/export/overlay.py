@@ -67,6 +67,6 @@ def render_overlays(
                 anchor = (px + 7, py - 6)
             draw.text(anchor, label, fill=color)
         dest = out_dir / f"frame_{frame.id:04d}.png"
-        img.save(dest)
+        img.save(dest, compress_level=1)  # overlays are a debug artifact: fast PNG
         written.append(dest)
     return written
