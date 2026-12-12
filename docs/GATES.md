@@ -979,3 +979,11 @@ A2b updates the paper and one-pager with the v2 vs v4 comparison, and every numb
   - Privacy model file for upload blurring (E7, `COUNTONCE_PRIVACY_MODEL`).
   - Free-tier VLM API key(s) for A12, stored in the environment only.
   - Optional: `git rm -r --cached .claude` (E1), and whether to keep `docs/design-refs/qa-2026-12-12/` if C2 finds it is not B16 output.
+
+## A2 / C1: v4 folds selected, Pivot A v4 run in flight (2026-12-11)
+- Folds committed: `bench.v4_loso select` wrote `configs/v4.yaml` `folds:` and `results/v4/loso_folds.csv`; per-fold cells recorded in the DEVIATIONS A1 entry. `.gitignore` now whitelists the v4 grid/folds and the `results/pivot_a_v4/` outputs.
+- The GPU run (`python -m bench.pivot_a_v4 run`, 144 v4 rows expected, about 1 row/min, slower at k=20) was still running at session end: 29 of 144 rows done, in detached tmux session `v4run`, log `logs/pivot_a_v4_run.log`. G-A part 1 is NOT decided; A2 stays `[ ]`, and C3 (A2b) stays blocked.
+- **Resume** (safe, the run skips finished rows; check `tmux ls` and `nvidia-smi` first):
+  1. Only if `v4run` is gone and `wc -l results/pivot_a_v4/v4_runs.csv` is below 145: `cd ~/countonce && tmux new-session -d -s v4run ".venv/bin/python -m bench.pivot_a_v4 run >> logs/pivot_a_v4_run.log 2>&1"`
+  2. `.venv/bin/python -m bench.pivot_a_v4 merge && .venv/bin/python -m bench.pivot_a_v4_report`
+  3. Commit `results/pivot_a_v4/{sweep.csv,v4_runs.csv,per_tree.csv,per_seed.csv,finding.json,*.png}`, then finish A2's DONE WHEN (apple correct-merge counts per k, s/tree + peak VRAM, G-A part 1 here, REPORT/README/ONE_PAGER from the CSVs) and flip A2 to `[x]` in `TASKS_LANE_A.md`.
