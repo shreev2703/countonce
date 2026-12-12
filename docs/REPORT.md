@@ -484,6 +484,20 @@ v4 makes about five times more correct merges than v2 at k = 10 and 20, but also
 
 Limits: nine scenes, all of which were used to develop v4 (LOSO folds avoid tuning on the scored scene, but the design was chosen after seeing these scenes); five scenes are detector-limited, so they say little about association; the apple labelling is approximate.
 
+## Incremental vs batch counting on real trees (E5)
+
+<!-- results/incremental_vs_batch.csv -->
+`python -m bench.incremental_vs_batch` added the same 12 photos per tree one at a time (FruitNeRF real trees 01-03, prompt "fruit", v4 associator, VGGT). At each step the incremental count (`IncrementalState.count`) is compared with a batch v4 run on the same k-photo reconstruction. GT is the whole-tree count, so both are expected to under-count at small k.
+
+| tree (GT) | k=3 inc / batch | k=5 | k=10 | k=12 | stale objects at k=12 |
+|---|---|---|---|---|---|
+| tree_01 (179) | 34 / 34 | 57 / 48 | 201 / 121 | 264 / 146 | 118 |
+| tree_02 (113) | 74 / 74 | 103 / 90 | 301 / 168 | 412 / 190 | 222 |
+| tree_03 (291) | 78 / 75 | 123 / 109 | 280 / 172 | 375 / 209 | 166 |
+
+<!-- results/incremental_vs_batch.csv -->
+**What the data say.** The A5 acceptance criterion (one-by-one ends within 1 of batch) holds on the unit-test fixtures but **fails on real trees**: from k=4 (tree_03 from k=2) the incremental count drifts above batch, reaching +118, +222 and +166 at k=12. In all 36 rows the gap equals the number of `stale` objects exactly (incremental = batch + stale). Root cause, by construction of `countonce/incremental.py`: an object that the newest re-association no longer supports is kept and still counted (IDs are never retired, for stability), and on real trees VGGT re-runs shift and re-associate enough that many earlier objects find no partner. This is a counting-policy bug, not a geometry result. Candidate fix (not run): count only objects supported by the latest reconstruction and keep stale IDs for display only; it must be checked against batch on these same recordings (`results/incremental_vs_batch_rec/*.npz`) before any claim.
+
 ## Calibrated ranges: leave-one-scene-out coverage (A8, partial)
 
 **Finding.** The sensitivity range is not a calibrated interval: on the nine FruitNeRF real trees it contains the hand count in only 1 of 9 trees at k = 3 (11%), 2 of 9 at k = 5 (22%), 5 of 9 at k = 10 (56%) and 4 of 9 at k = 20 (44%). Split-conformal and Jackknife+ intervals built from the other eight trees reach 8 of 9 (89%) at the 80% level for every k, but only because they are very wide (mean width 1,400 to 4,600 objects on trees with 113 to 1,150 fruit), so they say almost nothing. At the 90% level no interval can be built: eight calibration trees are fewer than the nine a finite 90% split-conformal quantile needs. Nine trees is below the 15 real scenes PLAN 8.8 requires, so **none of the real-tree numbers is a guarantee**; they describe this set only.

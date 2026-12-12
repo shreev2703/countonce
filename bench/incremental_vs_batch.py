@@ -106,6 +106,20 @@ def run_tree(
     return rows
 
 
+def _others_idle(context_mb: int = 1000) -> bool:
+    """``gpu_idle`` minus this process's own CUDA memory (its loaded models are not 'busy')."""
+    try:
+        import torch
+
+        own = torch.cuda.memory_reserved() / 2**20 if torch.cuda.is_initialized() else 0.0
+    except ImportError:
+        own = 0.0
+    if own == 0.0:
+        return gpu_idle()
+    # utilisation is not checked mid-run: right after a tree our own kernels may still show
+    return gpu_idle(max_util=100, max_mem_mb=int(1500 + own + context_mb))
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--root", type=Path, default=Path("data/fruitnerf/FruitNeRF_Dataset"))
@@ -133,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
     for tree in args.trees:
         if tree in done:
             continue
-        if not gpu_idle():  # someone else started a job meanwhile: stop, resume later
+        if not _others_idle():  # someone else started a job meanwhile: stop, resume later
             print("GPU became busy; stopping", file=sys.stderr)
             break
         rows += run_tree(args.root, tree, args.photos, args.prompt, args.cache, rec_dir)
