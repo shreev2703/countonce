@@ -21,6 +21,10 @@ export function LimitsBox({ className = "" }: { className?: string }) {
       title: "More than 10 photos is not better, yet",
       body: `At 20 views CountOnce v2 is worse than simply taking the biggest photo (${pct(k20.mape.co_v2_vggt!)} vs ${pct(k20.mape.max!)} error), and at 10 views the advantage is not statistically clear (${pct(k10.mape.co_v2_vggt!)} vs ${pct(k10.mape.max!)}). A fix is planned but has not been verified, so use 3 to 5 photos for now.`,
     },
+    {
+      title: "Photo order and the size of the range",
+      body: "VGGT is sensitive to photo order, so shuffling the photos can change the count. The range is a sensitivity range, not a statistical guarantee, and the warnings are uncalibrated heuristics.",
+    },
   ];
   return (
     <section

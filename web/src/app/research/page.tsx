@@ -5,7 +5,7 @@ import { PageShell } from "@/components/chrome/site-chrome";
 import { ResearchHeader } from "@/components/research/research-tabs";
 import { ErrorVsViews } from "@/components/research/error-vs-views";
 import { LimitsBox } from "@/components/research/limits-box";
-import { PivotAPanel } from "@/components/benchmark/pivot-a-panel";
+import { PivotFinding, PivotHeat, PivotTracking } from "@/components/benchmark/pivot-a-panel";
 import { PreFixNotice } from "@/components/benchmark/prefix-notice";
 import { loadErrorViews, loadFuji } from "@/lib/benchmark";
 
@@ -52,18 +52,11 @@ const METHODS: [string, string][] = [
   ["median", "Median of photos"],
 ];
 
-const LIMITS = [
-  "Static scenes only. Objects that move between photos are counted twice or missed.",
-  "The detector is the largest error source, followed by duplicates left by association.",
-  "VGGT is sensitive to photo order, so re-running with shuffled photos can change the count.",
-  "The range is a sensitivity range, not a statistical guarantee. Warnings are uncalibrated heuristics.",
-];
-
 const NEXT = [
-  "Real-photo demo scenes from Fuji-SfM trees and own captures.",
+  "Finish the v4 triangulated-association rerun and publish it next to v2 (results appear below once committed).",
+  "Next-best-view planning: pick which photo to take next, then compare against fixed view counts.",
   "20 to 30 hand-counted captures, including scenes with none of the target.",
-  "Fix the largest error source the error breakdown shows, then re-benchmark.",
-  "Upload flow, so anyone can count their own photos.",
+  "Real-photo demo scenes beyond the three FruitNeRF trees, and an upload flow so anyone can count their own photos.",
 ];
 
 export default function ResearchOverview() {
@@ -102,86 +95,128 @@ export default function ResearchOverview() {
           </p>
         </section>
 
-        <section aria-labelledby="results" className="mt-20">
-          <h2 id="results" className="font-display text-3xl font-semibold">
-            Results on real apple trees
+        <PivotFinding className="mt-20" />
+
+        <section aria-labelledby="why-worse" className="mt-20" data-testid="why-worse">
+          <h2 id="why-worse" className="font-display text-3xl font-semibold">
+            Why more photos made it worse
+          </h2>
+          <ul className="mt-4 max-w-2xl list-disc space-y-2 pl-5">
+            <li>On the apple tree, CountOnce v2 over-counts more with every extra photo: 1.5 times the visible fruit at 3 photos, 5.4 times at 20.</li>
+            <li>The cause is depth, not camera pose: giving v2 perfect cameras changes the count from 1430 to 1404, while better depth cuts it by 37%.</li>
+            <li>Each extra photo adds detections whose 3D position is off by several fruit widths, so they never merge and each becomes a new object.</li>
+          </ul>
+          <figure className="mt-6">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/figures/k20_diagnosis.png"
+              alt="Three panels. A: reprojection residuals of true matches against non-matches, with the v2 gate at 0.5. B: the over-count ratio rises from about 1.5 at 3 views to about 5.4 at 20 views with VGGT depth, and only to 3.3 with proxy true depth. C: the share of true matches v2 can accept is about 10% with VGGT depth and 89% with proxy depth."
+              width={2400}
+              height={700}
+              className="w-full rounded-[22px] border border-border bg-white"
+            />
+            <figcaption className="mt-2 max-w-2xl text-xs text-muted-foreground">
+              One scene (apple, 283 fruit), and the &ldquo;true depth&rdquo; arm is a proxy, so read this as a diagnosis, not a proof.
+              Source: docs/K20_DIAGNOSIS.md.
+            </figcaption>
+          </figure>
+        </section>
+
+        <section aria-labelledby="v4" className="mt-20" data-testid="v4-results">
+          <h2 id="v4" className="font-display text-3xl font-semibold">
+            The v4 fix
           </h2>
           <p className="mt-3 max-w-2xl text-muted-foreground">
-            Average miss in apples on the held-out Fuji-SfM test trees, by number of photos. Lower is better; the best
-            method in each column is in bold. Settings were frozen on other trees first.
-          </p>
-          {fuji && <PreFixNotice className="mt-4 max-w-2xl" />}
-          {fuji ? (
-            <div className="surface mt-6 overflow-x-auto rounded-[22px]" tabIndex={0} role="region" aria-label="Results by number of photos">
-              <table className="tabular w-full min-w-[36rem] text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left text-muted-foreground">
-                    <th scope="col" className="px-5 py-3 font-medium">Method</th>
-                    {ks.map((k) => (
-                      <th key={k} scope="col" className="px-5 py-3 text-right font-medium">
-                        {k} photos
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {METHODS.map(([m, label]) => (
-                    <tr key={m} className="border-b border-border last:border-0">
-                      <th scope="row" className={`px-5 py-3 text-left ${m.startsWith("countonce") ? "font-semibold" : "font-normal"}`}>
-                        {label}
-                      </th>
-                      {ks.map((k) => {
-                        const c = cell(m, k);
-                        const top = c && c.estimate === best(k);
-                        return (
-                          <td key={k} className={`px-5 py-3 text-right ${top ? "font-semibold text-cobalt" : ""}`}>
-                            {c ? c.estimate.toFixed(1) : "–"}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="mt-6 rounded-[22px] border border-dashed border-border p-6 text-muted-foreground">
-              Benchmark in progress. Numbers appear here once a run has produced them.
-            </p>
-          )}
-          <ErrorVsViews data={loadErrorViews()} />
-          <p className="mt-4 max-w-2xl text-sm">
-            <Link href="/benchmark" className="font-medium text-cobalt underline-offset-4 hover:underline">
-              Intervals, metrics and per-slice results
-            </Link>
+            v4 matches detections by triangulating them across three photos instead of trusting each photo&apos;s depth. It is
+            implemented, but the leave-one-scene-out comparison against v2 has not finished and its results are not committed,
+            so no v4 number is claimed here yet.
           </p>
         </section>
 
-        <PivotAPanel />
+        <section aria-labelledby="nbv" className="mt-20" data-testid="nbv-results">
+          <h2 id="nbv" className="font-display text-3xl font-semibold">
+            Choosing the next photo
+          </h2>
+          <p className="mt-3 max-w-2xl text-muted-foreground">
+            Next-best-view planning (pick the photo that adds the most unseen fruit) is planned but not run, so there is nothing to
+            report yet.
+          </p>
+        </section>
+
+        <PivotTracking className="mt-20" />
+
+        <PivotHeat className="mt-4" />
 
         <LimitsBox className="mt-20" />
 
-        <section aria-label="Limits and next steps" className="mt-20 grid gap-12 md:grid-cols-2">
-          <div>
-            <h2 className="font-display text-3xl font-semibold">Known limits</h2>
-            <ul className="mt-6 space-y-4">
-              {LIMITS.map((l) => (
-                <li key={l} className="border-l-2 border-status-rejected/60 pl-4">
-                  {l}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h2 className="font-display text-3xl font-semibold">Next</h2>
-            <ul className="mt-6 space-y-4">
-              {NEXT.map((l) => (
-                <li key={l} className="border-l-2 border-cobalt/60 pl-4">
-                  {l}
-                </li>
-              ))}
-            </ul>
-          </div>
+        <section aria-label="Next steps" className="mt-20">
+          <h2 className="font-display text-3xl font-semibold">Next</h2>
+          <ul className="mt-6 grid gap-4 md:grid-cols-2">
+            {NEXT.map((l) => (
+              <li key={l} className="border-l-2 border-cobalt/60 pl-4">
+                {l}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section aria-labelledby="results" className="mt-20" data-testid="fuji-appendix">
+          <details>
+            <summary id="results" className="cursor-pointer font-display text-2xl font-semibold">
+              Appendix: pre-fix results on Fuji-SfM apple trees
+            </summary>
+            <p className="mt-3 max-w-2xl text-muted-foreground">
+              Average miss in apples on the held-out Fuji-SfM test trees, by number of photos. Lower is better; the best
+              method in each column is in bold. Settings were frozen on other trees first.
+            </p>
+            {fuji && <PreFixNotice className="mt-4 max-w-2xl" />}
+            {fuji ? (
+              <div className="surface mt-6 overflow-x-auto rounded-[22px]" tabIndex={0} role="region" aria-label="Results by number of photos">
+                <table className="tabular w-full min-w-[36rem] text-sm">
+                  <thead>
+                    <tr className="border-b border-border text-left text-muted-foreground">
+                      <th scope="col" className="px-5 py-3 font-medium">Method</th>
+                      {ks.map((k) => (
+                        <th key={k} scope="col" className="px-5 py-3 text-right font-medium">
+                          {k} photos
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {METHODS.map(([m, label]) => (
+                      <tr key={m} className="border-b border-border last:border-0">
+                        <th scope="row" className={`px-5 py-3 text-left ${m.startsWith("countonce") ? "font-semibold" : "font-normal"}`}>
+                          {label}
+                        </th>
+                        {ks.map((k) => {
+                          const c = cell(m, k);
+                          const top = c && c.estimate === best(k);
+                          return (
+                            <td key={k} className={`px-5 py-3 text-right ${top ? "font-semibold text-cobalt" : ""}`}>
+                              {c ? c.estimate.toFixed(1) : "–"}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="mt-6 rounded-[22px] border border-dashed border-border p-6 text-muted-foreground">
+                Benchmark in progress. Numbers appear here once a run has produced them.
+              </p>
+            )}
+            <div className="mt-4">
+              <ErrorVsViews data={loadErrorViews()} />
+            </div>
+            <p className="mt-4 max-w-2xl text-sm">
+              <Link href="/benchmark" className="font-medium text-cobalt underline-offset-4 hover:underline">
+                Intervals, metrics and per-slice results
+              </Link>
+            </p>
+          </details>
         </section>
 
         <section aria-labelledby="code" className="mt-20 rounded-[22px] bg-ink p-8 text-white sm:p-10">

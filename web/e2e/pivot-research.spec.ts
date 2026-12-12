@@ -41,3 +41,19 @@ test("research page has no serious axe violations", async ({ page }) => {
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
 });
+
+test("research page order, no empty panels, single limits section, collapsed Fuji appendix", async ({ page }) => {
+  await page.goto("/research");
+  await expect(page.getByText("No results")).toHaveCount(0);
+  const ids = await page.locator("section[aria-labelledby], section[data-testid]").evaluateAll((els) =>
+    els.map((e) => e.getAttribute("data-testid") ?? e.getAttribute("aria-labelledby")),
+  );
+  const order = ["pivot-a", "why-worse", "v4-results", "nbv-results", "limits-box", "fuji-appendix"].map((id) => ids.indexOf(id));
+  expect(order.every((i) => i >= 0)).toBe(true);
+  expect([...order].sort((a, b) => a - b)).toEqual(order);
+  await expect(page.getByTestId("by-k-chart")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Why more photos made it worse" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Known limits|What CountOnce can't do yet/ })).toHaveCount(1);
+  const appendix = page.getByTestId("fuji-appendix").locator("details").first();
+  await expect(appendix).not.toHaveAttribute("open", "");
+});
