@@ -130,11 +130,19 @@ def _frames(n=3) -> list[Frame]:
 
 
 def test_heavy_deps_not_imported():
-    import countonce.recon.adapter  # noqa: F401
+    # importing the adapter must not itself pull in the heavy backends. A fresh interpreter, so
+    # an earlier test that imported a backend cannot make this order-dependent.
+    import subprocess
 
-    # importing the adapter must not itself pull in the heavy backends
-    assert "countonce.recon.vggt" not in sys.modules
-    assert "countonce.recon.colmap" not in sys.modules
+    code = (
+        "import sys, countonce.recon.adapter; "
+        "print(sorted(m for m in ('countonce.recon.vggt', 'countonce.recon.colmap') "
+        "if m in sys.modules))"
+    )
+    out = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    assert out == "[]"
 
 
 # --- cache ----------------------------------------------------------------------------------
