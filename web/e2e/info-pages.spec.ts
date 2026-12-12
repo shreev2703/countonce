@@ -5,6 +5,7 @@ const PAGES = [
   ["/research", "Counting from many views, once"],
   ["/benchmark", "Benchmark"],
   ["/how-it-works", "How it works"],
+  ["/developers", "Developers"],
   ["/status", "Status"],
   ["/about", "About"],
   ["/privacy", "Privacy"],
@@ -52,4 +53,17 @@ test("benchmark shows the SparseCount leaderboard with submission instructions",
   await expect(rows.first()).toContainText("CountOnce v4");
   await expect(rows.first().getByRole("link", { name: "source" })).toHaveAttribute("href", /bench\/sparsecount/);
   await expect(board).toContainText("python -m bench.sparsecount.evaluate");
+});
+
+test("developers page has quick starts, MCP setup, limits, pricing and licences", async ({ page }) => {
+  await page.goto("/developers");
+  await expect(page.getByLabel("curl example")).toContainText("/v1/jobs");
+  await expect(page.getByLabel("Python example")).toContainText("httpx.post");
+  await expect(page.getByLabel("Claude Desktop config")).toContainText("countonce-mcp");
+  await expect(page.getByTestId("limits")).toContainText("60 per minute");
+  await expect(page.getByTestId("pricing")).toContainText("Free, with caps");
+  await expect(page.getByTestId("licences")).toContainText("CC BY-NC 4.0");
+  await expect(page.getByTestId("attribution")).toBeVisible();
+  await page.getByRole("contentinfo").getByRole("link", { name: "Developers" }).click();
+  await expect(page).toHaveURL(/\/developers$/);
 });

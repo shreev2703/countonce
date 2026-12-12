@@ -1,0 +1,166 @@
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+
+import { FruitNerfAttribution } from "@/components/attribution";
+import { PageShell } from "@/components/chrome/site-chrome";
+
+export const metadata: Metadata = {
+  title: "Developers · CountOnce",
+  description: "Count objects from photos with the CountOnce API or the MCP server: quick start, limits and licences.",
+};
+
+const REPO = "https://github.com/shreev2703/countonce/blob/main";
+
+const CURL = `export COUNTONCE_API_URL=https://YOUR-COUNTONCE-API-HOST
+export COUNTONCE_API_KEY=co_live_REPLACE_ME
+
+# 2 to 32 photos of one scene, base64-encoded
+curl -sS -X POST "$COUNTONCE_API_URL/v1/jobs" \\
+  -H "Authorization: Bearer $COUNTONCE_API_KEY" \\
+  -H "Idempotency-Key: $(uuidgen)" \\
+  -H "Content-Type: application/json" \\
+  -d "{\\"prompt\\": \\"ripe red apples\\", \\"photos_b64\\": [\\"$(base64 -w0 a.jpg)\\", \\"$(base64 -w0 b.jpg)\\"]}"
+# 202 -> {"id": "...", "status": "queued", "poll": "/v1/jobs/..."}
+
+curl -sS "$COUNTONCE_API_URL/v1/jobs/JOB_ID" -H "Authorization: Bearer $COUNTONCE_API_KEY"`;
+
+const PY = `import base64, os, time
+import httpx
+
+base = os.environ["COUNTONCE_API_URL"]
+headers = {"Authorization": f"Bearer {os.environ['COUNTONCE_API_KEY']}"}
+photos = [base64.b64encode(open(p, "rb").read()).decode() for p in ("a.jpg", "b.jpg")]
+
+job = httpx.post(f"{base}/v1/jobs", headers=headers,
+                 json={"prompt": "ripe red apples", "photos_b64": photos}).json()
+while True:
+    status = httpx.get(f"{base}/v1/jobs/{job['id']}", headers=headers).json()
+    if status["status"] in ("done", "failed"):
+        break
+    time.sleep(3)
+print(status["result"] or status["error_message"])  # count, interval, warnings`;
+
+const MCP = `{
+  "mcpServers": {
+    "countonce": {
+      "command": "countonce-mcp",
+      "env": {
+        "COUNTONCE_API_URL": "https://YOUR-COUNTONCE-API-HOST",
+        "COUNTONCE_API_KEY": "co_live_REPLACE_ME"
+      }
+    }
+  }
+}`;
+
+function Code({ label, children }: { label: string; children: string }) {
+  return (
+    <pre
+      aria-label={label}
+      tabIndex={0}
+      className="mt-3 overflow-x-auto rounded-md border bg-muted/40 p-3 text-xs leading-relaxed"
+    >
+      <code>{children}</code>
+    </pre>
+  );
+}
+
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section className="mt-10" aria-labelledby={id}>
+      <h2 id={id} className="text-xl font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export default function Developers() {
+  return (
+    <PageShell>
+      <div className="mx-auto max-w-3xl px-4 py-10">
+        <h1 className="text-3xl font-semibold">Developers</h1>
+        <p className="mt-3">
+          Send a few photos of one scene and get back one count, with a range and warnings. The same service
+          is available as a REST API and as an MCP tool for assistants such as Claude Desktop.
+        </p>
+        <p className="mt-3 text-sm text-muted-foreground">
+          This is a research project. Counts can be wrong; read the warnings and the benchmark first.
+        </p>
+
+        <Section id="quickstart" title="API quick start">
+          <p className="mt-2 text-sm text-muted-foreground">
+            Authenticate with <code>Authorization: Bearer &lt;key&gt;</code> (or <code>X-API-Key</code>). Jobs
+            are asynchronous: create one, then poll it. Send an <code>Idempotency-Key</code> so a retry never
+            queues twice. Give a text <code>prompt</code>, an <code>exemplar</code>, or both.
+          </p>
+          <h3 className="mt-4 font-medium">curl</h3>
+          <Code label="curl example">{CURL}</Code>
+          <h3 className="mt-4 font-medium">Python</h3>
+          <Code label="Python example">{PY}</Code>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Longer captures can use sessions (<code>POST /v1/sessions</code>, then raw photo uploads, then
+            finish). Full reference:{" "}
+            <a className="underline underline-offset-4" href={`${REPO}/docs/API.md`}>docs/API.md</a> and the{" "}
+            <a className="underline underline-offset-4" href="/openapi.json">OpenAPI schema</a>.
+          </p>
+        </Section>
+
+        <Section id="mcp" title="MCP setup">
+          <p className="mt-2 text-sm text-muted-foreground">
+            Install with <code>pip install &apos;countonce[mcp]&apos;</code>, add this to your Claude Desktop
+            config, restart, and the <code>count_objects</code> tool appears. For Claude Code run{" "}
+            <code>claude mcp add countonce -e COUNTONCE_API_URL=... -e COUNTONCE_API_KEY=... -- countonce-mcp</code>.
+            Keep the key in the config&apos;s <code>env</code> block, never in a chat.
+          </p>
+          <Code label="Claude Desktop config">{MCP}</Code>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Details and troubleshooting:{" "}
+            <a className="underline underline-offset-4" href={`${REPO}/docs/MCP.md`}>docs/MCP.md</a>. Errors come
+            back as typed results (<code>ok: false</code>, <code>error.code</code>, a tip), so the model can
+            correct itself.
+          </p>
+        </Section>
+
+        <Section id="limits" title="Limits">
+          <table className="mt-3 w-full text-sm" data-testid="limits">
+            <caption className="sr-only">Default API limits</caption>
+            <thead>
+              <tr className="text-left"><th scope="col" className="py-1 pr-4">Limit</th><th scope="col">Default</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row" className="py-1 pr-4 text-left font-normal">Photos per job</th><td>2 to 32</td></tr>
+              <tr><th scope="row" className="py-1 pr-4 text-left font-normal">Size per photo</th><td>10 MiB (JPEG, PNG or WebP)</td></tr>
+              <tr><th scope="row" className="py-1 pr-4 text-left font-normal">Requests per key</th><td>60 per minute (429 with <code>Retry-After</code>)</td></tr>
+              <tr><th scope="row" className="py-1 pr-4 text-left font-normal">Daily spend cap per key</th><td>5 USD of compute (429 <code>ERR_DAILY_SPEND_CAP</code>)</td></tr>
+            </tbody>
+          </table>
+          <p className="mt-3 text-sm text-muted-foreground">
+            A deployment can change these (<code>COUNTONCE_V1_*</code>). Live worker health and spend are on{" "}
+            <a className="underline underline-offset-4" href="/status">/status</a>. Rejected jobs are never charged.
+          </p>
+        </Section>
+
+        <Section id="pricing" title="Pricing">
+          <p className="mt-2 text-sm text-muted-foreground" data-testid="pricing">
+            <strong>Free, with caps.</strong> There is no charge and no paid tier. The limits above exist to keep
+            the compute bill bounded, so a key that reaches its daily cap waits until the next UTC day.
+            Per-job cost estimates shown by the API are placeholders until measured on real hardware.
+          </p>
+        </Section>
+
+        <Section id="licences" title="Model licences">
+          <p className="mt-2 text-sm text-muted-foreground" data-testid="licences">
+            <strong>Non-commercial:</strong> the VGGT-1B weights are released under CC BY-NC 4.0, so the hosted
+            API and its results are for research and non-commercial use only. GroundingDINO, OWLv2, DINOv2 and
+            SAM 2 are Apache-2.0 as far as checked. The full table, including unverified entries, is in{" "}
+            <a className="underline underline-offset-4" href={`${REPO}/docs/MODEL_CARD.md`}>docs/MODEL_CARD.md</a>;
+            see also <a className="underline underline-offset-4" href="/about#licences">About</a>.
+          </p>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Demo scenes use the FruitNeRF dataset (Meyer, Gilson, Schmid, Stamminger), CC BY 4.0.
+          </p>
+          <FruitNerfAttribution className="mt-2" />
+        </Section>
+      </div>
+    </PageShell>
+  );
+}

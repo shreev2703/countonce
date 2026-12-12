@@ -63,6 +63,7 @@ export function SiteFooter() {
             ["/demo", "Demo"],
             ["/research", "Research"],
             ["/benchmark", "Benchmark"],
+            ["/developers", "Developers"],
             ["/status", "Status"],
             ["/about", "About"],
             ["/privacy", "Privacy"],
