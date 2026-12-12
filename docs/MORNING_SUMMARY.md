@@ -1,3 +1,50 @@
+# Morning summary (2026-12-12, Z-MORNING-3 refresh: G1-G7)
+
+Branch `overnight/20261211`, everything committed locally, **nothing pushed or deployed**. Related: `docs/STATUS.md`, `docs/GATES.md`. The Z-MORNING-2 and earlier summaries follow unchanged; this section supersedes their gate tables and blocker lists where they differ.
+
+## Gates (exact status at Z-MORNING-3)
+| Gate | Status | Evidence |
+|---|---|---|
+| **G-A part 1** | **NOT met** | v4 MAPE 47.5% at k=10, 72.9% at k=20. The v5 candidate (`v4_trim_frac 0.25`) is **running (G6), no result**, so P1-P3 are not evaluated. At last count `results/v5/loso_grid.csv` had 356 rows, 91 ok and 265 error, most errors `ERR_MOVING_SCENE` on synthetic lemon; unreviewed, not interpreted. |
+| **G-A part 2** (SparseCount-Synth test) | **Moot, scoring not finalized** | `e4run` has exited (70/70 scenes, log `done [6720, 0, 0]`), but G2 (rename to `runs.csv`, submit, score, REPORT table, DEVIATIONS line for k in {3,5,6}) was **not done**. No committed CountOnce test score. |
+| **G-B** | **NOT measured** | No hosted instance, no real Modal run. |
+| **G-C** | **NOT measured** | Zero own captures. |
+| **G4** (matcher) | **Partial, not decided** | Real-tree half done: v3 (v002, frozen) on 144 FruitNeRF runs, 0 errored; it does **not** beat v2/v4 on real trees (within 0.13 MAPE of v2 at every k; better than v4 only at k=3, -0.096; worse at k=20, +1.14 [0.58, 1.73]). Synth in-distribution advantage (E7) does not transfer. `baseline-v3` on the Synth test split not submitted. Decision needs capture day H1. |
+
+## G1-G7 outcomes
+- **G1 [x]** Collection robust: `importorskip(..., exc_type=ImportError)` in the pyarrow test modules; new `tests/test_vggt_autocast.py`. Filtered pytest 1491 pass, 7 fail, 30 skip, all environment-caused. ruff clean.
+- **G2 [!]** Not done. `e4run` was alive at 68/70 when tried and had exited by G5; nothing re-queued it. E4 stays `[!]`: finalize, submit, score.
+- **G3 [!]** `.venv` not re-synced (`e4run` alive when tried). Still numpy 1.26.4. Command in GATES F1.
+- **G4 [!]** Half done (above). `baseline-v3` on test blocked on G2.
+- **G5 [!]** E5 not run. GPU idle by then but G2 and G3 undone, and G5 needs G3. No numbers.
+- **G6 [!]** v5 run **in progress** in `tmux v5run` (pid 1079526, `bench.v4_loso run`, step 1 of 5 of the E6 pipeline). No P1-P3 evaluation, no REPORT "v5 (trim)" section.
+- **G7 [!]** Not run: G6 still running, and no SparseCount `SceneBundle` builder exists in `bench/failure_sources.py` (needs `sparsecount_bundle` plus a 2-scene CPU test first).
+
+## Every `[!]` and why
+- **B1, B2, B3**: no Modal credentials / VLM key / `VERCEL_TOKEN`. **A13**: waiting on capture day. **A14 / R1**: Fuji stops at the per-window rotation gate (R5 not run).
+- **E4 / G2**: scoring not finalized (see above). **E5 / G5**: not run, blocked on G2 -> G3. **F7 / G4**: `baseline-v3` on test not submitted. **G3**: `.venv` re-sync not done. **G6**: v5 run unfinished. **G7**: waits on G6 and an adapter.
+- Bookkeeping: F3, F5, F6 were ticked `[x]` on a status line only; they are really the same work as G2, G5, G6.
+
+## Test state
+- ruff check clean. Filtered pytest on the stale `.venv` (numpy 1.26.4): only environment failures (pyarrow in `test_admin`, `test_drift` x2, `test_release`; `test_env_consistency`; `test_mypy_clean`). Validated 0 failures in F1's scratch venv. Fix = G3.
+
+## Order for the next session (no owner needed)
+1. Let `tmux v5run` finish (`tmux ls`, `tail logs/v5_run.log`), then apply P1-P3 only (G6 steps in GATES E6).
+2. G2: finalize E4 (GPU is free of `e4run`). 3. G3: re-sync `.venv` with the F1 command. 4. G5: run E5. 5. G4: `baseline-v3`. 6. G7: write the adapter, then run on val.
+Note: `results/v5/loso_grid.csv` shows as modified in git while `v5run` writes it; commit it only after the run exits.
+
+## Owner-only checklist (25th audit)
+1. **Capture day H1** (>= 25 scenes, >= 4 domains, >= 3 zero-target): unblocks G-C, A13, P1-P5, the real part of G4.
+2. **Interviews H3, professor meeting H4**: gives the G-C error target.
+3. **Modal credentials and spend cap**, then `VERCEL_TOKEN` and deploys; **G-B stranger test**.
+4. **Fuji A14 decision** (drop k=5 or fix the GT camera convention; do not loosen the 10 deg gate).
+5. **Accept or override G-A part 1** after the v5 result.
+6. **Pre-push**: history decision on `.claude/`, secret scan, install gitleaks.
+7. Keys and files: VLM/Claude key for B2, privacy model file, FruitNeRF `fruits.obj` extract, gated downloads (VGGT-Omega, CountGD++), keep-or-delete `docs/design-refs/qa-2026-12-12/` and `./jobs.db`, 2-minute demo video.
+8. Optional: run the `.venv` re-sync yourself (F1 command) once no job uses `.venv`.
+
+---
+
 # Morning summary (2026-12-12, Z-MORNING-2 refresh: E1-E7)
 
 Branch `overnight/20261211`, everything committed locally, **nothing pushed or deployed**. Related: `docs/STATUS.md`, `docs/GATES.md`. The earlier Z-MORNING summary follows below unchanged; this section supersedes its gate table and blocker list where they differ.

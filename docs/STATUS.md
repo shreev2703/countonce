@@ -92,6 +92,12 @@ evidence about real-model accuracy.
 - Leaderboard: `baseline-vlm` added (E3); scene sets differ across rows. **E4 (all methods on the 79 Synth test scenes) is running, not finished**, so no CountOnce Synth score is committed. **E5 (incremental vs batch) is blocked on the GPU**: harness and test exist, no result, no claim about the A5 "within 1 of batch" contract.
 - CI: mypy clean (E1), web e2e green (E2).
 
+## Update 2026-12-12 (Z-MORNING-3, G1-G7)
+
+- **G-A part 1 NOT met; G-A part 2 moot, scoring not finalized; G-B and G-C not measured; G4 partial, undecided.** The v5 candidate is running (G6), no result, so P1-P3 are not evaluated.
+- **G1 done** (collection robust, vggt autocast test). **G2, G3, G5, G6, G7 `[!]`**: E4 finalize/score not done (run itself exited 70/70), `.venv` still numpy 1.26.4, E5 not run, v5 run in progress, failure-source split not run (no SparseCount adapter). **G4 `[!]`**: v3 (v002) on 144 real trees done and does not beat v2/v4 there; `baseline-v3` on Synth test not submitted.
+- Component evidence is unchanged except: v3 is now **held-out-real-tested on FruitNeRF trees** (negative result vs v4 at k=20). Detail: `docs/MORNING_SUMMARY.md`, `docs/GATES.md`.
+
 ## Quarantined (`experimental/`, PLAN §28.5)
 Not on the reliable path; run with `pytest experimental`. Not in the installed package and not in
 the default test run. Bring each back when its tier starts. No claims are made about these.
