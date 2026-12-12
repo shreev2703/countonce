@@ -965,3 +965,17 @@ Fix levers found and implemented (`lift_conf_percentile` use, `v2_gate`, `v2_dep
 ## A2b: blocked, A2 produced no committed v4 results (2026-12-11)
 A2b updates the paper and one-pager with the v2 vs v4 comparison, and every number must cite a committed CSV. A2 is still `[!]`: `results/v4/` (LOSO grid, smoke CSV) is untracked and incomplete, there is no v4 `finding.json`, `per_tree.csv` or `per_seed.csv`, and G-A part 1 is not recorded. Writing v4 numbers now would mean quoting uncommitted or untuned smoke runs. No paper or one-pager edit was made.
 - **To unblock:** finish A2 (`python -m bench.v4_loso run` then `select`, then the Pivot A v4 rerun and `bench.pivot_a_v4_report`), commit the CSVs, then rerun A2b.
+
+## 2026-12-11: Twenty-first tech-lead audit — open (owner: Shreev)
+- **State found:** `ruff check .` green; filtered pytest 1328 passed, 26 skipped, 1 xpass (`test_agent_rules_file_untracked`, `CLAUDE.md` is no longer tracked); `ruff format --check .` fails on 6 files (CI runs it). Queued as C2.
+- **A2 is no longer blocked by the grid:** `results/v4/loso_grid.csv` holds all 648 rows (9 cells x 9 scenes x 4 k x 2 samples) and no run is alive, but `bench.v4_loso select` was never run (`configs/v4.yaml` `folds: null`) and the grid CSV is git-ignored. Queued as C1 (select, then the GPU rerun). A2b follows as C3.
+- **SC3 grid abandoned at 26/504 rows** (superseded by A1/v4), which leaves `tests/test_k20_regression.py` permanently skipped. Queued as C2.
+- **Queued (C1-C8, `TASKS_OVERNIGHT.md`):** A2 unblock, CI hygiene, A2b, A4 static-scene check, A6 per-object uncertainty, A3 exemplar path, A9 collection estimator, A10 SparseCount-Synth first slice.
+- **Owner actions (not queued; agents cannot do these):**
+  - Capture day (H1) for G-C: >=25 own scenes across >=4 domains, >=3 zero-target. Blocks A8 calibrated ranges on real data, A13, G-C.
+  - Interviews (H3) and the professor meeting (H4); `docs/INTERVIEWS.md` has the template.
+  - Modal credentials and a spend cap for B1/B3 (L4 worker); without them the Modal steps stay `[!]`.
+  - Full FruitNeRF extract with `fruits.obj` (SC1) if the real-geometry oracle panel is wanted.
+  - Privacy model file for upload blurring (E7, `COUNTONCE_PRIVACY_MODEL`).
+  - Free-tier VLM API key(s) for A12, stored in the environment only.
+  - Optional: `git rm -r --cached .claude` (E1), and whether to keep `docs/design-refs/qa-2026-12-12/` if C2 finds it is not B16 output.
