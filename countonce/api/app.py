@@ -126,6 +126,24 @@ class JobCreate(BaseModel):
         return self
 
 
+class SpotIn(BaseModel):
+    model_count: float = Field(ge=0)
+    model_sd: float = Field(default=0, ge=0)
+
+
+class CalibrationSpotIn(SpotIn):
+    hand_count: float = Field(ge=0)
+
+
+class CollectionTotalIn(BaseModel):
+    """Total over ``n_spots`` spots from the counted ``sampled`` spots (A9, see docs)."""
+
+    n_spots: int = Field(ge=1)
+    sampled: list[SpotIn] = Field(min_length=1)
+    calibration: list[CalibrationSpotIn] = []
+    level: float = Field(default=0.9, ge=0.5, lt=1)
+
+
 class FeedbackIn(BaseModel):
     correct: bool
     user_count: int | None = None
@@ -351,6 +369,30 @@ def create_app(
     @app.get("/me")
     def me(user: str = User) -> dict[str, Any]:
         return {"user_id": user}
+
+    @app.post("/collections/total")
+    def collection_total(body: CollectionTotalIn, user: str = User) -> dict[str, Any]:
+        """Collection total and interval from sampled spots (stateless; B5 stores collections)."""
+        from countonce.collection import (
+            CalibrationSpot,
+            CollectionError,
+            SpotCount,
+            estimate_total,
+        )
+
+        try:
+            est = estimate_total(
+                [SpotCount(s.model_count, s.model_sd) for s in body.sampled],
+                body.n_spots,
+                [
+                    CalibrationSpot(c.model_count, c.hand_count, c.model_sd)
+                    for c in body.calibration
+                ],
+                body.level,
+            )
+        except CollectionError as e:
+            raise ApiError(400, ErrorCode.ERR_INVALID_INPUT.value, str(e)) from e
+        return est.to_dict()
 
     # -- jobs -----------------------------------------------------------------------------
     @app.post("/jobs", status_code=201)

@@ -18,6 +18,57 @@ components:
       - subject
       title: AuthExchange
       type: object
+    CalibrationSpotIn:
+      properties:
+        hand_count:
+          minimum: 0.0
+          title: Hand Count
+          type: number
+        model_count:
+          minimum: 0.0
+          title: Model Count
+          type: number
+        model_sd:
+          default: 0
+          minimum: 0.0
+          title: Model Sd
+          type: number
+      required:
+      - model_count
+      - hand_count
+      title: CalibrationSpotIn
+      type: object
+    CollectionTotalIn:
+      description: Total over ``n_spots`` spots from the counted ``sampled`` spots
+        (A9, see docs).
+      properties:
+        calibration:
+          default: []
+          items:
+            $ref: '#/components/schemas/CalibrationSpotIn'
+          title: Calibration
+          type: array
+        level:
+          default: 0.9
+          exclusiveMaximum: 1.0
+          minimum: 0.5
+          title: Level
+          type: number
+        n_spots:
+          minimum: 1.0
+          title: N Spots
+          type: integer
+        sampled:
+          items:
+            $ref: '#/components/schemas/SpotIn'
+          minItems: 1
+          title: Sampled
+          type: array
+      required:
+      - n_spots
+      - sampled
+      title: CollectionTotalIn
+      type: object
     CorrectionIn:
       properties:
         action:
@@ -136,6 +187,21 @@ components:
           title: Site Id
       title: JobCreate
       type: object
+    SpotIn:
+      properties:
+        model_count:
+          minimum: 0.0
+          title: Model Count
+          type: number
+        model_sd:
+          default: 0
+          minimum: 0.0
+          title: Model Sd
+          type: number
+      required:
+      - model_count
+      title: SpotIn
+      type: object
     UploadCreate:
       properties:
         chunk_size:
@@ -231,6 +297,50 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
       summary: Auth Exchange
+  /collections/total:
+    post:
+      description: Collection total and interval from sampled spots (stateless; B5
+        stores collections).
+      operationId: collection_total_collections_total_post
+      parameters:
+      - in: header
+        name: authorization
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      - in: header
+        name: x-api-key
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CollectionTotalIn'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response Collection Total Collections Total Post
+                type: object
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Collection Total
   /health:
     get:
       operationId: health_health_get

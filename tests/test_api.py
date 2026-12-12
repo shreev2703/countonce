@@ -362,3 +362,30 @@ def test_job_create_exemplar_modes(env: Env) -> None:
     assert r.status_code == 201, r.text
     for bad in ({}, {"prompt": "  "}, {"exemplar": {"photo_index": 0, "box": [5, 5, 4, 9]}}):
         assert c.post("/jobs", headers=env.h, json=bad).status_code == 400
+
+
+def test_collection_total_endpoint(env: Env) -> None:
+    c = env.client()
+    body = {
+        "n_spots": 400,
+        "sampled": [{"model_count": x, "model_sd": 1.0} for x in (100, 120, 90, 130, 110)],
+        "calibration": [
+            {"model_count": 100, "hand_count": 125, "model_sd": 1.0},
+            {"model_count": 90, "hand_count": 110, "model_sd": 1.0},
+        ],
+    }
+    assert c.post("/collections/total", json=body).status_code == 401
+    r = c.post("/collections/total", json=body, headers=env.h)
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert out["interval"]["low"] <= out["total"] <= out["interval"]["high"]
+    assert out["total"] == pytest.approx(400 * 110 * 235 / 190)
+    assert {"sampling", "counting", "calibration"} == set(out["variance_parts"])
+    bad = c.post("/collections/total", json={**body, "n_spots": 3}, headers=env.h)
+    assert bad.status_code == 400 and bad.json()["error"]["code"] == "ERR_INVALID_INPUT"
+    assert c.post(
+        "/collections/total", json={**body, "sampled": []}, headers=env.h
+    ).status_code in (
+        400,
+        422,
+    )
