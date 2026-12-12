@@ -20,4 +20,4 @@ Time = job `finished_at - created_at` over finished jobs. Feedback accuracy is a
 | Corrections per instance | TODO: fill from results | TODO: fill from results | TODO: fill from results |
 | Rejects per job | TODO: fill from results | TODO: fill from results | TODO: fill from results |
 
-See [[INTERVIEWS]] for qualitative notes.
+See `docs/INTERVIEWS.md` for qualitative notes.

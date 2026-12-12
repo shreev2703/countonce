@@ -1,6 +1,6 @@
 # Morning summary (2026-12-12, Z-MORNING-2 refresh: E1-E7)
 
-Branch `overnight/20261211`, everything committed locally, **nothing pushed or deployed**. Related: [[HANDOFF]] [[DECISIONS]], `docs/STATUS.md`, `docs/GATES.md`. The earlier Z-MORNING summary follows below unchanged; this section supersedes its gate table and blocker list where they differ.
+Branch `overnight/20261211`, everything committed locally, **nothing pushed or deployed**. Related: `docs/STATUS.md`, `docs/GATES.md`. The earlier Z-MORNING summary follows below unchanged; this section supersedes its gate table and blocker list where they differ.
 
 ## Gates (exact status, unchanged by E1-E7)
 | Gate | Status | Evidence |
@@ -33,7 +33,7 @@ Branch `overnight/20261211`, everything committed locally, **nothing pushed or d
 
 # Morning summary (2026-12-12, Z-MORNING)
 
-Branch `overnight/20261211`, everything committed locally, **nothing pushed or deployed**. Related: [[HANDOFF]] [[DECISIONS]], `docs/STATUS.md`, `docs/GATES.md`.
+Branch `overnight/20261211`, everything committed locally, **nothing pushed or deployed**. Related: `docs/STATUS.md`, `docs/GATES.md`.
 
 ## Gates (exact status)
 | Gate | Status | Evidence |

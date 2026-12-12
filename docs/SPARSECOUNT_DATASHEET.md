@@ -1,6 +1,6 @@
 # SparseCount-Synth datasheet (A10, first slice)
 
-Related: [[HANDOFF]] [[DECISIONS]]
+
 
 Procedural multi-view counting scenes for the seven showcase domains, with exact instance IDs,
 masks and depth. Everything is synthetic (own code, no third-party assets, no gated downloads), so

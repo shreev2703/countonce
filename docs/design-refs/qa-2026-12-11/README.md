@@ -53,4 +53,4 @@ Desktop meets the >=90 bar on every page. **Mobile performance misses it on `/` 
 ## Notes
 - Scene pages covered: `tiny`, `fruitnerf-tree-01..03` (every exported demo scene).
 - The 3D canvas renders with software GL on this machine; screenshots are taken after a 1.5 s settle, so WebGL content may differ slightly from a hardware GPU.
-- Related: [[HANDOFF]] [[DECISIONS]]
+

@@ -143,7 +143,7 @@ def render(cases: list[dict[str, str]]) -> str:
         "most apples are missed and an equal number of false positives fill the gap, so the count "
         "alone hides the failure.",
         "",
-        "Related: [[REPORT]] [[RESULTS_FUJI_ANALYSIS]]",
+        "Related: `docs/REPORT.md`, `docs/RESULTS_FUJI_ANALYSIS.md`",
         "",
     ]
     return "\n".join(lines)

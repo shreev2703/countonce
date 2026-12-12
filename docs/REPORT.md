@@ -3,7 +3,7 @@
 Status: skeleton, 2026-12-09. Every number below sits next to an HTML comment naming the CSV or JSON it was
 copied from. A cell reads `TODO: fill from results` only where the producing task is `[!]` in
 `TASKS_OVERNIGHT.md` (R1, R2, R3 full sweep, R4, R5, R7, R9). Nothing here is estimated or recalled unsourced.
-Related: [[HANDOFF]] [[DECISIONS]].
+
 
 > **Read this first.** All Fuji-SfM numbers currently on disk use protocol `fuji_core_v2`, produced before the
 > window-alignment fix (`docs/RESULTS_FUJI_ANALYSIS.md`, "Known problem"). They are kept below as a labelled

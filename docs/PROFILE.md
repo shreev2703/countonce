@@ -1,7 +1,7 @@
 # Profiling report
 
 Skeleton. Every cell is `TODO: fill from results` until `countonce profile` runs on the target
-GPU. See PLAN section 13. Related: [[HANDOFF]], [[DECISIONS]].
+GPU. See PLAN section 13.
 
 ## How to reproduce
 

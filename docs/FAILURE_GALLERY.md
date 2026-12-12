@@ -40,4 +40,4 @@ Labels: `missed` (largest error term is unmatched GT), `duplicate` (extra cluste
 
 Reading: with the real detector the dominant records are false positives and misses; with oracle detections they are duplicates left by association under estimated geometry. Windows with GT 0 (for example `Tree01/west`) have no ground-truth apples inside the ROI, so every detection there counts as a false positive: that is a protocol artifact as much as a detector failure. A window can also have a near-correct total (for example FG04) while most apples are missed and an equal number of false positives fill the gap, so the count alone hides the failure.
 
-Related: [[REPORT]] [[RESULTS_FUJI_ANALYSIS]]
+Related: `docs/REPORT.md`, `docs/RESULTS_FUJI_ANALYSIS.md`

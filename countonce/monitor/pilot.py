@@ -171,7 +171,7 @@ def render_pilot(metrics: dict[str, Any], *, since: float | None = None) -> str:
         "|---|---|---|---|",
     ]
     lines += [f"| {name} | {v} | {ci} | {n} |" for name, (v, ci, n) in rows]
-    lines += ["", "See [[INTERVIEWS]] for qualitative notes.", ""]
+    lines += ["", "See `docs/INTERVIEWS.md` for qualitative notes.", ""]
     return "\n".join(lines)
 
 

@@ -238,7 +238,7 @@ def _splice(doc: str, block: str, start: str, end: str) -> str:
 
 def update_doc(doc: str | None, block: str, cache_block: str | None = None) -> str:
     if doc is None:
-        intro = "# Profiling report\n\nSee PLAN section 13. Related: [[HANDOFF]], [[DECISIONS]]."
+        intro = "# Profiling report\n\nSee PLAN section 13."
         doc = f"{intro}\n\n{block}\n"
     else:
         doc = _splice(doc, block, START, END)

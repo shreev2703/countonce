@@ -4,7 +4,7 @@ Written 2026-11-24 from the upstream READMEs, GitHub/Hugging Face metadata and a
 unless stated. Where upstream does not publish a figure the cell says `TODO: measure` (PLAN §4 rule 3: no invented numbers).
 Licenses are what GitHub/HF report plus what the READMEs say; re-read the license text before any commercial step (PLAN §24).
 
-Related: [[PLAN]] §24, [[DEVIATIONS]].
+Related: `docs/PLAN.md` §24, `docs/DEVIATIONS.md`.
 
 ## Summary
 

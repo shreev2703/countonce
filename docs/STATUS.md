@@ -2,7 +2,7 @@
 
 One row per component. Columns are evidence levels, strictest last. Cells say what has been
 done, not what is hoped for. README claims must not go beyond this table; if they disagree, this
-file wins and the README is the bug. Related: [[HANDOFF]], [[DECISIONS]], `docs/GATES.md`,
+file wins and the README is the bug. Related: `docs/GATES.md`,
 `docs/DEVIATIONS.md`.
 
 - **Implemented**: code exists and the code path runs.

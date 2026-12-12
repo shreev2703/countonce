@@ -342,7 +342,7 @@ def build(csv_path: Path, root: Path) -> dict[str, Any]:
         f"`results/bench.csv` ({done} ok rows). Do not edit by hand. Cells are estimate "
         f"[95% bootstrap CI over trees, {N_BOOT} resamples]. A cell is filled only when all "
         "8 trees x 2 sides have an ok row; otherwise it stays TODO. Own-capture cells are "
-        "not covered here. See [[HANDOFF]].\n\n"
+        "not covered here.\n\n"
         + markdown_table(report)
         + "\n\n"
         + backbone_table(report)
