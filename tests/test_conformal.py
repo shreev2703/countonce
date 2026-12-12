@@ -187,3 +187,13 @@ def test_figure_conformal_coverage(tmp_path):
     out = figures.fig_conformal_coverage(curves, tmp_path / "fig11.png", {"real": 40})
     assert out is not None and out.stat().st_size > 0
     assert figures.fig_conformal_coverage({}, tmp_path / "none.png") is None
+
+
+def test_no_artifact_interval_is_labelled_sensitivity():
+    """With no applicable calibration the interval stays the sensitivity range, labelled so."""
+    from countonce.conformal import CalibrationArtifact, resolve_method
+
+    tiny = CalibrationArtifact(n_calibration=5, n_real=5, scores=[0.5] * 5)
+    r = resolve_method("conformal", tiny)
+    assert r.method == "sensitivity" and r.warning is not None
+    assert r.warning["code"] == "conformal_fallback"

@@ -484,6 +484,18 @@ v4 makes about five times more correct merges than v2 at k = 10 and 20, but also
 
 Limits: nine scenes, all of which were used to develop v4 (LOSO folds avoid tuning on the scored scene, but the design was chosen after seeing these scenes); five scenes are detector-limited, so they say little about association; the apple labelling is approximate.
 
+## Calibrated ranges: leave-one-scene-out coverage (A8, partial)
+
+**Finding.** The sensitivity range is not a calibrated interval: on the nine FruitNeRF real trees it contains the hand count in only 1 of 9 trees at k = 3 (11%), 2 of 9 at k = 5 (22%), 5 of 9 at k = 10 (56%) and 4 of 9 at k = 20 (44%). Split-conformal and Jackknife+ intervals built from the other eight trees reach 8 of 9 (89%) at the 80% level for every k, but only because they are very wide (mean width 1,400 to 4,600 objects on trees with 113 to 1,150 fruit), so they say almost nothing. At the 90% level no interval can be built: eight calibration trees are fewer than the nine a finite 90% split-conformal quantile needs. Nine trees is below the 15 real scenes PLAN 8.8 requires, so **none of the real-tree numbers is a guarantee**; they describe this set only.
+<!-- results/calibration/coverage.csv: dataset=fruitnerf_real, coverage, mean_width, n_valid -->
+
+Method check on **synthetic** data (not SparseCount-Synth: no CountOnce predictions with ranges are committed for it; this uses the 100 DAG-v3 synthetic episodes in `results/bench_synth_assoc_v3_capped.csv`, v3 association, and no sensitivity range, so sigma is the constant floor). Leave-one-scene-out over n = 100 reaches coverage 0.80 / 0.90 at the 80% / 90% levels for split conformal (mean width 57.9 / 73.0 objects) and 0.80 / 0.90 for Jackknife+ with a global scale parameter (mean width 13.6 / 21.1). That is what the finite-sample guarantee predicts when scenes are exchangeable, which confirms the implementation, not that real intervals are calibrated.
+<!-- results/calibration/coverage.csv: dataset=dag_v3_synthetic, coverage, mean_width -->
+
+Fallback: when `interval_method` is not `sensitivity` but no calibration artifact applies (too few real scenes, none given), `result.json` keeps the sensitivity range and labels it `interval.method = "sensitivity"` with a `conformal_fallback` warning (`tests/test_conformal.py`). Reproduce with `python -m bench.calibration_coverage`; rows and notes are in `results/calibration/coverage.csv`.
+
+Limits: n = 9 trees, all test-split and all used to develop v4 (this is a coverage description, not a deployable artifact; `bench.calibration` still refuses test scenes). Own captures are absent, so the real-capture part waits on H1.
+
 ## Next-best-view in simulation (A7)
 
 **Finding.** On the primary cell (parameter-free *coverage* estimator, k = 5, i.e. two added photos), guided next-view selection has lower error than a random next view by 0.7 points (MAPE 1.5% vs 2.2%), but the paired scene-bootstrap CI is [-1.36, +0.03] points, so by the frozen rule the benefit is **not demonstrated**. Guided is ahead at k = 4 (-1.1 points, CI [-1.7, -0.4]) and indistinguishable from random by k = 8 (0.57% vs 0.57%). With the stylised *triangulation-aware* estimator (secondary, parameters invented) guided is better at k = 4 to 7 (about -1.4, -1.3, -1.2, -0.8 points; k = 5: MAPE 5.8% vs 7.1%, CI [-2.0, -0.5]) and equal at k = 8. The gain is small in absolute terms because random views from a ring also see most objects.
