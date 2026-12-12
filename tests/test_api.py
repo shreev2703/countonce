@@ -347,3 +347,18 @@ def test_docs_and_cli(tmp_path: Path) -> None:
     committed = Path("docs/API.md")
     if committed.exists():
         assert "/jobs/{job_id}/submit" in committed.read_text()
+
+
+def test_job_create_exemplar_modes(env: Env) -> None:
+    c = env.client()
+    box = {"photo_index": 1, "box": [10, 10, 40, 40]}
+    r = c.post("/jobs", headers=env.h, json={"prompt": "apples"})  # prompt only
+    assert r.status_code == 201, r.text
+    r = c.post("/jobs", headers=env.h, json={"exemplar": box})  # exemplar only
+    assert r.status_code == 201, r.text
+    got = c.get(f"/jobs/{r.json()['id']}", headers=env.h).json()
+    assert got["prompt"] == "" and got["options"]["exemplar"] == box
+    r = c.post("/jobs", headers=env.h, json={"prompt": "apples", "exemplar": box})  # both
+    assert r.status_code == 201, r.text
+    for bad in ({}, {"prompt": "  "}, {"exemplar": {"photo_index": 0, "box": [5, 5, 4, 9]}}):
+        assert c.post("/jobs", headers=env.h, json=bad).status_code == 400

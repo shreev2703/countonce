@@ -21,6 +21,26 @@ CompileModeName = Literal["off", "default", "reduce-overhead"]
 IntervalMethodName = Literal["sensitivity", "conformal", "jackknife_plus"]
 
 
+class ExemplarSpec(BaseModel):
+    """A visual exemplar: an xyxy pixel box on one of the input photos.
+
+    ``photo_index`` counts the collected input photos in sorted order, before blur / duplicate /
+    frame-cap filtering; the box is in that photo's native pixels.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    photo_index: int = Field(ge=0)
+    box: tuple[float, float, float, float]
+
+    @field_validator("box")
+    @classmethod
+    def _check_box(cls, v: tuple[float, float, float, float]) -> tuple[float, float, float, float]:
+        if v[0] < 0 or v[1] < 0 or v[2] <= v[0] or v[3] <= v[1]:
+            raise ValueError("exemplar box must be xyxy with 0 <= x0 < x1 and 0 <= y0 < y1")
+        return v
+
+
 class Config(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -40,6 +60,12 @@ class Config(BaseModel):
     # phrase score exceeds its positive score by more than ``negative_margin``.
     negative_prompts: bool = True
     negative_margin: float = Field(0.0, ge=0)
+    # Exemplar query (A3): count things that look like the boxed one. Alone (empty prompt) it
+    # routes to the OWLv2 image-guided detector; with a prompt both are used. Detections whose
+    # linear size (sqrt of box area) is outside ``exemplar_size_band`` x the exemplar's are dropped;
+    # None disables the filter. Perspective changes apparent size, so the band is wide.
+    exemplar: ExemplarSpec | None = None
+    exemplar_size_band: tuple[float, float] | None = (0.5, 2.0)
     hallucination: HallucinationMode = "downweight"  # v2/sync: one-view ghost filter
     hallucination_min_expected: int = Field(2, ge=1)  # ghost: unmatched in >= this many views
     hallucination_max_views: int = Field(1, ge=1)  # ghost: seen in <= this many views
@@ -146,6 +172,13 @@ class Config(BaseModel):
     # Output / caching
     out_dir: Path = Path("results")
     cache_dir: Path | None = None  # None = no stage caching
+
+    @field_validator("exemplar_size_band")
+    @classmethod
+    def _check_band(cls, v: tuple[float, float] | None) -> tuple[float, float] | None:
+        if v is not None and not 0 < v[0] <= v[1]:
+            raise ValueError("exemplar_size_band must satisfy 0 < low <= high")
+        return v
 
     @field_validator("warnings")
     @classmethod

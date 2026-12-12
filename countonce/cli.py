@@ -25,7 +25,22 @@ def _parser() -> argparse.ArgumentParser:
     src.add_argument("source", type=Path, nargs="?", help="image directory, image or video file")
     src.add_argument("--images", type=Path, nargs="+", help="image directory or files")
     src.add_argument("--video", type=Path, help="video file")
-    r.add_argument("--prompt", required=True)
+    r.add_argument("--prompt", default="", help="what to count; optional with --exemplar-box")
+    r.add_argument(
+        "--exemplar-box",
+        type=float,
+        nargs=4,
+        metavar=("X0", "Y0", "X1", "Y1"),
+        help="count things that look like this box (pixels) on --exemplar-photo; "
+        "alone it uses OWLv2 image-guided detection",
+    )
+    r.add_argument(
+        "--exemplar-photo",
+        type=int,
+        default=0,
+        metavar="INDEX",
+        help="index of the exemplar photo among the sorted input photos (default 0)",
+    )
     r.add_argument("--config", type=Path, help="YAML Config file; flags override it")
     r.add_argument(
         "--detector", choices=["countgd", "gdino", "groundingdino", "countgdpp", "color_blob"]
@@ -1454,6 +1469,11 @@ def main(argv: list[str] | None = None) -> int:
         v3_checkpoint=args.v3_checkpoint,
         out_dir=args.out,
         fps=args.fps,
+        exemplar=(
+            {"photo_index": args.exemplar_photo, "box": args.exemplar_box}
+            if args.exemplar_box
+            else None
+        ),
     )
     inputs = args.images if args.images is not None else (args.source or args.video)
     if isinstance(inputs, list) and len(inputs) == 1:

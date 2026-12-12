@@ -25,6 +25,7 @@ results/pivot_a/*
 !results/pivot_a/tracking_table.csv
 !results/pivot_a/tracking_table.md
 !results/k20_diagnosis/
+!results/detector_pr_domains.csv
 !results/v4/
 results/v4/*
 !results/v4/loso_grid.csv

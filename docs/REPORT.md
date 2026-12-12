@@ -341,6 +341,15 @@ plum at 9% Max recall, still under the 20% line, so both stay in the detector-li
 counting pipeline with the new settings, and none is promoted to the main config: the variants were chosen on the same
 scenes they are reported on, so they are descriptive. Whether tiled detections would fix the counts is untested.
 
+<!-- results/detector_pr_domains.csv (bench.detector_pr_domains) -->
+**Per-domain detector precision / recall (C6).** `results/detector_pr_domains.csv` (`bench.detector_pr_domains`) pools the
+per-frame P/R already on disk: real Fuji-SfM apple trees (`bench.detector_pr`, GDINO-tiny, thresholds 0.1-0.3) and the six
+synthetic FruitNeRF scenes (SC6 rule run, prompt "fruit", score 0.3). The two use different ground-truth rules, so compare
+within a domain only. Synthetic precision is about 91-94% with recall 4-28%; on the real Fuji trees both are near zero at
+0.3 (precision 5% at threshold 0.1, recall 5%). Only fruit exists today: the **multi-domain table (boxes, plants, anything)
+waits for C8** and is not claimed here.
+<!-- results/detector_pr_domains.csv -->
+
 **Group split in the tables.** Scene is still the unit. The group is fixed by the rule above, not by CountOnce results.
 Detector-limited: synth apple, lemon, mango, plum, real tree 03 (5 scenes). Detector-adequate: synth peach, pear,
 real tree 01, 02 (4 scenes). Same format as the SC5 tables above (signed error / MAPE, percent); the all-scenes

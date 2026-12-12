@@ -38,6 +38,29 @@ components:
       - detection_ids
       title: CorrectionIn
       type: object
+    ExemplarIn:
+      description: Count things that look like ``box`` (xyxy pixels) on the ``photo_index``-th
+        input photo.
+      properties:
+        box:
+          maxItems: 4
+          minItems: 4
+          prefixItems:
+          - type: number
+          - type: number
+          - type: number
+          - type: number
+          title: Box
+          type: array
+        photo_index:
+          minimum: 0.0
+          title: Photo Index
+          type: integer
+      required:
+      - photo_index
+      - box
+      title: ExemplarIn
+      type: object
     FeedbackIn:
       properties:
         comment:
@@ -87,6 +110,10 @@ components:
           - type: number
           - type: 'null'
           title: Captured At
+        exemplar:
+          anyOf:
+          - $ref: '#/components/schemas/ExemplarIn'
+          - type: 'null'
         negative_prompts:
           default: []
           items:
@@ -99,7 +126,7 @@ components:
           title: Options
           type: object
         prompt:
-          minLength: 1
+          default: ''
           title: Prompt
           type: string
         site_id:
@@ -107,8 +134,6 @@ components:
           - type: string
           - type: 'null'
           title: Site Id
-      required:
-      - prompt
       title: JobCreate
       type: object
     UploadCreate:

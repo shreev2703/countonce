@@ -34,7 +34,7 @@ def detection_cache_key(
             "detector": detector,
             "version": version,
             "config": config or {},
-            "exemplars": [[e.frame_id, list(e.box_xyxy)] for e in exemplars or []],
+            "exemplars": [[e.frame_id, list(e.box_xyxy), e.sha256] for e in exemplars or []],
         },
         sort_keys=True,
         default=str,

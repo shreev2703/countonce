@@ -116,9 +116,14 @@ def detect_with_negatives(
     frames: Sequence[Frame],
     parsed: ParsedPrompt,
     margin: float,
+    exemplars: Sequence[Any] | None = None,
 ) -> list[Detection]:
     """Detect the positive phrases, then suppress boxes better explained by a negative phrase."""
-    pos = detector.detect(frames, parsed.positive_prompt)
+    pos = (
+        detector.detect(frames, parsed.positive_prompt, exemplars)
+        if exemplars
+        else detector.detect(frames, parsed.positive_prompt)
+    )
     if not parsed.has_negatives:
         return list(pos)
     neg = detector.detect(frames, ensure_caption(parsed.negative_prompt))

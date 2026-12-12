@@ -31,7 +31,7 @@ from fastapi.responses import (
     Response,
     StreamingResponse,
 )
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from countonce.errors import CountOnceError, ErrorCode, is_retryable, user_tip
 from countonce.jobs.store import TERMINAL, RateLimitError, SqliteJobStore
@@ -97,12 +97,33 @@ def _error_body(code: str, message: str, tip: str | None, retryable: bool) -> di
     return {"error": {"code": code, "message": message, "tip": tip, "retryable": retryable}}
 
 
+class ExemplarIn(BaseModel):
+    """Count things that look like ``box`` (xyxy pixels) on the ``photo_index``-th input photo."""
+
+    photo_index: int = Field(ge=0)
+    box: tuple[float, float, float, float]
+
+    @model_validator(mode="after")
+    def _check_box(self) -> ExemplarIn:
+        x0, y0, x1, y1 = self.box
+        if x0 < 0 or y0 < 0 or x1 <= x0 or y1 <= y0:
+            raise ValueError("box must be xyxy with 0 <= x0 < x1 and 0 <= y0 < y1")
+        return self
+
+
 class JobCreate(BaseModel):
-    prompt: str = Field(min_length=1)
+    prompt: str = ""
+    exemplar: ExemplarIn | None = None
     negative_prompts: list[str] = []
     options: dict[str, Any] = {}
     site_id: str | None = None
     captured_at: float | None = None
+
+    @model_validator(mode="after")
+    def _need_query(self) -> JobCreate:
+        if not self.prompt.strip() and self.exemplar is None:
+            raise ValueError("give a text prompt, an exemplar (photo_index + box), or both")
+        return self
 
 
 class FeedbackIn(BaseModel):
@@ -339,10 +360,13 @@ def create_app(
         user: str = User,
         idempotency_key: str | None = Header(default=None),
     ) -> dict[str, Any]:
+        options = dict(body.options)
+        if body.exemplar is not None:  # runs as Config.exemplar in the worker
+            options["exemplar"] = body.exemplar.model_dump(mode="json")
         job_id, created = store.create_draft(
             user,
             body.prompt,
-            options=body.options,
+            options=options,
             negative_prompts=body.negative_prompts,
             idempotency_key=idempotency_key,
             site_id=body.site_id,

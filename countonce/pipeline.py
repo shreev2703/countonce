@@ -14,7 +14,13 @@ import numpy as np
 from countonce.confidence import k_grid, sensitivity_range, threshold_grid
 from countonce.config import Config
 from countonce.conformal import CalibrationArtifact, interval_from_artifact, resolve_method
-from countonce.detect.base import Detector, filter_by_score, nms_per_frame
+from countonce.detect.base import (
+    Detector,
+    Exemplar,
+    filter_by_exemplar_size,
+    filter_by_score,
+    nms_per_frame,
+)
 from countonce.detect.cache import CachedDetector, DetectionCache
 from countonce.detect.masks import MaskCache, SamMaskProducer, attach_masks, build_mask_producer
 from countonce.detect.prompts import (
@@ -148,6 +154,31 @@ def regrid_frames(frames: list[Frame], mode: str | None, rec: object) -> list[Fr
 
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def exemplar_only(prompt: str, config: Config) -> bool:
+    return config.exemplar is not None and not prompt.strip()
+
+
+def check_query(prompt: str, config: Config) -> None:
+    """A run needs a text prompt, an exemplar box, or both."""
+    if not prompt.strip() and config.exemplar is None:
+        raise ValueError(
+            "nothing to count: give a text prompt, an exemplar box (photo_index + box), or both"
+        )
+
+
+def build_exemplar_detector(config: Config) -> Detector:
+    """Detector for an exemplar-only query: always an image-guided one (OWLv2)."""
+    if config.tile_size > 0:
+        raise ValueError("tiling is not supported for an exemplar-only query (tile_size: 0)")
+    if config.detector == "owlv2":
+        return _build_base_detector(config)
+    # the configured text detector cannot take an exemplar alone
+    from countonce.detect.owlv2 import Owlv2Detector
+
+    log.info("exemplar-only query: using owlv2 image-guided detection, not %s", config.detector)
+    return Owlv2Detector()  # type: ignore[return-value]
 
 
 def build_detector(config: Config) -> Detector:
@@ -438,6 +469,7 @@ def _run(
     export: bool,
     privacy_detector: PrivacyRegionDetector | None,
 ) -> CountResult:
+    check_query(prompt, config)
     if config.assoc not in ("v1", "v2", "v3", "v4", "sync", "cdog"):
         raise NotImplementedError(f"associator {config.assoc!r} is not implemented yet")
     if config.assoc == "v3":
@@ -451,6 +483,14 @@ def _run(
     out_dir = Path(config.out_dir)
     sanitize_report = SanitizeReport()
     paths = collect_paths(inputs, out_dir, config.fps, sanitize_report)
+    exemplar_path: Path | None = None
+    if config.exemplar is not None:
+        if config.exemplar.photo_index >= len(paths):
+            raise ValueError(
+                f"exemplar photo_index {config.exemplar.photo_index} is out of range "
+                f"({len(paths)} input photos)"
+            )
+        exemplar_path = paths[config.exemplar.photo_index]
     if config.blur_threshold > 0:
         paths, _ = drop_blurry(paths, config.blur_threshold)
     if config.dedup_threshold > 0:
@@ -474,11 +514,31 @@ def _run(
     if config.sdpa_check:
         check_sdpa("reconstructor")
     frames = make_frames(paths, getattr(rec, "preprocess_mode", None), privacy_masks)
+    exemplars: list[Exemplar] | None = None
+    if config.exemplar is not None:
+        ex_frame = next((f for f in frames if f.path == exemplar_path), None)
+        if ex_frame is None:
+            raise ValueError(
+                f"exemplar photo {exemplar_path} was dropped by blur/duplicate/frame-cap "
+                "filtering; pick another photo or relax the filters"
+            )
+        x0, y0, x1, y1 = config.exemplar.box
+        if x1 > ex_frame.width or y1 > ex_frame.height:
+            raise ValueError(
+                f"exemplar box {config.exemplar.box} lies outside photo "
+                f"{config.exemplar.photo_index} ({ex_frame.width}x{ex_frame.height})"
+            )
+        exemplars = [Exemplar(ex_frame.id, (x0, y0, x1, y1), ex_frame.path, ex_frame.sha256)]
     marks.mark("ingest", t0)
 
     # Detect
     t = time.perf_counter()
-    det = detector if detector is not None else build_detector(config)
+    if detector is not None:
+        det = detector
+    elif exemplar_only(prompt, config):
+        det = build_exemplar_detector(config)
+    else:
+        det = build_detector(config)
     configure_inference(det, config, "detector")
     base_det = det  # wrappers hide capability flags
     det = wrap_detector(det, config)
@@ -487,7 +547,12 @@ def _run(
             det, DetectionCache(Path(config.cache_dir) / "detect", **cache_kwargs("detect"))
         )
 
-    parsed = parse_prompt(prompt) if config.negative_prompts else ParsedPrompt([prompt], [], prompt)
+    if not prompt.strip():
+        parsed = ParsedPrompt([], [], "")  # exemplar-only
+    elif config.negative_prompts:
+        parsed = parse_prompt(prompt)
+    else:
+        parsed = ParsedPrompt([prompt], [], prompt)
     neg_warnings: list[dict[str, str]] = []
     use_negatives = parsed.has_negatives
     if use_negatives and not negatives_supported(base_det):
@@ -504,7 +569,9 @@ def _run(
 
     def run_detect(fr: list[Frame]) -> list[Detection]:
         if use_negatives:
-            return detect_with_negatives(det, fr, parsed, config.negative_margin)
+            return detect_with_negatives(det, fr, parsed, config.negative_margin, exemplars)
+        if exemplars:
+            return det.detect(fr, detect_prompt, exemplars)
         return det.detect(fr, detect_prompt)
 
     def detect_stage(att: Attempt) -> list[Detection]:
@@ -531,6 +598,10 @@ def _run(
             raw_detections = attach_masks(
                 raw_detections, frames, producer, f"{det.name}@{det.version}", mask_cache
             )
+    if exemplars and config.exemplar_size_band is not None:
+        raw_detections = filter_by_exemplar_size(
+            raw_detections, exemplars[0].box_xyxy, config.exemplar_size_band
+        )
     raw_detections = nms_per_frame(raw_detections, config.nms_iou)
     detections = filter_by_score(raw_detections, config.score_threshold)
     marks.mark("detect", t)

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol, runtime_checkable
 
 import numpy as np
@@ -22,6 +23,10 @@ class Exemplar:
 
     frame_id: int
     box_xyxy: tuple[float, float, float, float]
+    #: Source image, so a detector can crop the exemplar even when ``frame_id`` is not among the
+    #: frames of the current call (batching, tiling). ``sha256`` keys the detection cache.
+    path: Path | None = None
+    sha256: str | None = None
 
 
 @runtime_checkable
@@ -204,3 +209,29 @@ class FakeDetector:
                     )
                 )
         return out
+
+
+def filter_by_exemplar_size(
+    dets: Sequence[Detection],
+    exemplar_box: Sequence[float],
+    band: tuple[float, float],
+) -> list[Detection]:
+    """Keep detections whose linear size (sqrt of box area) is within ``band`` x the exemplar's.
+
+    Detections without a box are kept. Used for exemplar queries, where a part of the object or a
+    whole cluster of objects often scores well but is not one instance.
+    """
+    ex = max((exemplar_box[2] - exemplar_box[0]) * (exemplar_box[3] - exemplar_box[1]), 0.0) ** 0.5
+    if ex <= 0:
+        raise ValueError("exemplar box has no area")
+    lo, hi = band
+    out = []
+    for d in dets:
+        if d.box_xyxy is None:
+            out.append(d)
+            continue
+        b = d.box_xyxy
+        size = max((b[2] - b[0]) * (b[3] - b[1]), 0.0) ** 0.5
+        if lo <= size / ex <= hi:
+            out.append(d)
+    return out

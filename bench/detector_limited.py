@@ -149,11 +149,12 @@ def max_recall(rows: list[dict], gt: int) -> float:
 
 
 def real_upper_bound(scene: str) -> float:
-    rows = [
-        r
-        for r in csv.DictReader(open("results/pivot_a/sweep.csv"))
-        if r["scene_id"] == scene and r["method"] == "max" and r["status"] == "ok"
-    ]
+    with open("results/pivot_a/sweep.csv", newline="") as fh:
+        rows = [
+            r
+            for r in csv.DictReader(fh)
+            if r["scene_id"] == scene and r["method"] == "max" and r["status"] == "ok"
+        ]
     gt = float(rows[0]["gt"])
     return float(np.mean([min(float(r["pred"]), gt) / gt for r in rows]))
 
@@ -212,7 +213,8 @@ def cmd_rule() -> None:
 
 
 def cmd_variants() -> None:
-    rule = list(csv.DictReader(open(OUT / "recall_rule.csv")))
+    with (OUT / "recall_rule.csv").open(newline="") as fh:
+        rule = list(csv.DictReader(fh))
     flagged = [
         r["scene"] for r in rule if r["detector_limited"] == "True" and r["domain"] == "synthetic"
     ]
