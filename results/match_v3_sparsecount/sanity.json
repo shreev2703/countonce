@@ -1,0 +1,7 @@
+{
+  "overfit_pair_jaccard": 0.9545454545454546,
+  "overfit_epochs": 40,
+  "overfit_pass": true,
+  "permutation_max_abs_diff": 5.364418029785156e-07,
+  "permutation_pass": true
+}

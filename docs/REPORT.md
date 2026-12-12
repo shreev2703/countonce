@@ -573,6 +573,25 @@ scope for the rerun.
 - The detector-limited threshold (20%) is a judgement call fixed in advance, not an estimated value.
 <!-- results/pivot_a/per_tree.csv (design spec; numbers here are protocol parameters, not results) -->
 
+## CountOnce-Match v3 retrained on SparseCount-Synth (E7, validation split)
+
+<!-- results/match_v3_sparsecount/sanity.json -->
+Episodes are built from the SparseCount-Synth renders (`synth/sparsecount_episodes.py`): one detection per visible target instance per view (pixel centroid, median depth, exact instance id as identity; uv noise 0.5 px at 96 px, depth noise 1%, no false positives or drops, so this is an easier input than a real detector gives). Train 357 scenes, val 77 scenes; **the test split was not read**. Model: width 96, 3 layers, 20 epochs on CPU, seeds 0-2. Sanity checks passed first (overfit 10 episodes to pair Jaccard 0.95; permutation difference 5e-7).
+
+<!-- results/match_v3_sparsecount/val_summary.csv -->
+All methods get the same val episodes and lifted detections. 95% CIs are bootstrapped over the 77 val scenes.
+
+| method | assoc F1 | duplicate rate | count error (abs) |
+|---|---|---|---|
+| v1 | 0.51 [0.41, 0.61] | 0.46 | 55.2 [38.5, 72.4] |
+| v2 | 0.58 [0.51, 0.65] | 0.45 | 41.5 [29.6, 53.8] |
+| v4 | 0.60 [0.55, 0.66] | 0.37 | 22.7 [16.7, 29.0] |
+| v3 (seed 0 / 1 / 2) | 0.972 / 0.960 / 0.969 | 0.04 / 0.07 / 0.06 | 2.8 / 6.5 / 4.4 |
+| v3 (seed mean) | 0.967 [0.949, 0.981] | 0.054 | 4.6 [2.2, 7.8] |
+
+<!-- results/match_v3_sparsecount/val_summary.csv -->
+Caveats: v3 is trained on this distribution while v1/v2/v4 are not tuned on it, and the gap is far larger than the seed spread, but this is in-distribution synthetic evidence only. It says nothing about real data (G4 real part waits on H1). Seed 0 (best val F1) is registered as model v002 in `models/registry.json`, not promoted. Files: `results/match_v3_sparsecount/{sanity.json,val_per_scene.csv,val_summary.csv,curves_seed*.csv}`.
+
 ## Failure analysis
 
 M6 harness, k=10, 16 test windows, v1/v2 tuned on 6 training windows; mean per window

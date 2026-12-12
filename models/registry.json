@@ -48,6 +48,33 @@
       "registered_at": "2026-11-25T09:08:41+00:00",
       "sha256": "ebd3f291fc111374ab388ba5f55d7f62d94f98be8226a3ba5efb2ae085114a34",
       "version": "v001"
+    },
+    {
+      "config": {
+        "device": "cpu",
+        "epochs": 20,
+        "model": {
+          "heads": 4,
+          "layers": 3,
+          "width": 96
+        },
+        "seed": 0,
+        "selected": "seed 0 = best val F1 of seeds 0-2"
+      },
+      "dataset_version": "sparsecount-synth-train357-val77 episodes (exact ids, uv0.5px depth1% noise)",
+      "git_sha": "944020856a5feec3f5d7132fc3b89ee76717936d",
+      "metrics": {
+        "split": "val",
+        "test_touched": false,
+        "val_assoc_f1": 0.9716,
+        "val_count_error": 2.79,
+        "val_f1_seed_mean": 0.9667
+      },
+      "path": "checkpoints/v002.pt",
+      "recipe_version": "e7-v1",
+      "registered_at": "2026-12-12T16:01:48+00:00",
+      "sha256": "1129251f7bb17b0e623ce427d0238496e060307b57628a274e18acd5760fa7de",
+      "version": "v002"
     }
   ],
   "schema": 1
