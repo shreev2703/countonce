@@ -19,6 +19,9 @@ from countonce.run_marker import MARKER, marker_pid, pid_alive
 
 _ROOT = Path(__file__).resolve().parents[1]
 _GUARDED = ("results", "docs")
+# Shared content-addressed caches (recon/detections) are written by any live job and carry no
+# ``.running`` marker; they are not results, so the guard ignores them.
+_IGNORED = ("results/cache",)
 
 
 def _live_subtrees(root: Path) -> list[Path]:
@@ -31,6 +34,11 @@ def _live_subtrees(root: Path) -> list[Path]:
     ]
 
 
+def _ignored(path: Path, root: Path) -> bool:
+    rel = path.relative_to(root).as_posix()
+    return any(rel == d or rel.startswith(d + "/") for d in _IGNORED)
+
+
 def _snapshot(root: Path = _ROOT) -> dict[str, tuple[int, int]]:
     """``{repo-relative path: (mtime_ns, size)}`` for every file under the guarded dirs.
 
@@ -40,7 +48,11 @@ def _snapshot(root: Path = _ROOT) -> dict[str, tuple[int, int]]:
     live = _live_subtrees(root)
     for top in _GUARDED:
         for path in (root / top).rglob("*"):
-            if path.is_file() and not any(d in path.parents for d in live):
+            if (
+                path.is_file()
+                and not any(d in path.parents for d in live)
+                and not _ignored(path, root)
+            ):
                 st = path.stat()
                 snap[path.relative_to(root).as_posix()] = (st.st_mtime_ns, st.st_size)
     return snap

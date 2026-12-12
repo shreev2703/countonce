@@ -180,8 +180,8 @@ def estimate_total(
         )
         df = var_total**2 / denom if denom > 0 else math.inf
     q = stats.t.ppf(0.5 + level / 2, df) if math.isfinite(df) else stats.norm.ppf(0.5 + level / 2)
-    low = max(total - q * sd, 0.0)
-    high = total + q * sd
+    low = max(total - float(q) * sd, 0.0)
+    high = total + float(q) * sd
     return CollectionEstimate(
         total=total,
         low=low,

@@ -17,6 +17,7 @@ import csv
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -38,11 +39,14 @@ FIELDS = [
 GT = {"tree_01": 179, "tree_02": 113, "tree_03": 291}  # FruitNeRF README counts (whole tree)
 
 
-def run_tree(root: Path, tree: str, photos: int, prompt: str, cache_dir: Path, rec_dir: Path):
+def run_tree(
+    root: Path, tree: str, photos: int, prompt: str, cache_dir: Path, rec_dir: Path
+) -> list[dict[str, Any]]:
     from countonce.config import Config
     from countonce.detect.cache import CachedDetector, DetectionCache
     from countonce.incremental import count_incremental, new_state
-    from countonce.pipeline import build_detector, build_reconstructor, wrap_detector
+    from countonce.optim import wrap_detector
+    from countonce.pipeline import build_detector, build_reconstructor
     from countonce.recon.cache import CachedReconstructor, ReconCache
 
     imgs = sorted((root / tree / "images").glob("*.[jJ][pP][gG]"))
@@ -97,9 +101,8 @@ def run_tree(root: Path, tree: str, photos: int, prompt: str, cache_dir: Path, r
         )
         print(rows[-1], flush=True)
     rec_dir.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(
-        rec_dir / f"{tree}.npz", picks=np.array([p.name for p in picks]), **recorded
-    )
+    arrays: dict[str, Any] = {"picks": np.array([p.name for p in picks]), **recorded}
+    np.savez_compressed(rec_dir / f"{tree}.npz", **arrays)
     return rows
 
 

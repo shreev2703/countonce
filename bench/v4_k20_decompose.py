@@ -75,7 +75,7 @@ def decompose(
             fp_inst += 1
             continue
         vals, cnt = np.unique(known, return_counts=True)
-        merges_false += len(known) - int(cnt.max())
+        merges_false += len(known) - int(np.max(cnt))
         for g in vals:
             per_gt[int(g)].add(i["id"])
     dup_single = dup_track = 0

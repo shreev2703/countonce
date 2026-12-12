@@ -23,6 +23,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from typing import Any
 
 import numpy as np
 from scipy.optimize import linear_sum_assignment
@@ -173,9 +174,7 @@ class V4Associator:
         self.frame_to_view = frame_to_view
 
     # ------------------------------------------------------------------ triangulation
-    def _solve(
-        self, cams: _Cams, rows_views: list[_Det]
-    ) -> tuple[np.ndarray | None, list[float]]:
+    def _solve(self, cams: _Cams, rows_views: list[_Det]) -> tuple[np.ndarray | None, list[float]]:
         """DLT (one depth-reweighted refinement) -> (normalised point, per-box err / box size)."""
         if len(rows_views) < 2:
             return None, []
@@ -285,7 +284,9 @@ class V4Associator:
         for i, d in enumerate(dets):
             per_view.setdefault(d.view, []).append(i)
         views = sorted(per_view)
-        trees = {v: cKDTree(np.stack([dets[i].uv for i in per_view[v]])) for v in views}
+        trees: dict[int, Any] = {
+            v: cKDTree(np.stack([dets[i].uv for i in per_view[v]])) for v in views
+        }
         edges: list[tuple[float, int, int, float, float, float]] = []
         for ai, a in enumerate(views):
             for b in views[ai + 1 :]:
@@ -356,7 +357,7 @@ class V4Associator:
         )
         rows, cols = linear_sum_assignment(cost)
         out = []
-        for r, c in zip(rows, cols, strict=True):
+        for r, c in zip(rows.tolist(), cols.tolist(), strict=True):
             if cost[r, c] < _BIG:
                 out.append(
                     (

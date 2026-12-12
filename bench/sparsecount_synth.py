@@ -176,7 +176,9 @@ def freeze() -> int:
     """Threshold from val only; writes and prints the frozen config. Never reads the test split."""
     scenes = materialize("val")
     dets = cache_detections(scenes)
-    tp = defaultdict(lambda: defaultdict(lambda: [0, 0, 0]))  # thr -> domain -> [n_det, tp, n_gt]
+    tp: defaultdict[Any, Any] = defaultdict(
+        lambda: defaultdict(lambda: [0, 0, 0])
+    )  # thr -> domain -> [n_det, tp, n_gt]
     for s in scenes:
         z = np.load(FULL / f"{s['id']}.npz", allow_pickle=True)
         meta = json.loads(str(z["metadata"]))
@@ -237,7 +239,8 @@ def freeze() -> int:
 def _frozen() -> dict[str, Any]:
     if not FROZEN.exists():
         raise SystemExit(f"{FROZEN} is missing: run `freeze` (val only) and commit it first")
-    return yaml.safe_load(FROZEN.read_text())
+    frozen: dict[str, Any] = yaml.safe_load(FROZEN.read_text())
+    return frozen
 
 
 METHODS = ("sum", "max", "median", "tracking", "co_v2_vggt", "co_v4_vggt")

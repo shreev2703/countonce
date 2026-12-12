@@ -23,6 +23,7 @@ import argparse
 import csv
 from collections import defaultdict
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -68,7 +69,7 @@ VLM_NOTE = (
 )
 
 
-def _read_means(path: Path, methods: dict[str, str], k: int, acc: dict) -> None:
+def _read_means(path: Path, methods: dict[str, str], k: int, acc: dict[Any, Any]) -> None:
     with open(path, newline="") as fh:
         for r in csv.DictReader(fh):
             if r["status"] == "ok" and r["method"] in methods and int(r["n_views"]) == k:
@@ -151,7 +152,9 @@ def main(argv: list[str] | None = None) -> int:
     registry = loaders.load_registry()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     rows = []
-    subs = {name: (sub, "", a.k) for name, sub in build(k=a.k, synth_runs=SYNTH_RUNS).items()}
+    subs: dict[str, tuple[Any, Any, int]] = {
+        name: (sub, "", a.k) for name, sub in build(k=a.k, synth_runs=SYNTH_RUNS).items()
+    }
     vlm, n_unanswered, _, _ = build_vlm()
     subs[VLM_METHOD] = (vlm, n_unanswered, VLM_K)
     for name, (sub, unanswered, k) in subs.items():

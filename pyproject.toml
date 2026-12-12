@@ -10,7 +10,7 @@ readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.11"
 dependencies = [
-    "numpy>=1.26",
+    "numpy>=2",
     "pydantic>=2.6",
     "pillow",
     "pyyaml",
@@ -155,6 +155,11 @@ ignore_missing_imports = true
 [[tool.mypy.overrides]]
 module = ["countonce.detect.groundingdino", "countonce.detect.masks"]
 warn_unused_ignores = false
+
+[tool.uv]
+# vggt (pinned commit) declares numpy<2 but runs on NumPy 2 (verified by the committed runs), while
+# pyarrow>=26 and the numpy-2 stubs need NumPy>=2. Override so the lock cannot pick numpy 1.26 again.
+override-dependencies = ["numpy>=2"]
 
 [tool.vercel]
 entrypoint = "countonce.api.asgi:app"

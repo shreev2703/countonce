@@ -45,3 +45,15 @@ def test_context_manager_writes_and_removes(tmp_path: Path) -> None:
 def test_gitignore_covers_sqlite() -> None:
     text = (Path(__file__).resolve().parents[1] / ".gitignore").read_text()
     assert "*.db" in text.split()
+
+
+def test_shared_cache_is_ignored(tmp_path: Path) -> None:
+    """``results/cache/`` (content-addressed, no marker) never trips the guard."""
+    root = _tree(tmp_path)
+    cache = root / "results" / "cache" / "recon"
+    cache.mkdir(parents=True)
+    (cache / "abc.npz").write_bytes(b"x")
+    (root / "results" / "cache_notes.csv").write_text("1")  # sibling with the same prefix
+    snap = _snapshot(root)
+    assert "results/cache/recon/abc.npz" not in snap
+    assert "results/cache_notes.csv" in snap and "results/run/a.csv" in snap

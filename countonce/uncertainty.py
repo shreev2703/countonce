@@ -43,6 +43,21 @@ def up_vector(extrinsics: np.ndarray) -> np.ndarray:
     return up / n if n > 1e-12 else np.array([0.0, 0.0, 1.0])
 
 
+_BIN_EPS = 1e-6  # in bin units: a camera this close to an edge is snapped onto it
+
+
+def _bin(x: float, n: int) -> int:
+    """Bin index of ``x`` (in bin units), snapping values within ``_BIN_EPS`` of an edge onto it.
+
+    Without the snap, a camera exactly on an edge lands in either neighbour depending on float
+    rounding, so a similarity transform of the scene could change the score.
+    """
+    nearest = round(x)
+    if abs(x - nearest) < _BIN_EPS:
+        x = float(nearest)
+    return min(max(int(x), 0), n - 1)
+
+
 def coverage(
     centers: np.ndarray,
     centroid: Any,
@@ -69,8 +84,8 @@ def coverage(
         az = np.degrees(np.arctan2(v @ e2, v @ e1)) % 360.0
         hit.add(
             (
-                min(int(az / (360.0 / n_az)), n_az - 1),
-                min(int((el + 90.0) / (180.0 / n_el)), n_el - 1),
+                _bin(az / (360.0 / n_az), n_az),
+                _bin((el + 90.0) / (180.0 / n_el), n_el),
             )
         )
     return {
