@@ -15,6 +15,9 @@ htmlcov/
 # Data, weights, outputs (large; keep out of git)
 data/
 results/*
+!results/sparsecount_synth/
+results/sparsecount_synth/*
+!results/sparsecount_synth/runs.csv
 !results/pivot_a/
 results/pivot_a/*
 !results/pivot_a/sweep.csv

@@ -573,6 +573,25 @@ scope for the rerun.
 - The detector-limited threshold (20%) is a judgement call fixed in advance, not an estimated value.
 <!-- results/pivot_a/per_tree.csv (design spec; numbers here are protocol parameters, not results) -->
 
+## SparseCount test split, all methods (E4, k=5)
+
+<!-- bench/sparsecount/submissions/scores.csv; source rows results/sparsecount_synth/runs.csv (6720 runs, 0 errored) and results/pivot_a_v4/sweep.csv -->
+The frozen protocol (`configs/sparsecount/detector_frozen.yaml`, threshold fixed on **val** before test was read) ran every method on the 70 SparseCount-Synth test scenes: 6720 runs, all `ok`. Synth scenes have 6 views, so k is {3, 5, 6}, not Pivot A's {3, 5, 10, 20}; the headline is k=5. A scene's prediction is the mean over the 4 view samples (3 random + even). The test split also holds the 9 FruitNeRF scenes (from the Pivot A v4 sweep at k=5), so the ALL row covers 79/79 scenes. MAPE is in %, 95% CIs are bootstrapped over scenes. The VLM row is A12 (up to 10 photos, 6 on Synth; 73 of 79 answered).
+
+| method | ALL MAPE (n) | FruitNeRF real (3) | FruitNeRF synth (6) | Synth bike rack (14) | chairs (14) | fruit tree (9) | pots (6) | shelf (11) | parts (8) | boxes (8) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Sum | 434 [327, 553] (79) | 28 | 66 | 378 | 621 | 652 | 155 | 242 | 392 | 901 |
+| Max | 95 [76, 117] (79) | 70 | 83 | 79 | 131 | 86 | 70 | 61 | 59 | 191 |
+| Median | 81 [66, 97] (79) | 84 | 91 | 61 | 107 | 45 | 82 | 54 | 62 | 154 |
+| Tracking | 96 [94, 98] (79) | 64 | 94 | 97 | 100 | 99 | 100 | 96 | 100 | 90 |
+| CountOnce v2 | 205 [151, 265] (79) | 28 | 67 | 109 | 293 | 445 | 114 | 74 | 183 | 390 |
+| **CountOnce v4** | **131 [101, 164] (79)** | 35 | 68 | 97 | 196 | 216 | 77 | 63 | 74 | 252 |
+| v4, known cameras (oracle) | 126 [95, 158] (70, Synth only) | - | - | 90 | 192 | 136 | 79 | 63 | 69 | 238 |
+| VLM (A12) | 42 [35, 50] (73) | 56 | - | 89 | 18 | 33 | 61 | 23 | 42 | 19 |
+
+<!-- bench/sparsecount/submissions/scores.csv -->
+**What the data say.** CountOnce v4 does **not** beat the per-photo Max or Median on this split (131% vs 95% / 81%, CIs overlap Max only partly). Every detector-based method over-counts on Synth (Sum +434%), and giving v4 the true cameras and depth barely helps (126% vs 131%), so on these 96 px renders the error is dominated by detector false positives, not by geometry or association. The VLM row ranks first, but it sees the images directly and uses a different photo budget on FruitNeRF, so it is not a like-for-like comparison of counting engines. **G-A part 2 is not met** (it was already moot because part 1 is not met). Per-run rows: `results/sparsecount_synth/runs.csv`; per-domain CIs: `bench/sparsecount/submissions/scores.csv`. Reproduce: `python -m bench.sparsecount_synth submit` (CPU).
+
 ## CountOnce-Match v3 retrained on SparseCount-Synth (E7, validation split)
 
 <!-- results/match_v3_sparsecount/sanity.json -->
@@ -607,7 +626,7 @@ Checkpoint v002 (the E7 seed-0 model, trained on SparseCount-Synth only) was run
 <!-- results/match_v3_sparsecount/val_summary.csv -->
 **What the data say.** The synthetic-val advantage of v3 (E7: assoc F1 0.97 vs 0.58/0.60) does not transfer to real trees. v3 tracks v2 almost exactly at every k (paired differences of at most 0.13 MAPE, with the sign flipping from slightly better at k=3 to worse at k=10 and 20). Against v4, v3 is better only at k=3 (CI excludes 0) and clearly worse at k=20 (+1.14, CI excludes 0); at k=5 and k=10 the CIs include 0. At k=20 both v2 and v3 overcount heavily (MAPE above 1.7) while v4's triangulated merging holds it near 0.73. The shared failure mode is duplicate instances from many views, which a model trained on clean synthetic detections (no false positives or drops, exact depth) does not learn to merge.
 
-Caveats: 9 trees from one dataset, so the CIs are wide; the training distribution is synthetic and cleaner than a real detector's output. This is real-data evidence for gate G4, not the G4 decision, which needs the owner's own captures (H1). Files: `results/match_v3_real/{v3_runs.csv,v3_vs_v2_v4_by_k.csv,finding.json}`. The SparseCount-Synth test-split `baseline-v3` submission is still pending (needs the E4 recon cache to finish).
+Caveats: 9 trees from one dataset, so the CIs are wide; the training distribution is synthetic and cleaner than a real detector's output. This is real-data evidence for gate G4, not the G4 decision, which needs the owner's own captures (H1). Files: `results/match_v3_real/{v3_runs.csv,v3_vs_v2_v4_by_k.csv,finding.json}`. The SparseCount-Synth test-split `baseline-v3` submission is G4/F7 (see below).
 
 ## Failure analysis
 

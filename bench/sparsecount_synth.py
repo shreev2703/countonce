@@ -318,9 +318,23 @@ def run() -> int:
     return 0
 
 
+def submit() -> int:
+    """Finished ``runs.csv`` -> SparseCount submissions + ``scores.csv`` at k=5 (CPU only).
+
+    Delegates to ``bench.sparsecount.baselines`` (FruitNeRF rows from the Pivot A sweep, Synth
+    test rows from ``runs.csv``, known-camera arm labelled). Refuses a partial run.
+    """
+    from bench.sparsecount import baselines
+
+    if not CSV_OUT.exists() or Path(str(CSV_OUT) + ".partial").exists():
+        print(f"{CSV_OUT} is not complete; finish `run` first", file=sys.stderr)
+        return 1
+    return baselines.main([])
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m bench.sparsecount_synth", description=__doc__)
-    ap.add_argument("stage", choices=["materialize", "freeze", "detect", "run"])
+    ap.add_argument("stage", choices=["materialize", "freeze", "detect", "run", "submit"])
     ap.add_argument("--split", default="test")
     a = ap.parse_args(argv)
     if a.stage == "materialize":
@@ -332,6 +346,8 @@ def main(argv: list[str] | None = None) -> int:
         _frozen()
         cache_detections(materialize("test"))
         return 0
+    if a.stage == "submit":
+        return submit()
     return run()
 
 

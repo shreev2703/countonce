@@ -122,8 +122,9 @@ def test_committed_baselines_score():
     assert {f.stem for f in files} >= {"baseline-sum", "baseline-max", "baseline-median"}
     for f in files:
         res = evaluate.evaluate(submission.load(f), reg, allow_partial=True, n_boot=50)
-        # FruitNeRF only (no cached Synth detections), except the VLM baseline (73 answered)
-        assert res["n_scenes_scored"] == (73 if f.stem == "baseline-vlm" else 9)
+        # 9 FruitNeRF + 70 Synth test scenes (E4); known-camera arm is Synth only; VLM 73 answered
+        want = {"baseline-vlm": 73}.get(f.stem, 70 if f.stem.endswith("-knowncam") else 79)
+        assert res["n_scenes_scored"] == want
 
 
 def _run(clone: Path, *args: str) -> subprocess.CompletedProcess:

@@ -1,0 +1,217 @@
+{
+  "schema_version": "sparsecount-submission/1",
+  "method": "countonce-v4-knowncam",
+  "notes": "KNOWN-CAMERA ARM, not comparable with the VGGT rows: the rendered cameras and exact depth (oracle reconstruction) are served to the pipeline. Mean over the view samples at k=5 views, SparseCount-Synth test only (FruitNeRF has no known-camera arm), from committed results/sparsecount_synth/runs.csv.",
+  "predictions": {
+    "bike_rack_high_high_dim_1_100422": {
+      "count": 8.75
+    },
+    "bike_rack_high_low_normal_1_100414": {
+      "count": 11.25
+    },
+    "bike_rack_low_high_normal_0_100376": {
+      "count": 22.75
+    },
+    "bike_rack_low_high_normal_0_100377": {
+      "count": 14.25
+    },
+    "bike_rack_low_low_dim_0_100360": {
+      "count": 20.0
+    },
+    "bike_rack_low_low_dim_0_100361": {
+      "count": 21.25
+    },
+    "bike_rack_low_low_dim_1_100362": {
+      "count": 17.75
+    },
+    "bike_rack_low_low_normal_1_100367": {
+      "count": 26.25
+    },
+    "bike_rack_medium_high_dim_0_100396": {
+      "count": 15.0
+    },
+    "bike_rack_medium_high_dim_0_100397": {
+      "count": 22.5
+    },
+    "bike_rack_medium_high_harsh_1_100407": {
+      "count": 24.25
+    },
+    "bike_rack_medium_low_dim_1_100387": {
+      "count": 16.75
+    },
+    "bike_rack_medium_low_harsh_1_100394": {
+      "count": 13.5
+    },
+    "bike_rack_medium_low_normal_0_100389": {
+      "count": 34.25
+    },
+    "chairs_room_high_high_dim_0_100349": {
+      "count": 22.75
+    },
+    "chairs_room_high_high_dim_1_100350": {
+      "count": 26.0
+    },
+    "chairs_room_high_low_dim_1_100338": {
+      "count": 26.0
+    },
+    "chairs_room_high_low_dim_1_100339": {
+      "count": 28.5
+    },
+    "chairs_room_high_low_normal_1_100342": {
+      "count": 18.5
+    },
+    "chairs_room_low_high_normal_1_100306": {
+      "count": 59.25
+    },
+    "chairs_room_low_low_dim_1_100290": {
+      "count": 37.0
+    },
+    "chairs_room_low_low_harsh_1_100298": {
+      "count": 67.0
+    },
+    "chairs_room_medium_high_harsh_0_100332": {
+      "count": 61.0
+    },
+    "chairs_room_medium_high_normal_0_100329": {
+      "count": 45.75
+    },
+    "chairs_room_medium_high_normal_1_100330": {
+      "count": 45.25
+    },
+    "chairs_room_medium_low_harsh_0_100320": {
+      "count": 54.25
+    },
+    "chairs_room_medium_low_harsh_1_100322": {
+      "count": 54.0
+    },
+    "chairs_room_medium_low_normal_1_100318": {
+      "count": 40.75
+    },
+    "fruit_tree_high_high_harsh_0_100285": {
+      "count": 105.25
+    },
+    "fruit_tree_high_high_harsh_1_100286": {
+      "count": 105.0
+    },
+    "fruit_tree_high_high_normal_1_100282": {
+      "count": 118.0
+    },
+    "fruit_tree_high_high_normal_1_100283": {
+      "count": 141.0
+    },
+    "fruit_tree_low_low_dim_1_100218": {
+      "count": 24.75
+    },
+    "fruit_tree_medium_high_dim_1_100254": {
+      "count": 58.25
+    },
+    "fruit_tree_medium_high_normal_0_100256": {
+      "count": 57.25
+    },
+    "fruit_tree_medium_low_dim_0_100240": {
+      "count": 72.75
+    },
+    "fruit_tree_medium_low_dim_0_100241": {
+      "count": 59.75
+    },
+    "nursery_pots_high_high_dim_1_100207": {
+      "count": 5.25
+    },
+    "nursery_pots_high_low_harsh_1_100202": {
+      "count": 9.0
+    },
+    "nursery_pots_low_low_normal_1_100151": {
+      "count": 20.25
+    },
+    "nursery_pots_medium_high_harsh_1_100190": {
+      "count": 13.5
+    },
+    "nursery_pots_medium_high_normal_1_100186": {
+      "count": 10.0
+    },
+    "nursery_pots_medium_low_harsh_0_100176": {
+      "count": 13.75
+    },
+    "retail_shelf_high_high_dim_1_100062": {
+      "count": 42.5
+    },
+    "retail_shelf_high_high_dim_1_100063": {
+      "count": 41.0
+    },
+    "retail_shelf_high_high_normal_1_100067": {
+      "count": 34.5
+    },
+    "retail_shelf_high_low_dim_0_100048": {
+      "count": 30.75
+    },
+    "retail_shelf_high_low_dim_0_100049": {
+      "count": 33.5
+    },
+    "retail_shelf_high_low_harsh_1_100058": {
+      "count": 30.75
+    },
+    "retail_shelf_high_low_harsh_1_100059": {
+      "count": 25.5
+    },
+    "retail_shelf_low_low_harsh_1_100011": {
+      "count": 29.0
+    },
+    "retail_shelf_medium_high_normal_1_100043": {
+      "count": 38.75
+    },
+    "retail_shelf_medium_low_dim_0_100024": {
+      "count": 34.0
+    },
+    "retail_shelf_medium_low_normal_1_100030": {
+      "count": 29.0
+    },
+    "small_parts_high_high_harsh_1_100502": {
+      "count": 65.5
+    },
+    "small_parts_high_high_harsh_1_100503": {
+      "count": 48.5
+    },
+    "small_parts_high_high_normal_1_100498": {
+      "count": 44.25
+    },
+    "small_parts_high_low_harsh_1_100491": {
+      "count": 22.75
+    },
+    "small_parts_low_low_dim_0_100432": {
+      "count": 26.5
+    },
+    "small_parts_medium_high_dim_0_100468": {
+      "count": 42.75
+    },
+    "small_parts_medium_high_normal_0_100473": {
+      "count": 39.75
+    },
+    "small_parts_medium_low_normal_1_100462": {
+      "count": 38.5
+    },
+    "warehouse_boxes_high_high_dim_1_100134": {
+      "count": 30.75
+    },
+    "warehouse_boxes_high_high_harsh_1_100142": {
+      "count": 25.25
+    },
+    "warehouse_boxes_high_low_harsh_0_100128": {
+      "count": 29.75
+    },
+    "warehouse_boxes_low_high_harsh_1_100094": {
+      "count": 39.5
+    },
+    "warehouse_boxes_low_high_normal_1_100091": {
+      "count": 34.25
+    },
+    "warehouse_boxes_low_low_dim_0_100073": {
+      "count": 32.75
+    },
+    "warehouse_boxes_low_low_dim_1_100075": {
+      "count": 26.5
+    },
+    "warehouse_boxes_low_low_harsh_0_100080": {
+      "count": 46.75
+    }
+  }
+}
