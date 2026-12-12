@@ -1,0 +1,70 @@
+# v5 candidate, PRE-REGISTERED before any v5 run (E6, 2026-12-12). Not run here.
+# Evidence: docs/V4_K20_DIAGNOSIS.md, results/v4_k20_diagnosis/*.csv. Rerun is queued in docs/GATES.md.
+#
+# Hypothesis: at k=20 the dominant duplicate source is fragmentation of triangulated multi-view
+# tracks (630 of 698 duplicates on apple), driven by the track reprojection check taking the MAX
+# error over every box: 75% of union attempts are refused at k=20 and one pose-noisy box vetoes a
+# whole chain. Fix: V4Config.trim_frac / Config.v4_trim_frac = 0.25, i.e. for a track of n >= 4
+# boxes drop the worst floor(n * 0.25) by reprojection error, refit, and apply v4_reproj_thr to the
+# kept boxes only. The fraction is fixed a priori (not a grid axis), so the LOSO grid and
+# fold-selection code are exactly v4's: 9 cells (epi_thr x sim_weight), per held-out scene the cell
+# with the lowest mean MAPE over the OTHER eight scenes (bench.sc3_loso, ties to the earlier cell).
+#
+# Protocol: same 9 scenes, views 3/5/10/20, even + 1 random sample, seed 0 as configs/pivot_a_v4.yaml.
+# No tuning on any held-out scene or on the SparseCount-Synth test split; cells are chosen from the
+# training scenes only. `folds:` stays empty until `bench.v4_loso select` fills it after the run.
+#
+# Pre-registered decision rule (evaluated on the held-out LOSO MAPE, nothing else may be used):
+#   P1  apple k=20 MAPE <= apple k=10 MAPE + 0.10 (the tests/test_k20_regression.py tolerance).
+#   P2  9-scene mean v5 MAPE at k=20 is at least 10 points below v4's 72.9% (results/pivot_a_v4/before_after.csv).
+#   P3  9-scene mean v5 MAPE at k=3, 5 and 10 is no more than 3 points above v4 at the same k
+#       (v4: 65.1, 57.6, 47.5), so the fix does not buy k=20 with the small-k counts.
+#   Success = P1 and P2 and P3. Any other outcome is reported as a negative result and v5 is not
+#   adopted; no second candidate is tried inside this registration. G-A part 1 is judged only by
+#   the existing gate in docs/GATES.md (v5 must also beat Sum and Max at k>=5 with bootstrap CIs).
+protocol: v4_loso
+candidate: v5_trimmed_reproj
+views:
+- 3
+- 5
+- 10
+- 20
+random_samples: 1
+even_sample: true
+seed: 0
+fixed:
+  assoc: v4
+  backbone: vggt
+  appearance_model: dinov2_vits14
+  v4_reproj_thr: 0.5
+  v4_merge_radius: 0.5
+  v4_trim_frac: 0.25
+grid:
+- name: e0.25_s0
+  v4_epi_thr: 0.25
+  v4_sim_weight: 0.0
+- name: e0.25_s0.5
+  v4_epi_thr: 0.25
+  v4_sim_weight: 0.5
+- name: e0.25_s1
+  v4_epi_thr: 0.25
+  v4_sim_weight: 1.0
+- name: e0.5_s0
+  v4_epi_thr: 0.5
+  v4_sim_weight: 0.0
+- name: e0.5_s0.5
+  v4_epi_thr: 0.5
+  v4_sim_weight: 0.5
+- name: e0.5_s1
+  v4_epi_thr: 0.5
+  v4_sim_weight: 1.0
+- name: e1_s0
+  v4_epi_thr: 1.0
+  v4_sim_weight: 0.0
+- name: e1_s0.5
+  v4_epi_thr: 1.0
+  v4_sim_weight: 0.5
+- name: e1_s1
+  v4_epi_thr: 1.0
+  v4_sim_weight: 1.0
+folds: {}
