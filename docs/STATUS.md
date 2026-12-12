@@ -79,6 +79,12 @@ evidence about real-model accuracy.
 - Gate G-A ("engine works": v4 error at k=20 <= k=10 and beats Sum and Max at k>=5 on most scenes) is **not met**. The A2 rerun (`results/pivot_a_v4/`) shows v4 at k=20 worse than at k=10 (MAPE 72.9% vs 47.5%) and no better than Max at k=20, so no "works" claim is made anywhere (README, ONE_PAGER, paper, `web/`).
 - Nothing is hosted, and there are no own captures.
 
+## Gates and blockers (2026-12-12 morning)
+
+- **G-A part 1: not met** (v4 MAPE 47.5% at k=10, 72.9% at k=20). **G-A part 2: moot.** **G-B: not measured** (no hosted instance; owner stranger test pending). **G-C: not measured** (no own captures; ingest and gate script ready). Detail: `docs/MORNING_SUMMARY.md`, `docs/GATES.md`.
+- Built and tested only against fake workers or local fixtures: `/v1` count API (B1), MCP server (B2), `/status` ops (B3), capture PWA (B4), collections (B5), corrections (B6), live result page (B7), incremental engine (A5; RTX 5070 latency only), NBV in simulation (A7), calibrated ranges on available data (A8), collection estimator (A9). None is real-model-tested on real photos through Modal.
+- Own-capture ingest (A13), VLM baseline (A12, free-tier, SparseCount test and FruitNeRF real) and Fuji appendix (A14: gate passes for the west overview, R1 stops at the per-window rotation gate, R5 not run) are in; Fuji cells remain pre-fix.
+
 ## Quarantined (`experimental/`, PLAN §28.5)
 Not on the reliable path; run with `pytest experimental`. Not in the installed package and not in
 the default test run. Bring each back when its tier starts. No claims are made about these.
