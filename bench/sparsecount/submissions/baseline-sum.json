@@ -1,0 +1,34 @@
+{
+  "schema_version": "sparsecount-submission/1",
+  "method": "baseline-sum",
+  "notes": "Mean over the Pivot A view samples at k=10 views, from committed results/pivot_a_v4/sweep.csv. FruitNeRF scenes only: SparseCount-Synth has no cached detections and no committed VLM rows, so those are omitted. Mean-of-predictions MAPE differs from the per-sample mean MAPE in REPORT.",
+  "predictions": {
+    "fruitnerf_real_tree_01": {
+      "count": 258.25
+    },
+    "fruitnerf_real_tree_02": {
+      "count": 291.5
+    },
+    "fruitnerf_real_tree_03": {
+      "count": 360.0
+    },
+    "fruitnerf_synth_apple": {
+      "count": 685.25
+    },
+    "fruitnerf_synth_lemon": {
+      "count": 342.25
+    },
+    "fruitnerf_synth_mango": {
+      "count": 7.25
+    },
+    "fruitnerf_synth_peach": {
+      "count": 148.5
+    },
+    "fruitnerf_synth_pear": {
+      "count": 306.5
+    },
+    "fruitnerf_synth_plum": {
+      "count": 105.25
+    }
+  }
+}

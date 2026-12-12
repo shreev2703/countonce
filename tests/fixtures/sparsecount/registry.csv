@@ -1,0 +1,5 @@
+scene_id,domain,split,gt
+fx_a,toy:alpha,test,10
+fx_b,toy:alpha,test,20
+fx_c,toy:beta,test,4
+fx_d,toy:beta,val,7

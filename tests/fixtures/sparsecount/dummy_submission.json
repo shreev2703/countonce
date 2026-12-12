@@ -1,0 +1,9 @@
+{
+  "schema_version": "sparsecount-submission/1",
+  "method": "dummy-fixture",
+  "predictions": {
+    "fx_a": {"count": 12},
+    "fx_b": {"count": 15, "interval": [12, 18]},
+    "fx_c": {"count": 4}
+  }
+}
