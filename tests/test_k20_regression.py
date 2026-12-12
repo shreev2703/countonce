@@ -53,3 +53,19 @@ def test_config_declares_grid_before_folds():
     assert len(names) == len(set(names)) and names
     if spec.get("folds"):
         assert all(f["cell"] in names for f in spec["folds"].values())
+
+
+def test_v5_preregistration_is_fixed_before_any_run():
+    """configs/pivot_a_v5.yaml (E6): same grid as v4, trim fraction fixed (not a grid axis), no
+    folds selected, and the decision rule written into the file."""
+    v5 = yaml.safe_load((ROOT / "configs" / "pivot_a_v5.yaml").read_text())
+    v4 = yaml.safe_load((ROOT / "configs" / "v4.yaml").read_text())
+    assert v5["grid"] == v4["grid"] and v5["views"] == v4["views"]
+    assert v5["fixed"]["v4_trim_frac"] == 0.25
+    assert not any("trim" in k for c in v5["grid"] for k in c)
+    assert v5["folds"] == {}
+    from countonce.config import Config
+
+    Config(**{k: v for k, v in v5["fixed"].items() if k != "assoc"}, assoc="v4")
+    text = (ROOT / "configs" / "pivot_a_v5.yaml").read_text()
+    assert "P1" in text and "P2" in text and "P3" in text

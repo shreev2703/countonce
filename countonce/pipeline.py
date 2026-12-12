@@ -296,6 +296,7 @@ def _make_base_associator(config: Config, k: float) -> Associator:
                 reproj_thr=config.v4_reproj_thr,
                 merge_radius=config.v4_merge_radius * scale,
                 moving_resid=config.v4_moving_resid,
+                trim_frac=config.v4_trim_frac,
                 cannot_link=config.cannot_link,
                 use_appearance=config.appearance,
             ),

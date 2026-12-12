@@ -58,6 +58,11 @@ class V4Config:
     # together). Fixed before any real-data look; keep below ``reproj_thr``.
     moving_resid: float = 0.3
     flag_refused: bool = True
+    # v5 candidate (configs/pivot_a_v5.yaml, docs/V4_K20_DIAGNOSIS.md): robust track check. For a
+    # track of n >= 4 boxes the worst ``floor(n * trim_frac)`` boxes (by reprojection error) are
+    # dropped, the point is refit on the rest, and ``reproj_thr`` is applied to the kept boxes
+    # only. 0.0 = the v4 behaviour (max over all boxes), bit for bit.
+    trim_frac: float = 0.0
 
 
 @dataclass
@@ -168,13 +173,12 @@ class V4Associator:
         self.frame_to_view = frame_to_view
 
     # ------------------------------------------------------------------ triangulation
-    def _triangulate(
-        self, cams: _Cams, dets: list[_Det], idx: Sequence[int]
-    ) -> tuple[np.ndarray | None, float]:
-        """DLT (one depth-reweighted refinement) -> (normalised point, max err / box size)."""
-        rows_views = [dets[i] for i in idx]
+    def _solve(
+        self, cams: _Cams, rows_views: list[_Det]
+    ) -> tuple[np.ndarray | None, list[float]]:
+        """DLT (one depth-reweighted refinement) -> (normalised point, per-box err / box size)."""
         if len(rows_views) < 2:
-            return None, np.inf
+            return None, []
         x = None
         weights = [1.0] * len(rows_views)
         for _ in range(2):
@@ -187,20 +191,38 @@ class V4Associator:
             _, _, vt = np.linalg.svd(np.stack(rows))
             h = vt[-1]
             if abs(h[3]) < 1e-12:
-                return None, np.inf
+                return None, []
             x = h[:3] / h[3]
             zs = [float(cams.r[d.view][2] @ x + cams.t[d.view][2]) for d in rows_views]
             if min(zs) <= 1e-9:
-                return None, np.inf
+                return None, []
             weights = [1.0 / z for z in zs]
         assert x is not None
-        worst = 0.0
+        errs = []
         for d in rows_views:
             uv, z = cams.project(x[None], d.view)
             if z[0] <= 1e-9:
+                return None, []
+            errs.append(float(np.linalg.norm(uv[0] - d.uv)) / max(d.size, 1e-9))
+        return x, errs
+
+    def _triangulate(
+        self, cams: _Cams, dets: list[_Det], idx: Sequence[int]
+    ) -> tuple[np.ndarray | None, float]:
+        """Triangulate -> (normalised point, max err / box size over the boxes that are kept)."""
+        rows_views = [dets[i] for i in idx]
+        x, errs = self._solve(cams, rows_views)
+        if x is None:
+            return None, np.inf
+        n_drop = int(len(rows_views) * self.config.trim_frac) if len(rows_views) >= 4 else 0
+        if n_drop > 0 and max(errs) > self.config.reproj_thr:
+            order = sorted(range(len(errs)), key=lambda i: (errs[i], i))
+            kept = [rows_views[i] for i in order[: len(order) - n_drop]]
+            x2, errs2 = self._solve(cams, kept)
+            if x2 is None:
                 return None, np.inf
-            worst = max(worst, float(np.linalg.norm(uv[0] - d.uv)) / max(d.size, 1e-9))
-        return x, worst
+            return x2, max(errs2)
+        return x, max(errs)
 
     # ------------------------------------------------------------------ main
     def associate(

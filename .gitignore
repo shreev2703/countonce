@@ -111,3 +111,4 @@ scratch/
 
 # Local job stores (sqlite)
 *.db
+!results/v4_k20_diagnosis/
