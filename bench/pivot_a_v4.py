@@ -19,6 +19,8 @@ from typing import Any
 
 import yaml
 
+from countonce.run_marker import running_marker
+
 CFG = Path("configs/v4.yaml")
 OUT = Path("results/pivot_a_v4")
 V4_CSV = OUT / "v4_runs.csv"
@@ -104,7 +106,8 @@ def main(argv: list[str] | None = None) -> int:
     a = p.parse_args(argv)
     if a.stage == "merge":
         return merge()
-    return run(yaml.safe_load(CFG.read_text()))
+    with running_marker(OUT):
+        return run(yaml.safe_load(CFG.read_text()))
 
 
 if __name__ == "__main__":

@@ -24,6 +24,7 @@ from typing import Any
 import numpy as np
 import yaml
 
+from countonce.run_marker import running_marker
 from synth.render_cpu import Camera, Instance, Lighting, Prim, render_view
 from synth.validate import RenderedScene
 
@@ -485,7 +486,8 @@ def main(argv: list[str] | None = None) -> int:
         rows = write_manifest()
         print(f"wrote {len(rows)} scenes to {MANIFEST_PATH}")
         return 0
-    stats = render_manifest(a.out, subset=a.subset, limit=a.limit)
+    with running_marker(a.out):
+        stats = render_manifest(a.out, subset=a.subset, limit=a.limit)
     if a.stats and stats:
         with open(a.stats, "w", newline="") as f:
             w = csv.DictWriter(f, fieldnames=list(stats[0]), lineterminator="\n")

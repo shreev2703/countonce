@@ -15,18 +15,34 @@ from pathlib import Path
 
 import pytest
 
+from countonce.run_marker import MARKER, marker_pid, pid_alive
+
 _ROOT = Path(__file__).resolve().parents[1]
 _GUARDED = ("results", "docs")
 
 
-def _snapshot() -> dict[str, tuple[int, int]]:
-    """``{repo-relative path: (mtime_ns, size)}`` for every file under the guarded dirs."""
+def _live_subtrees(root: Path) -> list[Path]:
+    """Directories under ``root`` whose ``.running`` marker names a live pid."""
+    return [
+        m.parent
+        for top in _GUARDED
+        for m in (root / top).rglob(MARKER)
+        if (pid := marker_pid(m.parent)) is not None and pid_alive(pid)
+    ]
+
+
+def _snapshot(root: Path = _ROOT) -> dict[str, tuple[int, int]]:
+    """``{repo-relative path: (mtime_ns, size)}`` for every file under the guarded dirs.
+
+    Subtrees with a ``.running`` marker naming a live pid (a detached benchmark) are skipped.
+    """
     snap: dict[str, tuple[int, int]] = {}
+    live = _live_subtrees(root)
     for top in _GUARDED:
-        for path in (_ROOT / top).rglob("*"):
-            if path.is_file():
+        for path in (root / top).rglob("*"):
+            if path.is_file() and not any(d in path.parents for d in live):
                 st = path.stat()
-                snap[path.relative_to(_ROOT).as_posix()] = (st.st_mtime_ns, st.st_size)
+                snap[path.relative_to(root).as_posix()] = (st.st_mtime_ns, st.st_size)
     return snap
 
 

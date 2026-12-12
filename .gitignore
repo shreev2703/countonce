@@ -101,3 +101,6 @@ scratch/
 .env*.local
 *.partial
 !.env.example
+
+# Local job stores (sqlite)
+*.db

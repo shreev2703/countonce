@@ -44,3 +44,12 @@ def test_no_personal_paths_in_tracked_text() -> None:
         if any(n in text for n in needles):
             bad.append(name)
     assert not bad, bad
+
+
+def test_orchestrator_never_stages_everything() -> None:
+    script = ROOT / "scripts" / "overnight_orchestrator.sh"
+    if not script.exists():  # agent file, not tracked
+        return
+    import re
+
+    assert not re.search(r"git add\s+(-A|--all|\.)(\s|$|&)", script.read_text())

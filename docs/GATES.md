@@ -988,12 +988,12 @@ A2b updates the paper and one-pager with the v2 vs v4 comparison, and every numb
   2. `.venv/bin/python -m bench.pivot_a_v4 merge && .venv/bin/python -m bench.pivot_a_v4_report`
   3. Commit `results/pivot_a_v4/{sweep.csv,v4_runs.csv,per_tree.csv,per_seed.csv,finding.json,*.png}`, then finish A2's DONE WHEN (apple correct-merge counts per k, s/tree + peak VRAM, G-A part 1 here, REPORT/README/ONE_PAGER from the CSVs) and flip A2 to `[x]` in `TASKS_LANE_A.md`.
 
-## C2 (2026-12-11): B16 leftovers left for the owner
-- `docs/design-refs/qa-2026-12-12/` (untracked, 9 pages x 2 viewports, all axe/console/overflow clean, no README or Lighthouse files) is a later re-run of the `visual-qa` spec than the committed `qa-2026-12-11/`; not committed, not deleted. Owner: commit it as the newer B16 evidence (add a README) or remove it.
+## C2 (2026-12-11): B16 leftovers left for the owner (resolved by D1)
+- `docs/design-refs/qa-2026-12-12/` (untracked, 9 pages x 2 viewports, all axe/console/overflow clean, no README or Lighthouse files) is a later re-run of the `visual-qa` spec than the committed `qa-2026-12-11/`. D1 update: it is now tracked (swept in by `0fb3bfc`) and has a README marking it as the newer B16 re-run (no Lighthouse). Owner: keep it or `git rm -r` it.
 - `docs/design-refs/UI4-photo-mode-390x844.png` was modified by `web/e2e/photo-mode.spec.ts` (a different spec), not the visual-qa run; restored with `git restore`.
 - Finding: the v4 apple k=20 regression test fails (MAPE 1.443 vs 0.302 at k=10); recorded in DEVIATIONS C2 and kept as a strict xfail.
 
-## 2026-12-11: C8 full SparseCount render still running (not a blocker)
+## 2026-12-11: C8 full SparseCount render still running (not a blocker; in flight)
 - `python -m synth.sparsecount render --subset all --out data/sparsecount_full` (504 scenes, detached, resumable; log `logs/sparsecount_full.log`, stats `logs/sparsecount_full_stats.csv` written at the end). Re-run the same command to resume (a scene file that exists is not rewritten). Pilot (84 scenes) is done and committed as stats only.
 
 ## 2026-12-11: Twenty-second tech-lead audit — open (owner: Shreev)
@@ -1006,3 +1006,9 @@ A2b updates the paper and one-pager with the v2 vs v4 comparison, and every numb
   - Decide on `docs/design-refs/qa-2026-12-12/`. It is committed now (by accident). Keep it as the newer B16 evidence, or `git rm -r` it.
   - Decide on the untracked `./jobs.db` at the repo root (Dec 11 19:32). D1 adds `*.db` to `.gitignore` and does not touch the file.
   - Still open from the 21st audit: capture day H1 (G-C, A8 real part, A13), interviews H3 and the professor meeting H4, Modal credentials and a spend cap (B1/B3, A5 L4 latency), the full FruitNeRF extract with `fruits.obj` (SC1), the privacy model file (E7), and free-tier VLM API keys (A12).
+
+## D1 (2026-12-11): repo hygiene done; `./jobs.db` left for the owner (done)
+- The orchestrator's `wip:` commit now uses `git add -u` (the script is an untracked agent file; `tests/test_repo_hygiene.py` greps it for `add -A` / `add .`). `*.db` is in `.gitignore`.
+- `./jobs.db` (Dec 11 19:32) most likely came from a manual `countonce jobs`/`serve` run: the CLI default is `--db jobs.db` relative to the cwd. Tests and `e2e_api_server.py` use temp dirs. I kept that user-facing default and did not touch the file. Owner: delete it or keep it.
+- Detached runs (`bench.pivot_a_v4 run`, `synth.sparsecount render`) write `.running` (`{pid}`) in their output dir; the `tests/conftest.py` guard ignores subtrees whose marker names a live pid. The runs already in flight have no marker, so the guard still trips until they restart.
+- A3 in `TASKS_LANE_A.md` stays unticked until D3 lands.
