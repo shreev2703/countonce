@@ -20,3 +20,13 @@ if (existsSync(pa)) {
   copyFileSync(pa, join(root, "content", "pivot_a", "per_tree.csv"));
   console.log("sync-results: updated content/pivot_a/per_tree.csv");
 }
+
+// SparseCount leaderboard: committed scores and the per-method index.
+const sc = join(root, "..", "bench", "sparsecount", "submissions");
+for (const f of ["scores.csv", "index.csv"]) {
+  if (existsSync(join(sc, f))) {
+    mkdirSync(join(root, "content", "sparsecount"), { recursive: true });
+    copyFileSync(join(sc, f), join(root, "content", "sparsecount", f));
+    console.log(`sync-results: updated content/sparsecount/${f}`);
+  }
+}

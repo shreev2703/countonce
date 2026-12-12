@@ -134,3 +134,58 @@ export function loadErrorViews(): ErrorViews | null {
     return null;
   }
 }
+
+export interface LeaderboardRow {
+  method: string;
+  label: string;
+  date: string;
+  codeUrl: string;
+  k: number;
+  nScored: number;
+  nExpected: number | null;
+  mape: number;
+  ciLow: number;
+  ciHigh: number;
+  signed: number;
+  domains: { domain: string; n: number; mape: number }[];
+}
+
+export interface Leaderboard {
+  rows: LeaderboardRow[];
+  domains: string[];
+}
+
+function sparsecountDir(): string {
+  const repo = join(process.cwd(), "..", "bench", "sparsecount", "submissions");
+  return existsSync(join(repo, "scores.csv")) ? repo : join(process.cwd(), "content", "sparsecount");
+}
+
+/** SparseCount leaderboard from the committed `scores.csv` and `index.csv`; `null` when there are no scores. */
+export function loadLeaderboard(dir = sparsecountDir()): Leaderboard | null {
+  const scores = read(dir, "scores.csv");
+  const index = new Map(read(dir, "index.csv").map((r) => [r.method ?? "", r]));
+  const all = scores.filter((r) => r.domain === "ALL");
+  if (all.length === 0) return null;
+  const rows = all.map((r): LeaderboardRow => {
+    const meta = index.get(r.method ?? "");
+    return {
+      method: r.method ?? "",
+      label: meta?.label || (r.method ?? ""),
+      date: meta?.date ?? "",
+      codeUrl: meta?.code_url ?? "",
+      k: num(r.k, "k"),
+      nScored: num(r.n_scored, "n_scored"),
+      nExpected: r.n_expected_test ? num(r.n_expected_test, "n_expected_test") : null,
+      mape: num(r.mape, "mape"),
+      ciLow: num(r.mape_ci_low, "mape_ci_low"),
+      ciHigh: num(r.mape_ci_high, "mape_ci_high"),
+      signed: num(r.signed_error, "signed_error"),
+      domains: scores
+        .filter((d) => d.method === r.method && d.k === r.k && d.domain !== "ALL")
+        .map((d) => ({ domain: d.domain ?? "", n: num(d.n_scored, "n_scored"), mape: num(d.mape, "mape") })),
+    };
+  });
+  rows.sort((a, b) => a.mape - b.mape);
+  const domains = [...new Set(rows.flatMap((r) => r.domains.map((d) => d.domain)))].sort();
+  return { rows, domains };
+}

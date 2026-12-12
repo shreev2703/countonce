@@ -34,3 +34,18 @@ describe("benchmark CSVs", () => {
     expect(() => parseCsv('a\n"x"\n')).toThrow();
   });
 });
+
+describe("loadLeaderboard", () => {
+  it("reads the committed scores sorted by MAPE with per-domain cells", async () => {
+    const { loadLeaderboard } = await import("./benchmark");
+    const b = loadLeaderboard(join(process.cwd(), "content", "sparsecount"));
+    expect(b?.rows).toHaveLength(6);
+    expect(b?.rows[0]?.method).toBe("countonce-v4");
+    expect(b?.rows[0]?.domains.length).toBe(2);
+    expect(b?.rows[0]?.codeUrl).toContain("github.com");
+  });
+  it("is null for an empty directory", async () => {
+    const { loadLeaderboard } = await import("./benchmark");
+    expect(loadLeaderboard("/nonexistent-dir")).toBeNull();
+  });
+});

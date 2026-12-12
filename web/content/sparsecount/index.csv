@@ -1,0 +1,7 @@
+method,label,date,code_url
+baseline-sum,Sum of per-photo counts,2026-12-11,https://github.com/shreev2703/countonce/blob/main/bench/sparsecount/baselines.py
+baseline-max,Max per-photo count,2026-12-11,https://github.com/shreev2703/countonce/blob/main/bench/sparsecount/baselines.py
+baseline-median,Median per-photo count,2026-12-11,https://github.com/shreev2703/countonce/blob/main/bench/sparsecount/baselines.py
+baseline-tracking,Video-style tracking,2026-12-11,https://github.com/shreev2703/countonce/blob/main/bench/sparsecount/baselines.py
+countonce-v2,CountOnce v2,2026-12-11,https://github.com/shreev2703/countonce/blob/main/bench/sparsecount/baselines.py
+countonce-v4,CountOnce v4,2026-12-11,https://github.com/shreev2703/countonce/blob/main/bench/sparsecount/baselines.py

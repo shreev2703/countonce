@@ -5,7 +5,8 @@ import { BenchmarkExplorer } from "@/components/benchmark/explorer";
 import { PageShell } from "@/components/chrome/site-chrome";
 import { ResearchHeader } from "@/components/research/research-tabs";
 import { PreFixNotice } from "@/components/benchmark/prefix-notice";
-import { loadFuji, loadSynth, type FujiSummary, type SynthRow } from "@/lib/benchmark";
+import { LeaderboardSection } from "@/components/benchmark/leaderboard";
+import { loadFuji, loadLeaderboard, loadSynth, type FujiSummary, type SynthRow } from "@/lib/benchmark";
 
 export const metadata: Metadata = {
   title: "Benchmark · CountOnce",
@@ -160,13 +161,15 @@ export default function BenchmarkPage() {
           </section>
         )}
 
+        <LeaderboardSection board={loadLeaderboard()} />
+
         <section aria-labelledby="missing" className="mt-12">
           <h2 id="missing" className="text-2xl font-semibold">Not measured yet</h2>
           <ul className="mt-2 list-disc pl-5 text-sm text-muted-foreground">
             <li>Our own captured scenes, including scenes with none of the target object.</li>
             <li>End-to-end count variance when the photos are reordered, and results by scene type.</li>
             <li>A vision-language model baseline.</li>
-            <li>A failure gallery and a public leaderboard.</li>
+            <li>A failure gallery, and leaderboard rows for SparseCount-Synth and VLM baselines.</li>
           </ul>
         </section>
       </div>

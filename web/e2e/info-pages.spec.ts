@@ -40,3 +40,16 @@ test("benchmark shows measured tables or the empty state", async ({ page }) => {
   // results/ is local-only apart from the committed summary, so either state is valid.
   await expect(page.getByTestId("benchmark-empty").first().or(page.getByRole("region", { name: "Benchmark values" })).first()).toBeVisible();
 });
+
+test("benchmark shows the SparseCount leaderboard with submission instructions", async ({ page }) => {
+  await page.goto("/benchmark");
+  const board = page.getByTestId("leaderboard");
+  await expect(board.getByRole("heading", { name: "SparseCount leaderboard" })).toBeVisible();
+  const rows = board.getByTestId("leaderboard-row");
+  await expect(rows).toHaveCount(6);
+  await expect(board.getByRole("columnheader", { name: /MAPE % fruitnerf:real/ })).toBeVisible();
+  await expect(board.getByRole("columnheader", { name: "95% interval" })).toBeVisible();
+  await expect(rows.first()).toContainText("CountOnce v4");
+  await expect(rows.first().getByRole("link", { name: "source" })).toHaveAttribute("href", /bench\/sparsecount/);
+  await expect(board).toContainText("python -m bench.sparsecount.evaluate");
+});
