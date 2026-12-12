@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-pytest.importorskip("pyarrow")  # countonce.monitor.etl imports it at module level
+# countonce.monitor.etl imports pyarrow at module level
+pytest.importorskip("pyarrow", exc_type=ImportError)
 pytest.importorskip("duckdb")
 
 from countonce.cli import main  # noqa: E402

@@ -92,7 +92,7 @@ def test_space_files() -> None:
 
 
 def _make_shards(path: Path) -> None:
-    pytest.importorskip("pyarrow")
+    pytest.importorskip("pyarrow", exc_type=ImportError)
     from synth.dag import proxy_scene
     from synth.recipe import make_recipe
     from synth.shards import pack_shards, scene_sample

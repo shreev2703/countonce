@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-pytest.importorskip("pyarrow")
+pytest.importorskip("pyarrow", exc_type=ImportError)
 pytest.importorskip("duckdb")
 
 from synth.dag import STAGES, Dag, DagConfig, DagError, dataset_version, proxy_scene
