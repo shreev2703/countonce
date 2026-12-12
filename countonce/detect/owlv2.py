@@ -74,9 +74,13 @@ class Owlv2Detector:
         with torch.inference_mode():
             outputs = model(**inputs)
         side = max(image.width, image.height)
-        res = self._processor.post_process_object_detection(
-            outputs, threshold=self.floor, target_sizes=[(side, side)]
-        )[0]
+        # transformers >= 5 moved this to ``post_process_grounded_object_detection``
+        post = getattr(
+            self._processor,
+            "post_process_object_detection",
+            self._processor.post_process_grounded_object_detection,
+        )
+        res = post(outputs, threshold=self.floor, target_sizes=[(side, side)])[0]
         scores = res["scores"].detach().float().cpu().numpy().astype(np.float64)
         boxes = res["boxes"].detach().float().cpu().numpy().astype(np.float64).reshape(-1, 4)
         boxes[:, [0, 2]] = boxes[:, [0, 2]].clip(0, image.width)
@@ -102,7 +106,10 @@ class Owlv2Detector:
             outputs = model.image_guided_detection(**inputs)
         side = max(image.width, image.height)
         res = self._processor.post_process_image_guided_detection(
-            outputs, threshold=self.floor, nms_threshold=0.3, target_sizes=[(side, side)]
+            outputs,
+            threshold=self.floor,
+            nms_threshold=0.3,
+            target_sizes=torch.tensor([[side, side]]),
         )[0]
         scores = res["scores"].detach().float().cpu().numpy().astype(np.float64)
         boxes = res["boxes"].detach().float().cpu().numpy().astype(np.float64).reshape(-1, 4)

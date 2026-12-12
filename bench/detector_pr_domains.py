@@ -10,8 +10,9 @@ components) and writes one row per
 pooled over frames (sum tp / sum detections, sum tp / sum visible GT), not averaged per frame.
 
 The two sources use different ground-truth rules (apple-centre matching within 24 px versus
-mask components) and different prompts, so rows are comparable within a domain only. Only
-fruit exists today; the multi-domain table (boxes, plants, anything) waits for C8.
+mask components) and different prompts, so rows are comparable within a domain only.
+With ``--pilot`` the SparseCount-Synth pilot rows
+(``bench.detector_pr_pilot``, prompt/exemplar/both) are appended.
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ FUJI = Path("results/detector_pr_fuji_train.csv")
 SYN = Path("results/detector_limited/frames_main.csv")
 OUT = Path("results/detector_pr_domains.csv")
 FIELDS = ("domain", "scene", "detector", "prompt", "threshold", "tiling", "n_frames", "n_det",
-          "n_gt", "tp", "precision", "recall", "f1", "gt_basis")  # fmt: skip
+          "n_gt", "tp", "precision", "recall", "f1", "gt_basis", "split")  # fmt: skip
 
 
 def _row(key: tuple[str, ...], agg: dict[str, float], basis: str) -> dict[str, object]:
@@ -36,7 +37,7 @@ def _row(key: tuple[str, ...], agg: dict[str, float], basis: str) -> dict[str, o
         "domain": domain, "scene": scene, "detector": det, "prompt": prompt, "threshold": thr,
         "tiling": tiling, "n_frames": int(agg["n"]), "n_det": int(agg["n_det"]),
         "n_gt": int(agg["n_gt"]), "tp": int(agg["tp"]), "precision": round(p, 4),
-        "recall": round(r, 4), "f1": round(f1, 4), "gt_basis": basis,
+        "recall": round(r, 4), "f1": round(f1, 4), "gt_basis": basis, "split": "",
     }  # fmt: skip
 
 
@@ -74,7 +75,13 @@ def build() -> list[dict[str, object]]:
 
 
 def main() -> None:
+    import sys
+
     rows = build()
+    if "--pilot" in sys.argv:
+        from bench.detector_pr_pilot import pilot_rows
+
+        rows += pilot_rows()
     if not rows:
         raise SystemExit(
             "no per-frame detector CSVs found; run bench.detector_pr / detector_limited"

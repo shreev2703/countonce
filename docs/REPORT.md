@@ -346,8 +346,28 @@ scenes they are reported on, so they are descriptive. Whether tiled detections w
 per-frame P/R already on disk: real Fuji-SfM apple trees (`bench.detector_pr`, GDINO-tiny, thresholds 0.1-0.3) and the six
 synthetic FruitNeRF scenes (SC6 rule run, prompt "fruit", score 0.3). The two use different ground-truth rules, so compare
 within a domain only. Synthetic precision is about 91-94% with recall 4-28%; on the real Fuji trees both are near zero at
-0.3 (precision 5% at threshold 0.1, recall 5%). Only fruit exists today: the **multi-domain table (boxes, plants, anything)
-waits for C8** and is not claimed here.
+0.3 (precision 5% at threshold 0.1, recall 5%). **SparseCount-Synth pilot, per domain (D3).** `python -m bench.detector_pr_domains --pilot` (`bench/detector_pr_pilot.py`):
+pilot test split (12 scenes, 5 views each; view 0 holds the exemplar and is not scored), frozen `Config` defaults (score 0.3,
+exemplar size band 0.5-2.0), nothing tuned. The pilot has no `warehouse_boxes` test scene, so that row is from the val split.
+GT = bbox of each visible target instance, IoU >= 0.5. Cells are precision % / recall % at 0.3.
+
+| domain (split) | GDINO prompt | OWLv2 prompt | OWLv2 exemplar | OWLv2 both | exemplar recall @0.05 |
+|---|---|---|---|---|---|
+| bike_rack (test) | 0 / 0 | - / 0 | 24 / 57 | 24 / 57 | 58 |
+| chairs_room (test) | 8 / 0 | - / 0 | 22 / 66 | 22 / 66 | 66 |
+| fruit_tree (test) | 95 / 12 | - / 0 | 40 / 89 | 40 / 89 | 89 |
+| nursery_pots (test) | 0 / 0 | - / 0 | 31 / 12 | 31 / 12 | 58 |
+| retail_shelf (test) | 0 / 0 | - / 0 | 37 / 46 | 37 / 46 | 58 |
+| small_parts (test) | 0 / 0 | - / 0 | 38 / 75 | 38 / 75 | 78 |
+| warehouse_boxes (val) | 8 / 0 | - / 0 | 33 / 41 | 33 / 41 | 61 |
+
+Findings. (1) **Exemplar beats prompt in every domain except fruit** (GDINO "fruit" 95/12 at 0.3, but 51/85 at the 0.05 floor,
+so GDINO is just badly calibrated; its scores rarely reach 0.3 on these flat 96 px renders). (2) **`both` equals `exemplar`
+here**: OWLv2 text scores never exceed 0.3 (and mostly stay under the 0.05 floor) on flat-shaded primitives, so the text half
+adds nothing; mode comparison cannot separate them on this set. (3) Exemplar precision is low (22-40%) because crowded scenes
+yield many partial/merged boxes. Caveats: images are analytic flat-shaded primitives at 96 px upscaled 4x, not realistic, so
+this says little about real-photo detector quality; run on CPU (v4run held the GPU); the OWLv2 image-guided path was exercised
+on a real model here for the first time (needed two transformers-5 API fixes). Per-scene rows: `results/detector_pr_domains.csv`.
 <!-- results/detector_pr_domains.csv -->
 
 **Group split in the tables.** Scene is still the unit. The group is fixed by the rule above, not by CountOnce results.
