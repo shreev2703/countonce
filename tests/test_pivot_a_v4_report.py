@@ -87,5 +87,6 @@ def test_merge_combines_rows(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr(pv, "OUT", tmp_path)
     monkeypatch.setattr(pv, "SWEEP", tmp_path / "sweep.csv")
     assert pv.merge() == 0
-    got = list(csv.DictReader((tmp_path / "sweep.csv").open()))
+    with (tmp_path / "sweep.csv").open() as fh:
+        got = list(csv.DictReader(fh))
     assert [g["method"] for g in got] == ["max", pv.METHOD]

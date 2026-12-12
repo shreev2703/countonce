@@ -81,8 +81,10 @@ def run(spec: dict[str, Any]) -> int:
 
 
 def merge() -> int:
-    old = list(csv.DictReader(OLD_SWEEP.open(newline="")))
-    new = [r for r in csv.DictReader(V4_CSV.open(newline="")) if r["method"] == METHOD]
+    with OLD_SWEEP.open(newline="") as fh:
+        old = list(csv.DictReader(fh))
+    with V4_CSV.open(newline="") as fh:
+        new = [r for r in csv.DictReader(fh) if r["method"] == METHOD]
     fields = list(old[0])
     for r in new:
         r["method"] = METHOD

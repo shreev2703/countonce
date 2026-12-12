@@ -149,15 +149,13 @@ body {
   opacity: 0.45;
 }
 
-/* Hero reveal. Moves and sharpens only (no opacity), so text is paintable from the first frame. */
+/* Hero reveal. Moves only (no opacity or blur, so LCP is not delayed), so text is paintable from the first frame. */
 @keyframes rise {
   from {
     transform: translateY(14px);
-    filter: blur(6px);
   }
   to {
     transform: none;
-    filter: none;
   }
 }
 

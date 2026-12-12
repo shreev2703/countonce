@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import type { DemoCard } from "@/lib/demo-index";
@@ -7,14 +8,15 @@ export function DemoSceneCard({ scene }: { scene: DemoCard }) {
   return (
     <article className="surface group relative flex h-full flex-col overflow-hidden rounded-[22px]">
       {img ? (
-        // eslint-disable-next-line @next/next/no-img-element -- small static image
-        <img
-          src={img}
-          alt={`The ${scene.label}, ${scene.poster ? "as seen in the 3D viewer" : "photo 1"}`}
-          loading="lazy"
-          decoding="async"
-          className="aspect-[3/2] w-full bg-[#f3f5fa] object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-        />
+        <div className="relative aspect-[3/2] w-full bg-[#f3f5fa]">
+          <Image
+            src={img}
+            alt={`The ${scene.label}, ${scene.poster ? "as seen in the 3D viewer" : "photo 1"}`}
+            fill
+            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+            className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+          />
+        </div>
       ) : null}
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div>

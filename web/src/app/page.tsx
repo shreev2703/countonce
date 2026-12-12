@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { PageShell } from "@/components/chrome/site-chrome";
@@ -107,11 +108,12 @@ export default function Home() {
                 </div>
               </div>
               <div className="relative m-2 min-h-72 overflow-hidden rounded-[22px] bg-[#f3f5fa] md:min-h-[26rem]">
-                {/* eslint-disable-next-line @next/next/no-img-element -- static poster of the 3D view */}
-                <img
+                <Image
                   src={hero.poster ?? hero.thumb ?? ""}
                   alt=""
-                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                  fill
+                  sizes="(min-width: 1024px) 50vw, 100vw"
+                  className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                 />
               </div>
             </Link>
