@@ -1047,3 +1047,20 @@ Pivot A v4 (LOSO folds, 144 v4 rows, 0 errors) is complete and committed (`resul
 ## A13 (2026-12-12): own-capture ingest ready, waiting on capture data [!]
 - Done: `scripts/ingest_captures.py` now records `domain` (7 showcase domains, validated; scene-list template carries them) next to `zero_target`; `scripts/capture_splits.py` freezes splits by physical scene (`freeze`/`verify`) and reports the G-C measurement part (`gate`: scene/domain/zero-target thresholds, test-split MAPE, within-10%, zero-target false count, range coverage, owner error target). Tests: `tests/test_ingest_captures.py`, `tests/test_capture_splits.py`. Procedure in `docs/CAPTURE_GUIDE.md`.
 - **Blocked on you (H1):** capture day (>= 25 scenes, >= 4 domains, >= 3 zero-target), hand counts, and the owner's error target from interviews (H3). Then: ingest each scene, `capture_splits.py freeze`, run all methods on the registry, `capture_splits.py gate`. No numbers are claimed before then.
+
+## A14 (2026-12-12): Fuji appendix, R1 stopped at the per-window rotation gate; R5 not run [!]
+- **West-overview gate now passes.** `run_fuji_core.py overview --sides west --force` (28 s, GPU) picked registration candidate 5: scale 3.85, 447 instances, 0.045 m median error, camera monotonic fraction 0.80, no gate problems. `check-overview`: east ok, west ok. (Previous: span 0.87 m vs 10.4 m, monotonic 0.54.) Protocol is `fuji_core_v4`, `fuji_core_v3` is in `STALE_PROTOCOLS`.
+- **R1 grid stopped after 2 of 12 configs (score 0.2, merge_k 0.3 and 0.5; training trees Tree09-11; k=5 and 10; v1+v2).** Per-window alignment (a-priori gate `MAX_ROT_ERR_DEG` = 10 deg, median camera rotation error) fails on 6 of the 12 training windows, identically in both configs (alignment does not depend on score/merge_k, so the other 10 configs would fail the same windows):
+
+  | Window | Median camera rotation error | Result |
+  |---|---|---|
+  | Tree09 east k=5 | 14.9 deg | FAILED |
+  | Tree10 east k=5 | 14.6 deg | FAILED |
+  | Tree10 west k=5 | 13.2 deg | FAILED |
+  | Tree10 west k=10 | 12.7 deg | FAILED |
+  | Tree11 west k=5 | 13.9 deg | FAILED |
+  | Tree11 west k=10 | 13.5 deg | FAILED |
+
+  The other 6 windows pass (e.g. Tree11 east k=10: scale 1.52, cam rms 0.083 m, span 0.43 m).
+- **Consequence:** the `configs/fuji_core.yaml` freeze rule needs all 12 window rows complete, so no config qualifies and it was not changed. R5 (test trees, read once) was not run and no test number was produced; R2-R4 were not run either. Fuji stays an appendix; `docs/REPORT.md` R1/R5 stay TODO. Partial CSVs: `results/fuji_tune4_s0.2_k0.{3,5}.csv`; logs under `runs/fuji_core/tune4_*.log`.
+- **To unblock (Shreev's decision):** the rotation gate is a-priori, so loosening it to pass these windows would be tuning against the gate and was not done. Options: drop k=5 for Fuji (short camera path, poorly constrained rotation), or fix the GT camera-orientation convention in the overview.
