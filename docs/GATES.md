@@ -1012,3 +1012,5 @@ A2b updates the paper and one-pager with the v2 vs v4 comparison, and every numb
 - `./jobs.db` (Dec 11 19:32) most likely came from a manual `countonce jobs`/`serve` run: the CLI default is `--db jobs.db` relative to the cwd. Tests and `e2e_api_server.py` use temp dirs. I kept that user-facing default and did not touch the file. Owner: delete it or keep it.
 - Detached runs (`bench.pivot_a_v4 run`, `synth.sparsecount render`) write `.running` (`{pid}`) in their output dir; the `tests/conftest.py` guard ignores subtrees whose marker names a live pid. The runs already in flight have no marker, so the guard still trips until they restart.
 - A3 in `TASKS_LANE_A.md` stays unticked until D3 lands.
+
+- **2026-12-11 (D2): still running, 93/144 rows (v4_runs.csv 94 lines incl. header), `v4run` alive.** A2 and A2b unchanged; D2 re-queue once the run completes.
