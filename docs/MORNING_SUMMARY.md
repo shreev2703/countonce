@@ -5,7 +5,7 @@ Branch `overnight/20261211`, everything committed locally, **nothing pushed or d
 ## Gates (exact status at Z-MORNING-4)
 | Gate | Status | Evidence |
 |---|---|---|
-| **G-A part 1** | **NOT met** | v4 47.5% at k=10, 72.9% at k=20. Clean v5 rerun **running** in `tmux v5run` (started 15:22, about 9-11 h), P1-P3 not evaluated. |
+| **G-A part 1** | **NOT met** | v4 47.5% at k=10, 72.9% at k=20. Clean v5 rerun **running** in `tmux v5run` (started 15:22, about 18 h at the measured 0.6 rows/min), P1-P3 not evaluated. |
 | **G-A part 2** | **NOT met** (scored) | 79/79 test scenes at k=5: countonce-v4 131% [101, 164] vs Max 95%, Median 81%; v4 with true cameras 126%, so the detector dominates on Synth. `bench/sparsecount/submissions/scores.csv`. |
 | **G-B / G-C** | **NOT measured** | unchanged: no hosted instance, no own captures. |
 | **G4** | **Evidence negative, not decided** | frozen v3: worse than v4 on real trees (F7) and 432% on Synth test, about Sum. Decision needs H1. |
