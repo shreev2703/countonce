@@ -32,7 +32,7 @@ test("history, corrections, feedback and a share link against the real API", asy
   await page.getByRole("link", { name: /bolts/ }).click();
   await expect(page.getByTestId("count")).toHaveText("5");
 
-  await page.getByTestId("instance-0").getByRole("button", { name: "Not an object" }).click();
+  await page.getByTestId("instance-0").getByRole("button", { name: "Not one" }).click();
   await expect(page.getByTestId("count")).toHaveText("4");
   await page.reload(); // corrections persist on the server
   await expect(page.getByTestId("count")).toHaveText("4");

@@ -112,10 +112,32 @@ export interface paths {
         put?: never;
         /**
          * Post Correction
-         * @description Split / merge / reject on a finished job. Replayed on the stored result, so the
-         *     original is never changed; a repeat of the same action is a no-op.
+         * @description Split / merge / reject ("not one") / add ("missed one") on a finished job.
+         *
+         *     Replayed on the stored result, so the original is never changed; a repeat of the same
+         *     action is a no-op.
          */
         post: operations["post_correction_jobs__job_id__corrections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/{job_id}/corrections/coco": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Corrections Coco
+         * @description The caller's consented tap corrections as COCO JSON (see ``export_coco``).
+         */
+        get: operations["get_corrections_coco_jobs__job_id__corrections_coco_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1057,6 +1079,42 @@ export interface operations {
                 "application/json": components["schemas"]["CorrectionIn"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_corrections_coco_jobs__job_id__corrections_coco_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-api-key"?: string | null;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

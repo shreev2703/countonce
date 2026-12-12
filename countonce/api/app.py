@@ -19,6 +19,7 @@ import threading
 import time
 import uuid
 from collections.abc import AsyncIterator, Callable
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -530,8 +531,10 @@ def create_app(
 
     @app.post("/jobs/{job_id}/corrections")
     def post_correction(job_id: str, body: CorrectionIn, user: str = User) -> dict[str, Any]:
-        """Split / merge / reject on a finished job. Replayed on the stored result, so the
-        original is never changed; a repeat of the same action is a no-op."""
+        """Split / merge / reject ("not one") / add ("missed one") on a finished job.
+
+        Replayed on the stored result, so the original is never changed; a repeat of the same
+        action is a no-op."""
         from countonce.corrections import Correction, apply_corrections
         from countonce.errors import CorrectionError
         from countonce.schemas import load_result
@@ -560,15 +563,16 @@ def create_app(
         return {"id": cid, "idempotent_replay": not created, **_corrected(job_id, raw)}
 
     def _corrected(job_id: str, raw: dict[str, Any]) -> dict[str, Any]:
-        from countonce.corrections import Correction, apply_corrections
+        from countonce.corrections import Correction, apply_corrections, correction_summary
         from countonce.schemas import load_result
 
         items = [
             Correction(job_id, c["action"], tuple(c["detection_ids"]))
             for c in store.corrections(job_id)
         ]
-        out = apply_corrections(load_result(raw), items)
-        return {"corrected_count": out.count, "corrections": len(items)}
+        original = load_result(raw)
+        out = apply_corrections(original, items)
+        return {**correction_summary(original, out), "corrections": len(items)}
 
     @app.get("/jobs/{job_id}/corrections")
     def get_corrections(job_id: str, user: str = User) -> dict[str, Any]:
@@ -578,12 +582,38 @@ def create_app(
         res = store.get_result(job_id) if job["status"] == "done" else None
         if res is not None and rows:
             try:
-                out["corrected_count"] = _corrected(job_id, _result_view(res)["result_json"])[
-                    "corrected_count"
-                ]
+                summary = _corrected(job_id, _result_view(res)["result_json"])
+                out.update({k: v for k, v in summary.items() if k != "corrections"})
             except (ValueError, KeyError):
                 pass  # a result without detections (older schema) has nothing to correct
         return out
+
+    @app.get("/jobs/{job_id}/corrections/coco")
+    def get_corrections_coco(job_id: str, user: str = User) -> dict[str, Any]:
+        """The caller's consented tap corrections as COCO JSON (see ``export_coco``)."""
+        from countonce.corrections import Correction, export_coco
+        from countonce.schemas import load_result
+
+        job = own_job(job_id, user)
+        res = store.get_result(job_id) if job["status"] == "done" else None
+        if res is None:
+            raise ApiError(409, "ERR_NOT_READY", "corrections need a finished job")
+        items = [
+            Correction(
+                job_id,
+                c["action"],
+                tuple(c["detection_ids"]),
+                c["user_id"],
+                datetime.fromtimestamp(c["created_at"], UTC).isoformat(timespec="seconds"),
+                consent=c["consent"],
+            )
+            for c in store.corrections(job_id)
+        ]
+        try:
+            result = load_result(_result_view(res)["result_json"])
+        except (ValueError, KeyError) as exc:
+            raise ApiError(422, ErrorCode.ERR_INVALID_CORRECTION.value, str(exc)) from exc
+        return export_coco(items, {job_id: result})
 
     @app.delete("/jobs/{job_id}")
     def delete_job(job_id: str, user: str = User) -> dict[str, Any]:

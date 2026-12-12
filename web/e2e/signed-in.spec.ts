@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type APIRequestContext } from "@playwright/test";
 
@@ -184,10 +186,10 @@ test("corrections change the count and feedback is sent", async ({ page, request
   await page.getByTestId("submit").click();
   await expect(page.getByTestId("count")).toHaveText("5", { timeout: 15_000 });
 
-  await page.getByTestId("instance-0").getByRole("button", { name: "Not an object" }).click();
+  await page.getByTestId("instance-0").getByRole("button", { name: "Not one" }).click();
   await expect(page.getByTestId("correction-msg")).toContainText("The count is now 4");
   await expect(page.getByTestId("count")).toHaveText("4");
-  await expect(page.getByTestId("corrected-note")).toContainText("from 5");
+  await expect(page.getByTestId("corrected-note")).toContainText("Model count: 5");
 
   await page.getByRole("button", { name: "No", exact: true }).click();
   await page.getByLabel("How many are there").fill("6");
@@ -196,6 +198,44 @@ test("corrections change the count and feedback is sent", async ({ page, request
   const state = await (await request.get(`${MOCK}/__mock/state`)).json();
   expect(state.feedback[0]).toMatchObject({ correct: false, user_count: 6 });
   expect(state.corrections[0]).toMatchObject({ action: "reject" });
+});
+
+test("corrections loop: not one + missed one update the count at once, shown apart from the model count, exported as COCO", async ({ page, request }) => {
+  await signIn(page, unique("u"));
+  await fillNewJob(page, { n: 6 });
+  await page.getByTestId("submit").click();
+  await expect(page.getByTestId("count")).toHaveText("5", { timeout: 15_000 });
+  await expect(page.getByTestId("corrected-note")).toHaveCount(0);
+
+  // consent first, so both taps are saved as labelled corrections
+  await page.getByLabel(/Let CountOnce use my corrections/).check();
+
+  // "missed one": tap empty space on a photo
+  const photo = page.getByTestId("tap-photo-0");
+  await photo.scrollIntoViewIfNeeded();
+  const box = (await photo.boundingBox())!;
+  await photo.click({ position: { x: box.width * 0.9, y: box.height * 0.9 } });
+  await expect(page.getByTestId("count")).toHaveText("6");
+  await expect(page.getByTestId("model-count")).toHaveText("5");
+  await expect(page.getByTestId("corrected-count")).toHaveText("6");
+  await expect(page.getByTestId("corrected-breakdown")).toContainText("+1 missed, −0 not one");
+  await expect(page.getByTestId("tap-added")).toHaveCount(1);
+
+  // "not one": tap an existing object box
+  await page.getByTestId("tap-box-0:0").click();
+  await expect(page.getByTestId("count")).toHaveText("5");
+  await expect(page.getByTestId("model-count")).toHaveText("5");
+  await expect(page.getByTestId("corrected-breakdown")).toContainText("+1 missed, −1 not one");
+
+  const state = await (await request.get(`${MOCK}/__mock/state`)).json();
+  expect(state.corrections.map((c: { action: string; consent: boolean }) => [c.action, c.consent])).toEqual([["add", true], ["reject", true]]);
+  expect(state.corrections[0].detection_ids[0]).toMatch(/^0:u[\d.]+,[\d.]+$/);
+
+  // COCO export
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Download my corrections/ }).click()]);
+  const coco = JSON.parse(readFileSync((await dl.path())!, "utf8"));
+  expect(coco.annotations.map((a: { attributes: { correction: string } }) => a.attributes.correction)).toEqual(["missed_one", "not_one"]);
+  expect(coco.categories[0].name).toBeTruthy();
 });
 
 test("sign-in and new-count pages have no serious accessibility violations", async ({ page }) => {

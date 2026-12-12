@@ -79,11 +79,21 @@ export function ResultPanel({ job, initialResult, initialParsed, initialCorrecti
           </h2>
           <p className="text-sm text-muted-foreground">{result.prompt}</p>
           <CountRoll data-testid="count" className="text-6xl font-semibold leading-none tabular-nums" aria-label={`Count: ${corrected ?? result.count} ${result.prompt}`} value={corrected ?? result.count} />
-          {corrected !== null && corrected !== result.count && (
-            <p className="mt-1 text-sm" data-testid="corrected-note">
-              Your corrections changed this from {result.count}.
-            </p>
-          )}
+          {corr.data?.corrections.length ? (
+            <dl className="mt-1 text-sm" data-testid="corrected-note">
+              <div>
+                <dt className="inline text-muted-foreground">Model count: </dt>
+                <dd className="inline" data-testid="model-count">{corr.data.model_count ?? result.count}</dd>
+              </div>
+              <div>
+                <dt className="inline text-muted-foreground">Corrected by you: </dt>
+                <dd className="inline font-medium" data-testid="corrected-count">{corrected ?? result.count}</dd>{" "}
+                <span className="text-muted-foreground" data-testid="corrected-breakdown">
+                  (+{corr.data.user_added ?? 0} missed, −{corr.data.user_removed ?? 0} not one)
+                </span>
+              </div>
+            </dl>
+          ) : null}
           <p className="mt-2 text-sm" data-testid="interval">
             {intervalText(result)}
           </p>
@@ -129,6 +139,7 @@ export function ResultPanel({ job, initialResult, initialParsed, initialCorrecti
       <CorrectionsPanel
         jobId={job.id}
         result={result}
+        saved={corr.data?.corrections}
         onChanged={() => void qc.invalidateQueries({ queryKey: ["corrections", job.id] })}
       />
       <FeedbackForm jobId={job.id} count={corrected ?? result.count} />

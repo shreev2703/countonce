@@ -1,5 +1,5 @@
 import { apiUrl } from "./config";
-import type { JobView } from "@/lib/api/browser";
+import type { CorrectionsView, JobView } from "@/lib/api/browser";
 import { parseResult, type Result } from "@/lib/schemas/result";
 
 type Fetched<T> = T | undefined;
@@ -10,7 +10,7 @@ export interface JobBundle {
   result?: { job: JobView; result: { result_json: unknown; warnings_json: unknown }; outputs: { id: string; name: string; bytes: number; url: string }[] };
   /** `result_json` validated on the server, so the browser needs no schema library for first paint. */
   parsed?: Result;
-  corrections?: { corrections: { action: string; detection_ids: string[] }[]; corrected_count: number | null };
+  corrections?: CorrectionsView;
 }
 
 async function get<T>(path: string, apiKey: string): Promise<Fetched<T>> {

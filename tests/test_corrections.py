@@ -14,7 +14,7 @@ from countonce.corrections import (
     write_training_pairs_jsonl,
 )
 from countonce.errors import CorrectionError, ErrorCode
-from countonce.schemas import load_result
+from countonce.schemas import ResultV11, load_result
 
 FIX = Path(__file__).parent / "fixtures" / "schemas" / "v1.1"
 
@@ -140,3 +140,72 @@ def test_jsonl_writer(tmp_path, res):
         tmp_path / "a" / "p.jsonl",
     )
     assert json.loads(p.read_text())["geometry"]["3:3"]["frame_id"] == 3
+
+
+# ---------------------------------------------------------------- B6: "missed one" + COCO export
+def _res_v11() -> ResultV11:
+    return load_result(json.loads((FIX / "result.json").read_text()))
+
+
+def test_missed_one_adds_and_not_one_removes() -> None:
+    from countonce.corrections import added_id, correction_summary
+
+    res = _res_v11()
+    tap = added_id(0, 40.0, 30.0)
+    add = Correction("j", "add", (tap,), "u1", consent=True)
+    out = apply_corrections(res, [add, add])  # idempotent
+    assert out.count == res.count + 1
+    assert out.instances[-1].members == [tap]
+    assert out.detection_status[tap] == "new"
+    assert correction_summary(res, out) == {
+        "model_count": res.count,
+        "corrected_count": res.count + 1,
+        "user_added": 1,
+        "user_removed": 0,
+    }
+    gone = Correction("j", "reject", tuple(res.instances[0].members))
+    both = apply_corrections(res, [add, gone])
+    assert both.count == res.count
+    s = correction_summary(res, both)
+    assert (s["user_added"], s["user_removed"]) == (1, 1)
+    # a user-added object can itself be marked "not one"
+    undo = apply_corrections(res, [add, Correction("j", "reject", (tap,))])
+    assert undo.count == res.count
+
+
+def test_missed_one_validation() -> None:
+    from countonce.corrections import added_id
+
+    with pytest.raises(ValueError):
+        Correction("j", "add", ("0:1",))
+    with pytest.raises(ValueError):
+        Correction("j", "add", (added_id(0, 1, 1), added_id(0, 2, 2)))
+    with pytest.raises(CorrectionError):
+        apply_corrections(_res_v11(), [Correction("j", "add", (added_id(99, 1.0, 1.0),))])
+
+
+def test_export_coco_consent_and_shape() -> None:
+    from countonce.corrections import added_id, export_coco
+
+    res = _res_v11()
+    det = res.instances[0].members[0]
+    cs = [
+        Correction("j", "add", (added_id(0, 40.0, 30.0),), "u1", consent=True),
+        Correction("j", "reject", (det,), "u1", consent=True),
+        Correction("j", "add", (added_id(0, 5.0, 5.0),), "u1", consent=False),
+        Correction(
+            "j",
+            "merge",
+            (res.instances[0].members[0], res.instances[1].members[0]),
+            "u1",
+            consent=True,
+        ),
+    ]
+    coco = export_coco(cs, {"j": res})
+    assert [a["attributes"]["correction"] for a in coco["annotations"]] == ["missed_one", "not_one"]
+    assert coco["images"][0]["width"] == 64 and coco["images"][0]["height"] == 48
+    assert coco["categories"] == [{"id": 1, "name": res.prompt}]
+    x, y, w, h = coco["annotations"][0]["bbox"]
+    assert abs((x + w / 2) - 40.0) < 1e-6 and w == h > 0
+    assert coco["annotations"][1]["attributes"]["is_negative"] is True
+    assert export_coco(cs, {"j": res}, opted_in_users={"other"})["annotations"] == []

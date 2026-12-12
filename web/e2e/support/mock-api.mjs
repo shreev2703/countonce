@@ -132,7 +132,7 @@ createServer(async (req, res) => {
     }
   }
 
-  const jm = /^\/jobs\/([^/]+)(?:\/([a-z]+))?$/.exec(p);
+  const jm = /^\/jobs\/([^/]+)(?:\/([a-z]+(?:\/[a-z]+)?))?$/.exec(p);
   if (jm) {
     const j = own(jm[1]);
     if (!j) return err(res, 404, "ERR_NOT_FOUND", `no such job: ${jm[1]}`);
@@ -172,14 +172,32 @@ createServer(async (req, res) => {
       return send(res, 201, { token, url: `/share/${token}` });
     }
     if (sub === "feedback" && m === "POST") { feedback.push(json()); return send(res, 201, { id: "f1" }); }
-    if (sub === "corrections" && m === "GET") return send(res, 200, { corrections, corrected_count: corrections.length ? fixture.count - corrections.length : null });
+    if (sub === "corrections" && m === "GET") return send(res, 200, { corrections, ...summary() });
     if (sub === "corrections" && m === "POST") {
-      corrections.push(json());
-      return send(res, 200, { id: "c1", idempotent_replay: false, corrected_count: fixture.count - corrections.length, corrections: corrections.length });
+      const body = json();
+      if (body.action === "add" && !/^\d+:u-?[\d.]+,-?[\d.]+$/.test(body.detection_ids?.[0] ?? "")) return err(res, 422, "ERR_INVALID_CORRECTION", "bad tapped point");
+      const key = `${body.action}|${[...body.detection_ids].sort().join(",")}`;
+      const replay = corrections.some((c) => c.key === key);
+      if (!replay) corrections.push({ ...body, key });
+      return send(res, 200, { id: "c1", idempotent_replay: replay, corrections: corrections.length, ...summary() });
+    }
+    if (sub === "corrections/coco" && m === "GET") {
+      const taps = corrections.filter((c) => c.consent && (c.action === "add" || c.action === "reject"));
+      return send(res, 200, {
+        images: [{ id: 1, file_name: `${j.id}/0`, width: 64, height: 48 }],
+        annotations: taps.map((c, i) => ({ id: i + 1, image_id: 1, category_id: 1, bbox: [0, 0, 4.8, 4.8], attributes: { correction: c.action === "add" ? "missed_one" : "not_one" } })),
+        categories: [{ id: 1, name: j.prompt }],
+      });
     }
   }
   return err(res, 404, "ERR_NOT_FOUND", `no route ${m} ${p}`);
 }).listen(port, "127.0.0.1", () => console.log(`mock api on ${port}`));
+
+function summary() {
+  const user_added = corrections.filter((c) => c.action === "add").length;
+  const user_removed = corrections.filter((c) => c.action === "reject").length;
+  return { model_count: fixture.count, user_added, user_removed, corrected_count: corrections.length ? fixture.count + user_added - user_removed : null };
+}
 
 function resultFor(j) {
   // Object 1 rests on a single photo (A6 `seen_once`) so the uncertainty colours and the next-photo hint show up.

@@ -77,3 +77,34 @@ def test_corrections_replay_and_validation(tmp_path: Path) -> None:
         json={"action": "reject", "detection_ids": [det]},
     )
     assert nope.status_code == 404
+
+
+def test_missed_one_summary_and_coco_endpoint(tmp_path: Path) -> None:
+    from countonce.corrections import added_id
+
+    c, store = _client(tmp_path)
+    _, key = store.create_api_key("alice")
+    h = {"Authorization": f"Bearer {key}"}
+    raw = json.loads(FIXTURE.read_text())
+    job_id, _ = store.create_draft("alice", "apples")
+    store.record_file(job_id, "input", "k", 1, "0" * 64)
+    store.queue_draft(job_id)
+    store.register_worker("w", name="fake")
+    store.claim("w")
+    store.complete(job_id, "w", {"count": raw["count"], "result_json": json.dumps(raw)})
+    url = f"/jobs/{job_id}/corrections"
+    tap = added_id(0, 40.0, 30.0)
+    r = c.post(url, headers=h, json={"action": "add", "detection_ids": [tap], "consent": True})
+    assert r.status_code == 200, r.text
+    assert r.json()["corrected_count"] == raw["count"] + 1
+    assert r.json()["model_count"] == raw["count"] and r.json()["user_added"] == 1
+    members = raw["instances"][0]["members"]
+    r = c.post(url, headers=h, json={"action": "reject", "detection_ids": members})
+    assert (r.json()["user_added"], r.json()["user_removed"]) == (1, 1)
+    got = c.get(url, headers=h).json()
+    assert got["corrected_count"] == raw["count"] and got["model_count"] == raw["count"]
+    bad = c.post(url, headers=h, json={"action": "add", "detection_ids": ["0:1"]})
+    assert bad.status_code == 422
+    coco = c.get(f"{url}/coco", headers=h).json()
+    assert len(coco["annotations"]) == 1  # the "not one" was made without consent
+    assert coco["annotations"][0]["attributes"]["correction"] == "missed_one"

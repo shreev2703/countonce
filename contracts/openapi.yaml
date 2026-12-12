@@ -802,10 +802,14 @@ paths:
           description: Validation Error
       summary: Get Corrections
     post:
-      description: 'Split / merge / reject on a finished job. Replayed on the stored
-        result, so the
+      description: 'Split / merge / reject ("not one") / add ("missed one") on a finished
+        job.
 
-        original is never changed; a repeat of the same action is a no-op.'
+
+        Replayed on the stored result, so the original is never changed; a repeat
+        of the same
+
+        action is a no-op.'
       operationId: post_correction_jobs__job_id__corrections_post
       parameters:
       - in: path
@@ -852,6 +856,50 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
       summary: Post Correction
+  /jobs/{job_id}/corrections/coco:
+    get:
+      description: The caller's consented tap corrections as COCO JSON (see ``export_coco``).
+      operationId: get_corrections_coco_jobs__job_id__corrections_coco_get
+      parameters:
+      - in: path
+        name: job_id
+        required: true
+        schema:
+          title: Job Id
+          type: string
+      - in: header
+        name: authorization
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      - in: header
+        name: x-api-key
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response Get Corrections Coco Jobs  Job Id  Corrections Coco
+                  Get
+                type: object
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Corrections Coco
   /jobs/{job_id}/events:
     get:
       operationId: job_events_jobs__job_id__events_get

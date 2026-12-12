@@ -20,10 +20,13 @@ from pathlib import Path
 from typing import Any
 
 from countonce.errors import CorrectionError, ErrorCode
-from countonce.schemas import InstanceModel, ResultV11
+from countonce.schemas import DetectionRecordModel, InstanceModel, ResultV11
 
-ACTIONS = ("split", "merge", "reject")
+ACTIONS = ("split", "merge", "reject", "add")
 REJECT_REASON = "user_reject"
+ADD_MARK = "u"  # user-added detection ids look like ``<frame>:u<x>,<y>`` (pixels in that photo)
+# Side of the COCO box drawn around a tap, as a fraction of the shorter image side.
+TAP_BOX_FRAC = 0.1
 
 
 def _now() -> str:
@@ -47,6 +50,10 @@ class Correction:
             raise ValueError("detection_ids must not be empty")
         if self.action == "merge" and len(set(self.detection_ids)) < 2:
             raise ValueError("merge needs at least two distinct detection ids")
+        if self.action == "add":
+            if len(self.detection_ids) != 1:
+                raise ValueError("add takes exactly one tapped point")
+            parse_added(self.detection_ids[0])
 
     @property
     def key(self) -> str:
@@ -72,6 +79,26 @@ class Correction:
         if d.get("timestamp"):
             kw["timestamp"] = str(d["timestamp"])
         return cls(**kw)
+
+
+def added_id(frame: int, u: float, v: float) -> str:
+    """Id of a user-added ("missed one") detection tapped at pixel (u, v) of photo ``frame``."""
+    return f"{frame}:{ADD_MARK}{round(u, 1):g},{round(v, 1):g}"
+
+
+def parse_added(det_id: str) -> tuple[int, float, float]:
+    """``(frame, u, v)`` of an id made by :func:`added_id`; ValueError for anything else."""
+    try:
+        frame_s, rest = det_id.split(":", 1)
+        if not rest.startswith(ADD_MARK):
+            raise ValueError
+        u_s, v_s = rest[len(ADD_MARK) :].split(",")
+        frame, u, v = int(frame_s), float(u_s), float(v_s)
+    except ValueError:
+        raise ValueError(f"not a tapped-point id: {det_id!r}") from None
+    if frame < 0 or not (u == u and v == v and abs(u) < 1e7 and abs(v) < 1e7):
+        raise ValueError(f"not a tapped-point id: {det_id!r}")
+    return frame, u, v
 
 
 def load_corrections(path: Path | str) -> list[Correction]:
@@ -150,13 +177,37 @@ def apply_corrections(result: ResultV11, corrections: Sequence[Correction]) -> R
     status = dict(out.detection_status)
     reasons = dict(out.reject_reasons)
     touched: set[int] = set()
+    added_dets: list[DetectionRecordModel] = []
+    known_frames = {c.view for c in out.cameras} | {d.frame_id for d in out.detections}
+    known_frames |= {int(k) for k in out.per_frame_counts}
     n0 = len(instances)
 
     for c in corrections:
         if c.key in done:
             continue
         ids = list(dict.fromkeys(c.detection_ids))
-        if c.action == "reject":
+        if c.action == "add":
+            frame, u, v = parse_added(ids[0])
+            if frame not in known_frames:
+                raise CorrectionError(f"unknown photo {frame}")
+            if ids[0] in status:
+                continue
+            new_id = max(instances, default=-1) + 1
+            instances[new_id] = InstanceModel(
+                id=new_id,
+                xyz=(0.0, 0.0, 0.0),  # no geometry: a tap is a 2-D label only
+                size=0.0,
+                members=[ids[0]],
+                n_views=1,
+                conf=1.0,
+                seen_once=True,
+            )
+            status[ids[0]] = "new"
+            added_dets.append(
+                DetectionRecordModel(id=ids[0], frame_id=frame, view=frame, uv=(u, v))
+            )
+            touched.add(new_id)
+        elif c.action == "reject":
             for d in ids:
                 if d in status and status[d] == "rejected":
                     continue
@@ -225,6 +276,7 @@ def apply_corrections(result: ResultV11, corrections: Sequence[Correction]) -> R
 
     out.instances = [instances[i] for i in sorted(instances)]
     out.detection_status = status
+    out.detections = [*out.detections, *added_dets]
     out.reject_reasons = reasons
     delta = len(instances) - n0
     out.count = len(instances)
@@ -241,6 +293,19 @@ def apply_corrections(result: ResultV11, corrections: Sequence[Correction]) -> R
     prov["corrections_applied"] = applied
     out.config = prov
     return out
+
+
+def correction_summary(original: ResultV11, corrected: ResultV11) -> dict[str, int]:
+    """Model count and what "you" changed, so the UI can show them apart."""
+    applied = corrected.config.get("corrections_applied", [])
+    adds = sum(1 for a in applied if a["action"] == "add")
+    rejects = sum(1 for a in applied if a["action"] == "reject")  # one "not one" tap each
+    return {
+        "model_count": original.count,
+        "corrected_count": corrected.count,
+        "user_added": adds,
+        "user_removed": rejects,
+    }
 
 
 # ------------------------------------------------------------------------------ dataset
@@ -319,3 +384,89 @@ def write_corrected(
     _write_json(d / "result.json", result)
     _write_json(d / "markers.json", to_markers(result, scene_scale))
     write_counts_csv(result, d / "counts.csv")
+
+
+# ------------------------------------------------------------------------------ COCO export
+def _image_size(res: ResultV11, frame: int) -> tuple[int, int]:
+    """Photo size from the principal point (cx, cy ~ half the image); 0x0 when unknown."""
+    for cam in res.cameras:
+        if cam.view == frame:
+            k = cam.intrinsics
+            return int(round(2 * k[0][2])), int(round(2 * k[1][2]))
+    return 0, 0
+
+
+def _tap_box(u: float, v: float, w: int, h: int) -> list[float]:
+    side = TAP_BOX_FRAC * (min(w, h) if w and h else 100.0)
+    x0, y0 = u - side / 2, v - side / 2
+    if w and h:
+        x0, y0 = min(max(0.0, x0), max(0.0, w - side)), min(max(0.0, y0), max(0.0, h - side))
+    return [round(x0, 1), round(y0, 1), round(side, 1), round(side, 1)]
+
+
+def export_coco(
+    corrections: Sequence[Correction],
+    results: Mapping[str, ResultV11],
+    opted_in_users: Collection[str] | None = None,
+) -> dict[str, Any]:
+    """Consented "missed one" / "not one" corrections as COCO detection JSON.
+
+    One category (the prompt). A tap is only a point, so the box is a fixed fraction
+    (``TAP_BOX_FRAC``) of the shorter image side centred on it; ``attributes.box_from`` says so.
+    ``missed one`` -> positive annotation, ``not one`` -> ``attributes.is_negative`` annotation
+    (COCO has no native negatives). Split/merge have no 2-D box and are left to
+    :func:`export_training_pairs`. Same consent gates as ``export_training_pairs``.
+    """
+    images: dict[tuple[str, int], dict[str, Any]] = {}
+    categories: dict[str, int] = {}
+    annotations: list[dict[str, Any]] = []
+    for c in corrections:
+        res = results.get(c.job_id)
+        if not c.consent or res is None or c.action not in ("add", "reject"):
+            continue
+        if opted_in_users is not None and (c.user is None or c.user not in opted_in_users):
+            continue
+        cat = categories.setdefault(res.prompt, len(categories) + 1)
+        recs = {d.id: d for d in res.detections}
+        for det_id in dict.fromkeys(c.detection_ids):
+            if c.action == "add":
+                frame, u, v = parse_added(det_id)
+            else:
+                d = recs.get(det_id)
+                if d is None or d.uv is None:
+                    continue
+                frame, (u, v) = d.frame_id, d.uv
+            w, h = _image_size(res, frame)
+            img = images.setdefault(
+                (c.job_id, frame),
+                {
+                    "id": len(images) + 1,
+                    "file_name": f"{c.job_id}/{frame}",
+                    "width": w,
+                    "height": h,
+                },
+            )
+            box = _tap_box(u, v, w, h)
+            annotations.append(
+                {
+                    "id": len(annotations) + 1,
+                    "image_id": img["id"],
+                    "category_id": cat,
+                    "bbox": box,
+                    "area": round(box[2] * box[3], 2),
+                    "iscrowd": 0,
+                    "attributes": {
+                        "correction": "missed_one" if c.action == "add" else "not_one",
+                        "is_negative": c.action == "reject",
+                        "box_from": "tap",
+                        "detection_id": det_id,
+                        "timestamp": c.timestamp,
+                    },
+                }
+            )
+    return {
+        "info": {"description": "CountOnce user corrections", "version": "1.0"},
+        "images": list(images.values()),
+        "annotations": annotations,
+        "categories": [{"id": i, "name": n} for n, i in categories.items()],
+    }

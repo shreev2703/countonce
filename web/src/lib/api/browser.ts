@@ -51,6 +51,12 @@ const post = (body: unknown, headers: Record<string, string> = {}): RequestInit 
   body: JSON.stringify(body),
 });
 
+/** "reject" is "not one", "add" is "missed one" (the id is `<photo>:u<x>,<y>` in photo pixels). */
+export type CorrectionAction = "reject" | "merge" | "split" | "add";
+/** The model's count and what the user changed, kept apart. */
+export type CorrectionSummary = { model_count: number; corrected_count: number; user_added: number; user_removed: number };
+export type CorrectionsView = { corrections: { action: string; detection_ids: string[] }[]; corrected_count: number | null } & Partial<CorrectionSummary>;
+
 export const api = {
   health: () => json<Health>("/health"),
   status: () => json<PublicStatus>("/status"),
@@ -65,9 +71,11 @@ export const api = {
   share: (id: string) => json<{ token: string; url: string }>(`/jobs/${id}/share`, post({})),
   feedback: (id: string, body: { correct: boolean; user_count?: number | null; comment?: string | null }) =>
     json<{ id: string }>(`/jobs/${id}/feedback`, post(body)),
-  corrections: (id: string) => json<{ corrections: { action: string; detection_ids: string[] }[]; corrected_count: number | null }>(`/jobs/${id}/corrections`),
-  correct: (id: string, body: { action: "reject" | "merge" | "split"; detection_ids: string[]; consent?: boolean }) =>
-    json<{ corrected_count: number; corrections: number; idempotent_replay: boolean }>(`/jobs/${id}/corrections`, post(body)),
+  corrections: (id: string) => json<CorrectionsView>(`/jobs/${id}/corrections`),
+  correct: (id: string, body: { action: CorrectionAction; detection_ids: string[]; consent?: boolean }) =>
+    json<CorrectionSummary & { corrections: number; idempotent_replay: boolean }>(`/jobs/${id}/corrections`, post(body)),
+  /** Consented "missed one" / "not one" taps as COCO JSON. */
+  correctionsCoco: (id: string) => json<unknown>(`/jobs/${id}/corrections/coco`),
 };
 
 export const TERMINAL = ["done", "failed", "dead_letter", "deleted"];
