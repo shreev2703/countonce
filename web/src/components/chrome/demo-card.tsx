@@ -26,14 +26,14 @@ export function DemoSceneCard({ scene }: { scene: DemoCard }) {
             </Link>
           </h3>
           <p data-testid="scene-kind" className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {scene.synthetic ? "Synthetic" : "Real"}
+            {scene.synthetic ? "Synthetic" : "Real"} · {scene.domain}
           </p>
           <p className="text-sm text-muted-foreground">
             Counting &ldquo;{scene.prompt}&rdquo; from {scene.nFrames} photos
           </p>
         </div>
         <p className="tabular mt-auto text-sm">
-          <span className="font-display text-3xl font-semibold text-cobalt">{scene.count}</span> predicted
+          <span className="font-display text-3xl font-semibold text-cobalt">{scene.count}</span> CountOnce
           {scene.gtCount !== null ? (
             <span className="text-muted-foreground">
               , {scene.synthetic ? "true count" : "hand count"} {scene.gtCount}

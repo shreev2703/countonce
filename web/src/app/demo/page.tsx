@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { FruitNerfAttribution } from "@/components/attribution";
 import { DemoSceneCard } from "@/components/chrome/demo-card";
@@ -11,10 +12,18 @@ export const metadata: Metadata = {
     "Precomputed CountOnce examples you can open without signing in.",
 };
 
-export default function DemoGallery() {
+export default async function DemoGallery({
+  searchParams,
+}: {
+  searchParams: Promise<{ domain?: string | string[] }>;
+}) {
   const all = listDemoScenes();
-  // Real scenes first; synthetic ones (e.g. the sphere fixture) sit below as a merging explainer.
-  const scenes = all.filter((s) => !s.synthetic);
+  const raw = (await searchParams).domain;
+  const wanted = Array.isArray(raw) ? raw[0] : raw;
+  // Real domains only; synthetic merging scenes always sit last, outside the filter.
+  const domains = [...new Set(all.filter((s) => !s.synthetic).map((s) => s.domain))].sort();
+  const active = wanted && domains.includes(wanted) ? wanted : null;
+  const scenes = all.filter((s) => !s.synthetic && (!active || s.domain === active));
   const synthetic = all.filter((s) => s.synthetic);
   return (
     <PageShell>
@@ -34,6 +43,18 @@ export default function DemoGallery() {
           </p>
         ) : (
           <>
+            <nav aria-label="Filter by domain" className="mt-8 flex flex-wrap gap-2">
+              {[null, ...domains].map((d) => (
+                <Link
+                  key={d ?? "all"}
+                  href={d ? `/demo?domain=${encodeURIComponent(d)}` : "/demo"}
+                  aria-current={d === active ? "true" : undefined}
+                  className={`rounded-full border px-4 py-1.5 text-sm ${d === active ? "border-cobalt bg-cobalt text-white" : "border-border text-muted-foreground"}`}
+                >
+                  {d ?? "All domains"}
+                </Link>
+              ))}
+            </nav>
             <h2 className="sr-only">Real scenes</h2>
             <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {scenes.map((s) => (

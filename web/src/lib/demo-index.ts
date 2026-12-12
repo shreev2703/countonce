@@ -16,6 +16,16 @@ export interface DemoCard {
   poster: string | null;
   synthetic: boolean;
   fruitnerf: boolean;
+  /** Showcase domain used by the gallery filter (`provenance.domain`, else inferred). */
+  domain: string;
+}
+
+export function inferDomain(prov: { domain?: unknown; source?: { dataset?: unknown } } | null, prompt: string): string {
+  if (prov && typeof prov.domain === "string" && prov.domain) return prov.domain;
+  if (prov?.source?.dataset === "FruitNeRF") return "Orchard fruit";
+  const p = prompt.toLowerCase();
+  if (/apple|fruit|orange|tree/.test(p)) return "Orchard fruit";
+  return "Other";
 }
 
 export function listDemoScenes(root = join(process.cwd(), "public", "demo")): DemoCard[] {
@@ -33,11 +43,12 @@ export function listDemoScenes(root = join(process.cwd(), "public", "demo")): De
       : null;
     let synthetic = false;
     let fruitnerf = false;
+    let prov: Parameters<typeof inferDomain>[0] = null;
     const provPath = join(dir, "provenance.json");
     if (existsSync(provPath)) {
-      const prov = JSON.parse(readFileSync(provPath, "utf8"));
-      synthetic = Boolean(prov.synthetic);
-      fruitnerf = prov.source?.dataset === "FruitNeRF";
+      prov = JSON.parse(readFileSync(provPath, "utf8"));
+      synthetic = Boolean((prov as { synthetic?: unknown }).synthetic);
+      fruitnerf = prov?.source?.dataset === "FruitNeRF";
     }
     cards.push({
       id: m.scene_id,
@@ -50,6 +61,7 @@ export function listDemoScenes(root = join(process.cwd(), "public", "demo")): De
       poster: existsSync(join(dir, "poster.png")) ? `/demo/${e.name}/poster.png` : null,
       synthetic,
       fruitnerf,
+      domain: synthetic ? "How merging works" : inferDomain(prov, m.prompt),
     });
   }
   return cards.sort((a, b) => a.id.localeCompare(b.id));

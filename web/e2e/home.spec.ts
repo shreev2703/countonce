@@ -40,3 +40,21 @@ test("demo gallery lists the exported scenes", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Demo gallery" })).toBeVisible();
   await expect(page.getByRole("link", { name: "synthetic test scene" })).toBeVisible();
 });
+
+test("demo gallery filters by domain, shows truth vs CountOnce and puts synthetic scenes last", async ({ page }) => {
+  await page.goto("/demo");
+  const nav = page.getByRole("navigation", { name: "Filter by domain" });
+  await expect(nav.getByRole("link", { name: "All domains" })).toHaveAttribute("aria-current", "true");
+  const cards = page.locator("article");
+  await expect(cards.first().getByTestId("scene-kind")).toContainText("Real");
+  await expect(cards.last().getByTestId("scene-kind")).toContainText("Synthetic");
+  await expect(cards.first()).toContainText("hand count");
+  await expect(cards.first()).toContainText("CountOnce");
+  await expect(cards.first().locator("img")).toHaveAttribute("src", /poster/);
+
+  await nav.getByRole("link", { name: "Orchard fruit" }).click();
+  await expect(page).toHaveURL(/domain=Orchard/);
+  for (const k of await page.getByTestId("scene-kind").allTextContents().then((a) => a.slice(0, -1))) expect(k).toContain("Orchard fruit");
+  // Synthetic scenes stay visible, after the real ones.
+  await expect(page.getByRole("heading", { name: /How merging works/ })).toBeVisible();
+});
