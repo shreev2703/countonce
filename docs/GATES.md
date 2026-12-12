@@ -1130,3 +1130,6 @@ Pivot A v4 (LOSO folds, 144 v4 rows, 0 errors) is complete and committed (`resul
   then `.venv/bin/pytest tests/test_env_consistency.py`. Note the lock resolves torch 2.15 / opencv-python (worker), newer than the 2.11 in `.venv`; if the GPU stack must stay at 2.11, instead run `uv pip install --python .venv/bin/python "numpy>=2" pandas` style targeted fixes (`pycolmap` is also missing from `.venv` now).
 - No committed code imports pandas, pyrender or sam2, so no extras were added for them.
 - 2026-12-12 (F3): E4 still running, 38/70 scenes (tmux e4run alive, pid 1000888). Nothing changed; no submissions or scores written. Re-run F3 after it exits.
+
+## 2026-12-12: F5 (E5 incremental vs batch) not run — GPU busy
+- `tmux ls` shows `e4run` alive and `nvidia-smi` reports 92% GPU utilisation, so per the F5 rule nothing was launched. E5 stays `[!]`; no numbers, no hypotheses checked. Re-queue once `e4run` exits (command in the E5 entry above).
