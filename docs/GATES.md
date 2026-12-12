@@ -1014,3 +1014,10 @@ A2b updates the paper and one-pager with the v2 vs v4 comparison, and every numb
 - A3 in `TASKS_LANE_A.md` stays unticked until D3 lands.
 
 - **2026-12-11 (D2): still running, 93/144 rows (v4_runs.csv 94 lines incl. header), `v4run` alive.** A2 and A2b unchanged; D2 re-queue once the run completes.
+
+## G-A part 1: NOT met (A2 finished, 2026-12-11)
+Pivot A v4 (LOSO folds, 144 v4 rows, 0 errors) is complete and committed (`results/pivot_a_v4/`). Gate G-A part 1 needs (i) v4 error at k=20 <= k=10 and (ii) v4 beats Sum and Max at k>=5 on most scenes with scene-bootstrap CIs. Result:
+- (i) **Fails.** v4 MAPE is 47.5% at k=10 and 72.9% at k=20. Only 5 of 9 scenes have k=20 <= k=10 (lemon, peach, pear, plum, and mango, which is detector-limited at about 100% either way); the apple, real tree 01, 02 and 03 get worse. Apple k=20 is still over-counted (MAPE 142% vs 29% at k=10), as in DEVIATIONS C2.
+- (ii) **Fails.** v4 beats Max at k=3, 5, 10 (9, 9, 8 of 9 scenes; k=5 advantage +20.9 points, CI [+10.8, +31.6]) but not at k=20 (7 of 9 scenes, mean -0.6 points, CI [-49.6, +39.4]). v4 does **not** beat Sum at k=5 (2 of 9 scenes, -4.1 points, CI [-13.1, +6.2]); it beats Sum at k=10 only in 4 of 9 scenes (+20.2, CI [-8.1, +52.6]) and at k=20 in 7 of 9 (+119.7, CI [+61.5, +180.6]).
+- Improvement over v2 is real at k=10 (62.1% to 47.5%) and k=20 (174.3% to 72.9%), but v4 is worse than v2 at k=3 (65.1% vs 56.3%, 0 of 9 scenes better, p=0.004). Cost: 125.5 s per tree at k=20 vs 77.6 s for v2; peak VRAM unchanged (6.0 GB at k=20). Details `results/pivot_a_v4/{before_after,cost}.csv`.
+- **Decision:** G-A part 1 is not met, so G-A part 2 (SparseCount-Synth test) is moot, and NBV research, paper v2 and "works" claims stay locked. The site and README keep the descriptive wording. Owner may override. Apple correct merges per k (SC2 truth, `results/pivot_a_v4/apple_merges.csv`): see REPORT "Pivot A v4".

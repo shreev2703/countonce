@@ -1345,3 +1345,8 @@ Read-only check of the Zenodo 3712808 download for the oracle-geometry arm of th
 
 ## C2 (2026-12-11): k=20 regression test retargeted to v4; it fails on apple
 - `tests/test_k20_regression.py` now reads `configs/v4.yaml` folds and `results/v4/loso_grid.csv` (the SC3 grid died at 26/504 rows; `configs/pivot_a_v2fix.yaml` is marked superseded). On the apple fold (`e0.25_s1`) v4 MAPE is 1.443 at k=20 vs 0.302 at k=10, so the test **fails**: v4 does not fix the apple k=20 over-count. TOL (0.10) was not loosened. The test is `xfail(strict=True)` with that reason, so it flips to a hard failure (XPASS) once a fix lands. See [[DECISIONS]].
+
+## A2 (2026-12-11): v4 Pivot A rerun and apple merge counts
+- **Run:** `bench.pivot_a_v4 run` completed 144/144 v4 rows with 0 errors (resumed once; the five original methods are copied from `results/pivot_a/sweep.csv`). The headline is whatever the data says: G-A part 1 is not met (`docs/GATES.md`).
+- **Apple correct-merge counts (`bench/v4_apple_merges.py`) are approximate.** `result.json` stores each detection's centre `uv` (in 518 px reconstruction coordinates) but not its box, so detections are labelled with the nearest rebuilt true fruit within 0.6 fruit radii of the centre whose mask is set, instead of `bench.k20_diagnosis.label_detections` (box containment plus a size ratio). About 70% of detections receive a label. The v2 merge counts quoted next to them come from the box rule, so they are indicative only. View indices are reproduced from `pick_views` with the sweep's sample seeds (0, 1, 2, None).
+- **Wall-clock s/tree** is the mean of timed pipeline seconds per run, which includes VGGT; v4 k=20 is slower than v2 (125.5 vs 77.6 s). The cause was not profiled (association alone grows only 6.5 to 9.0 s).

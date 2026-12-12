@@ -76,7 +76,7 @@ evidence about real-model accuracy.
 - The v3 synthetic result is a component test (generated geometry, not rendered images). With
   baselines tuned on validation and noisy depth, tuned v1 has a lower count MAE than v3 (1.8 vs
   19.1 on 100 test episodes); v3 wins only against untuned defaults (`docs/RESULTS_V3_SYNTH.md`).
-- Gate G-A ("engine works": v4 error at k=20 <= k=10 and beats Sum and Max at k>=5 on most scenes) is **not met**. Pivot A shows v2 losing to Max at k=20 and the fix (SC3/A2) is unfinished, so no "works" claim is made anywhere (README, ONE_PAGER, paper, `web/`).
+- Gate G-A ("engine works": v4 error at k=20 <= k=10 and beats Sum and Max at k>=5 on most scenes) is **not met**. The A2 rerun (`results/pivot_a_v4/`) shows v4 at k=20 worse than at k=10 (MAPE 72.9% vs 47.5%) and no better than Max at k=20, so no "works" claim is made anywhere (README, ONE_PAGER, paper, `web/`).
 - Nothing is hosted, and there are no own captures.
 
 ## Quarantined (`experimental/`, PLAN §28.5)

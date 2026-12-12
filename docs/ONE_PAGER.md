@@ -22,10 +22,13 @@ Tracking is the best of the five methods on the 3 real trees pooled (55.3% vs Ma
 but not at k = 3 or 5 (Sum and v2 are better there) and not on the synthetic trees, where Max is better.
 This is on sparse sampled photos, the same for every method; tracking on continuous video was not run.
 
-Why it fails at 20 views: a diagnosis on the apple tree (one scene, proxy "true depth") points to monocular depth,
+**v4 rerun (triangulated association, leave-one-scene-out):** MAPE 65.1, 57.6, 47.5, 72.9% at k = 3, 5, 10, 20, against 56.3, 54.4, 62.1, 174.3% for v2 and 77.1, 78.5, 74.8, 72.4% for Max. v4 beats Max at k = 3, 5, 10 but not at k = 20, improves on v2 at k = 10 and 20 but not at k = 3, and does not beat Sum at k = 3 or 5. The apple tree is still over-counted at k = 20 (MAPE 142%). The "engine works" gate is not met.
+<!-- results/pivot_a_v4/finding.json, before_after.csv, per_tree.csv -->
+
+Why v2 fails at 20 views: a diagnosis on the apple tree (one scene, proxy "true depth") points to monocular depth,
 not cameras or association. Perfect cameras leave the count at 1404 vs 1430; better depth cuts the median lift error
 from 4.1 to 0.5 fruit diameters and the count by 37%. Five of the 9 scenes are limited by the detector (Max recall
-under 20%), so they say little about counting. The fixed v2 and its rerun were **not** done.
+under 20%), so they say little about counting. v4 removes depth from association wherever two views can decide, which cuts but does not remove the over-count.
 Full draft: [paper/paper.md](paper/paper.md) (every number cites its CSV).
 <!-- results/k20_diagnosis/summary.csv (a_vggt, b_truepose, c_proxydepth at k=20); results/detector_limited/recall_rule.csv -->
 

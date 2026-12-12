@@ -16,6 +16,9 @@ so this is descriptive, not a general claim. Details, per-tree and per-seed tabl
 
 ![Where 3D beats Max](docs/assets/pivot_a_where_3d_beats_max.png)
 
+**v4 rerun (triangulated association, leave-one-scene-out).** v4 has MAPE 65.1% / 57.6% / 47.5% / 72.9% at k = 3, 5, 10, 20, against 56.3% / 54.4% / 62.1% / 174.3% for v2 and 77.1% / 78.5% / 74.8% / 72.4% for Max. It beats Max at k = 3, 5, 10 but not at k = 20, improves on v2 at k = 10 and 20 but not at k = 3, does not beat Sum at k = 3 or 5, and still over-counts the apple tree at k = 20 (MAPE 142%). The "engine works" gate is not met. Details: [docs/REPORT.md](docs/REPORT.md#pivot-a-v4-triangulated-association-leave-one-scene-out-a2).
+<!-- results/pivot_a_v4/finding.json, before_after.csv, per_tree.csv -->
+
 **Live demo:** not hosted yet. To run the demo site locally, `cd web && npm ci && npm run dev`, then
 open <http://localhost:3000/demo/tiny> (synthetic scene, CPU stand-in outputs).
 

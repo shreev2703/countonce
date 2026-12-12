@@ -37,6 +37,9 @@ results/pivot_a_v4/*
 !results/pivot_a_v4/per_tree.csv
 !results/pivot_a_v4/per_seed.csv
 !results/pivot_a_v4/finding.json
+!results/pivot_a_v4/before_after.csv
+!results/pivot_a_v4/cost.csv
+!results/pivot_a_v4/apple_merges.csv
 !results/pivot_a_v4/*.png
 cache/
 checkpoints/

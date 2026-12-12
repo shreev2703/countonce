@@ -421,6 +421,69 @@ The Fuji-SfM results above are a separate, pre-fix dataset and are not comparabl
 **Oracle degradation map: withdrawn (X3).** The earlier panel degraded oracle detections on synthetic flat-disc episodes, a stand-in rather than FruitNeRF geometry, so it supports no claim about real scenes and is removed from every figure, doc and page. A rebuild on the SC2 apple truth is not possible here: only 25 of 300 views ship masks, with no instance masks or depth.
 <!-- results/pivot_a/finding.json, per_tree.csv, per_seed.csv (bench.pivot_a_report) -->
 
+## Pivot A v4: triangulated association, leave-one-scene-out (A2)
+
+**Finding.** On the same 9 FruitNeRF scenes and the same 144-run grid, leave-one-scene-out CountOnce v4 (VGGT, triangulated association) has MAPE 65.1% / 57.6% / 47.5% / 72.9% at k = 3, 5, 10, 20 views, against 56.3% / 54.4% / 62.1% / 174.3% for v2 and 77.1% / 78.5% / 74.8% / 72.4% for Max-per-photo. v4 has lower MAPE than Max at k = 3, 5, 10 but not at k = 20 (mean advantage -0.6 points, CI includes 0). It improves on v2 at k = 10 and 20 but is worse at k = 3. It does not beat Sum at k = 3 or 5. Pooled over all runs: v4 60.8%, Max 75.7%, v2 86.8%, Sum 92.1%. **Gate G-A part 1 is not met** (`docs/GATES.md`): v4 at k = 20 is worse than at k = 10 (72.9% vs 47.5%), and only 5 of 9 scenes have k = 20 no worse than k = 10.
+<!-- results/pivot_a_v4/finding.json: finding, summary.pooled_mape, summary.by_k.*.mape, v4_vs.max -->
+
+Check: `results/pivot_a_v4/sweep.csv` has 864 rows, 0 errors, 144 runs per method; the five original methods are copied from `results/pivot_a/sweep.csv`, so v2 and v4 are compared on identical runs. v4 settings per scene come from `configs/v4.yaml` `folds` (tuned on the other eight scenes only, `results/v4/loso_folds.csv`). The analysis plan is unchanged.
+<!-- results/pivot_a_v4/finding.json: sweep_check -->
+
+![Where v4 beats Max](assets/pivot_a_v4_where_3d_beats_max.png)
+
+*MAPE(Max) minus MAPE(CountOnce v4) per scene and k, in points (blue = v4 better).*
+<!-- docs/assets/pivot_a_v4_where_3d_beats_max.png, made by bench.pivot_a_v4_report from results/pivot_a_v4/per_tree.csv -->
+
+Before/after (pooled over 9 scenes; advantage = scene-level mean of MAPE(v2) - MAPE(v4), bootstrap 95% CI over scenes):
+
+| k | v2 MAPE | v4 MAPE | change (points) | scenes where v4 better | CI of advantage (points) |
+|---|---|---|---|---|---|
+| 3 | 56.3% | 65.1% | +8.7 | 0 of 9 | [-14.5, -4.0] |
+| 5 | 54.4% | 57.6% | +3.2 | 2 of 9 | [-11.6, +6.4] |
+| 10 | 62.1% | 47.5% | -14.6 | 3 of 9 | [-10.4, +44.2] |
+| 20 | 174.3% | 72.9% | -101.4 | 7 of 9 | [+51.3, +154.8] |
+<!-- results/pivot_a_v4/before_after.csv -->
+
+v4 against the other baselines (scene-level advantage in points, positive = v4 better; `finding.json` `v4_vs`): vs Max +12.1 (k=3), +20.9 (k=5), +27.3 (k=10), -0.6 (k=20), CI excludes 0 for k = 3, 5, 10; vs Sum -10.3, -4.1, +20.2, +119.7, CI excludes 0 at k = 3 (Sum better) and k = 20 only.
+<!-- results/pivot_a_v4/finding.json: summary.by_k.*.v4_vs.max, v4_vs.sum -->
+
+By domain (pooled over k): on the 6 synthetic trees v4 is 63.6%, Max 79.1%, v2 85.0%; on the 3 real trees v4 is 55.0%, Tracking 55.3%, Max 68.9%, v2 90.4%.
+<!-- results/pivot_a_v4/finding.json: summary.domain_mape.{synthetic,real}.all -->
+
+Per tree, MAPE in percent as `Max / v2 / v4` (`results/pivot_a_v4/per_tree.csv`):
+<!-- results/pivot_a_v4/per_tree.csv -->
+
+| scene | true count | k=3 | k=5 | k=10 | k=20 |
+|---|---|---|---|---|---|
+| real_tree_01 | 179 | 79 / 60 / 65 | 71 / 21 / 42 | 71 / 37 / 10 | 68 / 167 / 55 |
+| real_tree_02 | 113 | 57 / 21 / 33 | 56 / 22 / 12 | 53 / 133 / 68 | 47 / 383 / 206 |
+| real_tree_03 | 291 | 84 / 64 / 67 | 83 / 46 / 56 | 79 / 18 / 21 | 78 / 113 / 26 |
+| synth_apple | 283 | 60 / 10 / 37 | 61 / 40 / 13 | 61 / 136 / 29 | 58 / 405 / 142 |
+| synth_lemon | 326 | 76 / 55 / 65 | 78 / 47 / 62 | 80 / 10 / 39 | 75 / 115 / 14 |
+| synth_mango | 1150 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 99 / 99 |
+| synth_peach | 152 | 73 / 58 / 64 | 92 / 77 / 80 | 61 / 13 / 36 | 61 / 81 / 12 |
+| synth_pear | 250 | 68 / 43 / 58 | 69 / 45 / 60 | 71 / 25 / 35 | 68 / 131 / 19 |
+| synth_plum | 781 | 98 / 97 / 97 | 97 / 92 / 93 | 97 / 87 / 90 | 96 / 73 / 83 |
+<!-- results/pivot_a_v4/per_tree.csv -->
+
+**Apple scene, correct merges per k (SC2 truth).** Each detection is labelled with the true fruit under it (true poses, masks and rebuilt fruit positions of `docs/K20_DIAGNOSIS.md`); a merge of two detections of the same true fruit is correct, of different fruits false. Means over the 4 view samples, 283 true fruit:
+
+| k | v4 count | correct merges | false merges | split excess | v2 count (SC2) | v2 correct / false merges |
+|---|---|---|---|---|---|---|
+| 3 | 178.5 | 1.2 | 34.8 | 37.0 | 255.5 | 0.2 / 0.2 |
+| 5 | 245.8 | 3.0 | 78.8 | 109.0 | 397.5 | 1.0 / 1.2 |
+| 10 | 365.5 | 32.0 | 150.5 | 267.2 | 668.2 | 7.2 / 4.8 |
+| 20 | 685.2 | 122.8 | 330.2 | 698.2 | 1430.0 | 24.0 / 22.2 |
+<!-- results/pivot_a_v4/apple_merges.csv (means over samples); v2 columns: results/k20_diagnosis/summary.csv a_vggt -->
+
+v4 makes about five times more correct merges than v2 at k = 10 and 20, but also far more false merges (only about 27% of its merges at k = 20 join the same true fruit), and the apple count at k = 20 is still 685 for 283 fruit (the known over-count of DEVIATIONS C2). So the count improves mainly because there are fewer unmerged duplicates, not because association is accurate. The labelling here uses the detection centre, not the box (`result.json` does not store boxes), and a 0.6-radius rule, so the v2 columns (box rule, `bench.k20_diagnosis`) are indicative, not exactly comparable; about 70% of detections get a label.
+<!-- results/pivot_a_v4/apple_merges.csv: labelled_rate; DEVIATIONS A2 -->
+
+**Cost** (mean per tree, 36 runs per cell; `results/pivot_a_v4/cost.csv`): v4 takes 16.3, 18.9, 44.6, 125.5 s at k = 3, 5, 10, 20 against 22.0, 29.2, 46.0, 77.6 s for v2; association alone is 6.5-9.0 s (v2: 0.9-5.7 s). Peak VRAM is 3.8, 4.4, 5.5, 6.0 GB at k = 3, 5, 10, 20, identical to v2 (VGGT dominates).
+<!-- results/pivot_a_v4/cost.csv -->
+
+Limits: nine scenes, all of which were used to develop v4 (LOSO folds avoid tuning on the scored scene, but the design was chosen after seeing these scenes); five scenes are detector-limited, so they say little about association; the apple labelling is approximate.
+
 ## Analysis plan (pre-registered, written before the SC2 diagnosis and the SC4 rerun)
 
 This section is fixed before any rerun. SC4 applies it unchanged; any departure is logged in
