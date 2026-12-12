@@ -29,25 +29,32 @@ Why v2 fails at 20 views: a diagnosis on the apple tree (one scene, proxy "true 
 not cameras or association. Perfect cameras leave the count at 1404 vs 1430; better depth cuts the median lift error
 from 4.1 to 0.5 fruit diameters and the count by 37%. Five of the 9 scenes are limited by the detector (Max recall
 under 20%), so they say little about counting. v4 removes depth from association wherever two views can decide, which cuts but does not remove the over-count.
-Full draft: [paper/paper.md](paper/paper.md) (every number cites its CSV).
+Full paper (14 sections): [paper/paper.md](paper/paper.md) (every number cites its CSV).
 <!-- results/k20_diagnosis/summary.csv (a_vggt, b_truepose, c_proxydepth at k=20); results/detector_limited/recall_rule.csv -->
 
 Main figure: [`docs/assets/pivot_a_where_3d_beats_max.png`](assets/pivot_a_where_3d_beats_max.png)
 (also at the top of the [README](../README.md)).
 
+## Beyond the fruit sweep
+- **SparseCount-Synth:** 504 synthetic scenes, 7 domains, exact IDs (357 train / 77 val / 70 test). Synthetic, 96 px: a component test, not real-photo evidence.
+- **VLM baseline (one free-tier model, 6 photos):** MAPE 42.1%, signed -31.6% (undercounts) on 73 scenes; 56.2% on the 3 real trees against 32.7% for v4 at 10 photos. Not a frontier comparison.
+- **Next-best-view (simulation, oracle association):** guided beats random by 0.7 points at k = 5 (1.5% vs 2.2%), but the paired CI [-1.4, +0.03] reaches 0, so the benefit is not demonstrated.
+- **Ranges:** the sensitivity range contains the hand count on 1 of 9 real trees at k = 3 and 5 of 9 at k = 10. Conformal intervals reach 89% at the 80% level only by being thousands of objects wide; none is a guarantee at n = 9.
+- **Collections:** the sampled-spot total keeps its nominal 90% interval in simulation for 20 of 400 trees (0.894) but under-covers for skewed counts at 5 or fewer spots (0.829, 0.742).
+<!-- results/a12_vlm/REPORT.md; bench/sparsecount/submissions/scores.csv; results/nbv/summary.csv, paired.csv; results/calibration/coverage.csv; docs/COLLECTION_COVERAGE.md; configs/sparsecount/manifest.csv -->
+
 ## Honest limits
 - Tiny sample: 9 scenes. The scene-level 95% CI of the 10-view advantage includes 0. Descriptive only.
 - Mango and plum scenes are undercounted by about 100% by every method (the detector finds under 6% of fruit).
 - On the real FruitNeRF demo trees, one run each gave 156/196/189 against hand counts 179/113/291.
-- The Fuji-SfM orchard numbers were measured before a window-alignment fix and are **not final**;
-  the rerun (R1 to R5) has not been done. The west-overview alignment gate currently fails.
+- Fuji orchard: the pre-fix numbers are superseded. After the alignment fix the rerun stopped because 6 of 12 training windows fail the a-priori camera-rotation gate, so no Fuji result exists (`docs/GATES.md`, A14).
 - The "geometry beats simple baselines" gate was not met. No own photos have been captured or hand-counted.
-- Accuracy on a held-out real photo set has not been measured.
+- Accuracy on a held-out real photo set has not been measured. No CountOnce score on SparseCount-Synth is committed.
 
 ## Live demo
 **Not hosted yet.** URL: `TODO: fill after first Vercel deploy` (steps in [MORNING_SUMMARY.md](MORNING_SUMMARY.md)).
 Local: `cd web && npm ci && npm run dev`, then open <http://localhost:3000/demo/tiny>.
 
 ## Ask for the meeting
-Decide whether to (a) capture and hand-count own photos for a real evaluation, or (b) finish the
-Fuji rerun first. Data credit: FruitNeRF dataset, CC BY 4.0 (Meyer, Gilson, Schmid, Stamminger).
+Decide whether to (a) capture and hand-count own photos for a real evaluation, or (b) resolve the Fuji
+rotation gate (drop k = 5 or fix the orientation convention) first. Data credit: FruitNeRF dataset, CC BY 4.0 (Meyer, Gilson, Schmid, Stamminger).

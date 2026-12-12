@@ -1,11 +1,13 @@
 # Counting unique fruit from a handful of photos: where 3D association helps, and where it breaks
 
-*Draft v2 (Markdown, about seven pages). Research prototype, not peer reviewed. Every number sits next to an HTML comment naming the committed CSV it comes from; Status of the evidence: the triangulated v4 rerun (A2) is done and reported in section 4b; the Fuji rerun (SC8) did **not** happen, so section 8 says so instead of reporting results.*
+*Draft v3 (Markdown). Research prototype, not peer reviewed. Every number sits next to an HTML comment naming the committed file it comes from (checked by `tests/test_paper_citations.py`). Status of the evidence: the triangulated v4 rerun (A2) is done (section 4b); next-best-view (A7), calibrated ranges (A8), the collection estimator (A9) and the VLM baseline (A12) are reported in sections 9 to 12; the Fuji rerun stopped at an alignment gate (section 13) and own-photo capture has not happened.*
 
 ## Abstract
 We study counting the distinct objects in a static scene from k = 3 to 20 photos. CountOnce detects objects per photo (GroundingDINO), lifts them to 3D with VGGT depth and cameras, and merges detections that land at the same 3D place. On 9 FruitNeRF scenes (6 synthetic, 3 real) the merge beats the Max-per-photo baseline at k = 3, 5 and 10, but collapses at k = 20, where it over-counts. A diagnosis on the apple tree attributes the collapse to monocular depth, not to cameras or association. A tracking baseline is the best of five methods on the three real trees pooled, but not elsewhere. Five of nine scenes are limited by the detector, not by counting. Overall, 3D merging with v2 is **not** better than Max (pooled MAPE 86.8% vs 75.7%). <!-- results/pivot_a/finding.json: summary.pooled_mape co_v2_vggt=0.8677, max=0.7570 -->
 
 A triangulated association (v4), which does not use monocular depth to decide matches, tuned leave-one-scene-out, reaches MAPE 47.5% at k = 10 (v2 62.1%, Max 74.8%) and cuts the k = 20 error from 174.3% to 72.9%, but is not better than Max at k = 20 (72.4%), is worse than v2 at k = 3, and still over-counts the apple tree at k = 20 (MAPE 142%). The engine gate is not met. <!-- results/pivot_a_v4/finding.json: summary.by_k.*.mape; results/pivot_a_v4/per_tree.csv: synth_apple k=20 -->
+
+Beyond fruit, we release a synthetic multi-domain benchmark (SparseCount-Synth, seven domains, 504 scenes). In simulation with oracle association, choosing the next photo by expected uncertainty reduction lowers error over a random next photo by 0.7 points at k = 5, but the paired interval just reaches 0, so we do not claim a benefit for the parameter-free estimator. A free-tier vision-language model asked to count from 6 photos has a MAPE of 42.1% and undercounts (-31.6%). Sensitivity ranges contain the hand count on only 1 of 9 real trees at k = 3; conformal ranges reach 89% at the 80% level only by being thousands of objects wide. A collection estimator for many spots keeps its nominal 90% interval in simulation for 20 of 400 trees, and undercovers for skewed counts at small samples. No own-photo data, no held-out real photos and no video tracker are evaluated. <!-- results/nbv/paired.csv: coverage k=5; results/nbv/summary.csv; results/a12_vlm/REPORT.md: ALL row; results/calibration/coverage.csv: fruitnerf_real k=3 sensitivity, split_conformal 0.8; docs/COLLECTION_COVERAGE.md; configs/sparsecount/manifest.csv: 504 rows, 7 domains -->
 
 ## 1. Sparse-view counting
 Given k photos of one static scene and a text prompt, output the number of distinct physical objects. Per-photo counts are wrong in opposite directions: summing detections double-counts objects seen twice; taking the largest single-photo count misses occluded or out-of-frame objects. The question is whether sharing 3D geometry across photos fixes both, when k is small (3 to 20) instead of the 300 to 350 images used by NeRF-based fruit counters. Prior work (FruitNeRF, FruitNeRF++) evaluates with hundreds of images and reports unreliable counts below about 20 on one synthetic tree; neither evaluates below 5 views (`docs/RELATED_WORK.md`, page-cited). Liu et al. count with tracking plus SfM on video. Hypothesis: geometry-aware association beats Sum, Max, Median and tracking on the same sparse photos. We find it holds only at small k.
@@ -87,14 +89,67 @@ Prompt wording is not a fix (the plain fruit name lifts apple recall from 9.0% t
 Pooled MAPE by group, v2: adequate 82.3%, limited 90.3%; Max: 66.6% and 83.0%. <!-- results/pivot_a/tracking_table.csv: detector-adequate and detector-limited groups, pooled column -->
 We cannot judge counting on these scenes: the methods are starved of detections. Whether tiled detections fix counts was not tested.
 
-## 8. Fuji orchard (secondary)
-Not done. The pre-fix Fuji-SfM run (protocol `fuji_core_v2`, 8 test trees) found Max better than v2 at k = 10 (MAE 31.1 vs 40.1), and that run predates a window-alignment fix. <!-- results/benchmark_summary.csv: fuji_sfm,max,10,mae; fuji_sfm,countonce_v2,10,mae=40.125; protocol fuji_core_v2 --> The protocol rerun (`fuji_core_v4`) is blocked because the west-overview alignment gate fails (SC8, `docs/GATES.md`). These numbers are superseded and are not evidence for or against the method.
+## 8. SparseCount-Synth: multi-domain scenes and baselines
+SparseCount-Synth is a procedural benchmark with exact instance IDs, masks and depth: 504 scenes over seven domains (retail shelf, warehouse boxes, nursery pots, fruit tree, chairs room, bike rack, small parts), 72 scenes each, split 357 train, 77 val and 70 test, each rendered from 6 views at 96 x 96. <!-- configs/sparsecount/manifest.csv: 504 rows; split and domain counts; docs/SPARSECOUNT_DATASHEET.md -->
+Density (8, 24, 60 targets), occlusion, lighting and distractors vary by scene. The images are flat-shaded primitives from an analytic ray-caster, so this is a component test of association and counting logic, not evidence about real photos (datasheet).
+We evaluate the VLM baseline here (section 9); CountOnce, tracking and the other baselines have only been scored on the nine FruitNeRF scenes, and no CountOnce prediction on SparseCount-Synth is committed. We therefore make no CountOnce-versus-VLM claim on this benchmark. <!-- results/a12_vlm/predictions.csv: 73 rows (70 test + 3 FruitNeRF real); bench/sparsecount/submissions/scores.csv: FruitNeRF only -->
 
-## 9. Limits
-- Nine scenes; the k = 10 advantage interval includes 0. Descriptive only. <!-- results/pivot_a/finding.json: by_k.10.advantage_ci95 -->
+## 9. A free-tier VLM baseline
+One call per scene to `gemini-3.5-flash-lite` (free tier, fixed prompt `count_unique.v1`, 6 photos) on the 70 SparseCount-Synth test scenes plus the 3 real FruitNeRF trees. All 73 scenes were answered, none refused. Overall MAPE is 42.1% and the signed error is -31.6%, so the model undercounts. <!-- results/a12_vlm/REPORT.md: ALL row; results/a12_vlm/predictions.csv -->
+
+| Domain | Scenes | MAPE | Signed error |
+|---|---|---|---|
+| bike rack | 14 | 89.3% | -89.3% |
+| nursery pots | 6 | 61.3% | -54.0% |
+| small parts | 8 | 42.0% | -18.0% |
+| fruit tree | 9 | 32.6% | -27.0% |
+| retail shelf | 11 | 23.5% | -17.4% |
+| warehouse boxes | 8 | 19.1% | -5.9% |
+| chairs room | 14 | 17.6% | +4.5% |
+| FruitNeRF real | 3 | 56.2% | -56.2% |
+
+<!-- results/a12_vlm/REPORT.md: per-domain rows -->
+On the three real trees at 10 photos the VLM has a MAPE of 56.2%, against 32.7% for CountOnce v4 and 32.7% for the tracking baseline, and 67.8% for Max (note the VLM saw its own sample of up to 10 photos, which is not guaranteed to be the same frames). <!-- results/a12_vlm/REPORT.md: fruitnerf:real; bench/sparsecount/submissions/scores.csv: k=10, fruitnerf:real rows -->
+Sixteen of 73 replies stated a range; range detection is a regex over the end of the reply. This is one small free model, a floor and not a frontier comparison. <!-- results/a12_vlm/REPORT.md: Stated a range column -->
+
+## 10. Next-best-view in simulation
+Question: does telling the user where to take the next photo beat a random next photo? Protocol frozen before the run (`docs/NBV_PROTOCOL.md`): 147 val and test SparseCount-Synth scenes, 3 starting photos, 36 candidate poses per step, oracle association, detection probability 0.9, 3 seeds, paired scene bootstrap. Candidates are scored by the expected drop in per-object uncertainty. <!-- results/nbv/summary.csv: n_scenes=147; docs/NBV_PROTOCOL.md -->
+
+| k | Guided MAPE | Random MAPE | Paired difference (95% CI) |
+|---|---|---|---|
+| 4 | 2.9% | 4.0% | -1.1 (-1.7, -0.4) points |
+| 5 | 1.5% | 2.2% | -0.7 (-1.4, +0.03) points |
+| 8 | 0.57% | 0.57% | 0.0 (-0.4, +0.6) points |
+
+<!-- results/nbv/summary.csv: guided and random, coverage, k=4,5,8 mape; results/nbv/paired.csv: coverage diff_guided_minus_random, ci_low, ci_high -->
+With the parameter-free coverage estimator at k = 5 the interval reaches 0, so by the frozen rule the benefit at k = 5 is not demonstrated; it is ahead at k = 4 only. With a stylised triangulation-aware estimator whose parameters were invented, guided is better at k = 4 to 7 (k = 5: 5.8% against 7.1%, paired difference -1.3 points, CI -2.0 to -0.5). <!-- results/nbv/summary.csv: triangulation k=5 guided 0.058352 random 0.071296; results/nbv/paired.csv: triangulation k=5 -->
+Gains are small because random views from a ring already see most objects. The largest per-domain gaps at k = 5 are bike rack (-2.3 points) and retail shelf (-1.3). <!-- results/nbv/by_domain.csv: coverage k=5 bike_rack diff=-0.022705, retail_shelf=-0.013043 -->
+This tests the viewpoint heuristic with oracle association on 96 px renders. It does not test real photos or users following the instruction.
+
+## 11. Calibrated ranges
+The pipeline reports a range from re-running with perturbed settings (a sensitivity range). On the nine FruitNeRF trees with v4 it contains the hand count on 1 of 9 trees at k = 3 (coverage 0.11), 2 of 9 at k = 5 (0.22), 5 of 9 at k = 10 (0.56) and 4 of 9 at k = 20 (0.44). <!-- results/calibration/coverage.csv: fruitnerf_real, sensitivity rows, coverage -->
+Leave-one-scene-out split-conformal intervals reach 0.89 coverage at the 80% level for every k, but the mean width is between 3,487 and 4,556 objects on trees of 113 to 1,150 fruit, so they carry almost no information; Jackknife+ is about 1,400 to 1,520 wide. At the 90% level no interval exists, since eight calibration trees are fewer than the nine a finite quantile needs. <!-- results/calibration/coverage.csv: fruitnerf_real split_conformal 0.8 mean_width k=3..20; jackknife_plus; min_n_for_level=9 -->
+As a method check on 100 synthetic episodes (not SparseCount-Synth) the same code reaches 0.80 and 0.90 coverage at the 80% and 90% levels, as the exchangeability guarantee predicts; this confirms the implementation only. <!-- results/calibration/coverage.csv: dag_v3_synthetic coverage 0.8000, 0.9000 -->
+Nine trees is below the 15 real scenes our plan requires, so none of these is a guarantee.
+
+## 12. Estimating a whole collection
+For many spots (trees, shelves, rooms) we count a random sample of n spots, estimate the total as N times the sample mean, and give a t interval, optionally after a calibration against hand counts. A Monte Carlo check at a nominal 90% level with tolerance 3 points, 2,000 repetitions per row, gives coverage 0.894 for 20 of 400 trees (k = 8, coefficient of variation 0.4) and 0.899 for 5 of 60 shelves, but 0.940 for 3 of 12 rooms (over-covers). <!-- docs/COLLECTION_COVERAGE.md: rows 1 to 3 -->
+With skewed spot counts (coefficient of variation 1.0) coverage is 0.872 for 20 of 400 trees (within tolerance), 0.829 for 5 of 60 shelves and 0.742 for 3 of 12 rooms (both under-cover). <!-- docs/COLLECTION_COVERAGE.md: skewed rows -->
+We therefore treat intervals from fewer than about 10 sampled spots as optimistic; the API warns below 5. The check simulates spot counts, not real orchards: the estimator is a sampling method, and per-spot count error is not modelled here. <!-- docs/COLLECTION_COVERAGE.md: closing note -->
+
+## 13. Fuji orchard (appendix, negative result)
+The pre-fix Fuji-SfM run (protocol `fuji_core_v2`, 8 test trees) found Max better than v2 at k = 10 (MAE 31.1 vs 40.1), and that run predates a window-alignment fix. <!-- results/benchmark_summary.csv: fuji_sfm,max,10,mae; fuji_sfm,countonce_v2,10,mae=40.125; protocol fuji_core_v2 --> These numbers are superseded.
+After the fix the west-overview gate passes (registration candidate 5, monotonic fraction 0.80). The rerun on the training trees then stopped after 2 of 12 configurations because 6 of 12 windows fail the a-priori 10 degree camera-rotation gate (12.7 to 14.9 degrees). No configuration could be frozen, so the test trees were not run and no Fuji number is reported. <!-- docs/GATES.md: A14 section, window table; results/fuji_tune4_s0.2_k0.3.csv -->
+
+## 14. Limits
+- Nine real and synthetic fruit scenes; the k = 10 advantage interval for v2 includes 0. Descriptive only. <!-- results/pivot_a/finding.json: by_k.10.advantage_ci95 -->
 - One detector, one prompt, one VGGT checkpoint; detector-limited scenes measure the detector.
 - The diagnosis covers one scene with a proxy for true depth.
-- v4 was developed on the same nine scenes it is scored on (leave-one-scene-out tuning only); no Fuji rerun, no own captures, no held-out real photos, no video tracking, no CountVid run.
+- v4 was developed on the same nine scenes it is scored on (leave-one-scene-out tuning only); no working Fuji rerun, no own captures, no held-out real photos, no video tracking, no CountVid run.
+- SparseCount-Synth is synthetic and 96 px; no CountOnce score on it is committed, and the VLM baseline is a single free-tier model.
+- The next-best-view result uses oracle association and does not show that real users benefit; the benefit for the primary estimator is not demonstrated.
+- Calibrated ranges are not calibrated on real data: n = 9 and the conformal intervals are uninformatively wide.
+- The collection estimator assumes a simple random sample of spots and was checked on simulated counts only.
 - Static scenes only; an earlier oracle-degradation panel on synthetic stand-in episodes was withdrawn (see DEVIATIONS, X3); no oracle claim is made. <!-- docs/DEVIATIONS.md: X3 -->
 
 ## References
