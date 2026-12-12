@@ -1,3 +1,4 @@
+import { Cite } from "@/components/cite";
 import type { Leaderboard } from "@/lib/benchmark";
 
 const REPO = "https://github.com/shreev2703/countonce";
@@ -25,9 +26,6 @@ export function LeaderboardSection({ board }: { board: Leaderboard | null }) {
                   <th scope="col" className="py-2 pr-4">95% interval</th>
                   <th scope="col" className="py-2 pr-4">Signed error</th>
                   <th scope="col" className="py-2 pr-4">Scenes</th>
-                  {board.domains.map((d) => (
-                    <th key={d} scope="col" className="py-2 pr-4">MAPE % {d}</th>
-                  ))}
                   <th scope="col" className="py-2 pr-4">Date</th>
                   <th scope="col" className="py-2 pr-4">Code</th>
                 </tr>
@@ -40,16 +38,8 @@ export function LeaderboardSection({ board }: { board: Leaderboard | null }) {
                     <td className="py-2 pr-4">{r.mape.toFixed(1)}</td>
                     <td className="whitespace-nowrap py-2 pr-4">[{r.ciLow.toFixed(1)}, {r.ciHigh.toFixed(1)}]</td>
                     <td className="py-2 pr-4">{r.signed.toFixed(1)}</td>
-                    <td className="whitespace-nowrap py-2 pr-4">{r.nScored}{r.nExpected ? ` of ${r.nExpected}` : ""}
+                    <td className="py-2 pr-4">{r.nScored}{r.nExpected ? ` of ${r.nExpected}` : ""}
                       {r.nUnanswered !== null ? ` (${r.nUnanswered} unanswered, not imputed)` : ""}</td>
-                    {board.domains.map((d) => {
-                      const c = r.domains.find((x) => x.domain === d);
-                      return (
-                        <td key={d} className="whitespace-nowrap py-2 pr-4">
-                          {c ? `${c.mape.toFixed(1)} (n=${c.n})` : "not measured"}
-                        </td>
-                      );
-                    })}
                     <td className="whitespace-nowrap py-2 pr-4">{r.date || "n/a"}</td>
                     <td className="py-2 pr-4">
                       {r.codeUrl ? <a className="underline" href={r.codeUrl}>source</a> : "n/a"}
@@ -59,6 +49,42 @@ export function LeaderboardSection({ board }: { board: Leaderboard | null }) {
               </tbody>
             </table>
           </div>
+          <h3 className="mt-8 text-lg font-semibold">By domain</h3>
+          <div className="relative mt-2 overflow-x-auto" tabIndex={0} role="region" aria-label="Leaderboard by domain">
+            <table className="tabular w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left align-bottom">
+                  <th scope="col" className="sticky left-0 bg-background py-2 pr-4">MAPE % by domain</th>
+                  {board.rows.map((r) => (
+                    <th key={`${r.method}-${r.k}`} scope="col" className="py-2 pr-3 font-medium">{r.label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {board.domains.map((d) => (
+                  <tr key={d} className="border-b border-border">
+                    <th scope="row" className="sticky left-0 bg-background py-2 pr-4 text-left font-medium">{d}</th>
+                    {board.rows.map((r) => {
+                      const c = r.domains.find((x) => x.domain === d);
+                      return (
+                        <td key={`${r.method}-${r.k}`} className="whitespace-nowrap py-2 pr-3">
+                          {c ? (
+                            <>
+                              {c.mape.toFixed(1)} <span className="text-xs text-muted-foreground">n={c.n}</span>
+                            </>
+                          ) : (
+                            <span className="text-muted-foreground">–<span className="sr-only">not measured</span></span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">A dash means not measured.</p>
+          <Cite files="bench/sparsecount/submissions/scores.csv" />
         </>
       ) : (
         <p data-testid="leaderboard-empty" className="mt-4 rounded-lg border border-dashed border-border p-6 text-muted-foreground">

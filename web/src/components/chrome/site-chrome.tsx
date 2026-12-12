@@ -19,26 +19,33 @@ export function Mark({ className }: { className?: string }) {
 export function SiteHeader({ auth = true }: { auth?: boolean }) {
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-[color-mix(in_oklab,var(--paper)_78%,transparent)] backdrop-blur-xl">
-      <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-2">
+      <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-5 py-2">
         <Link href="/" className="flex items-center gap-2 font-display text-[1.2rem] font-semibold">
           <Mark className="h-7 w-7" />
           CountOnce
         </Link>
-        <nav aria-label="Main" className="flex flex-wrap items-center gap-1 text-sm sm:gap-2">
+        {/* One row from sm up; on phones the links take a second row under the brand and the CTA. */}
+        <nav aria-label="Main" className="order-last -mx-3 flex w-[calc(100%+1.5rem)] flex-wrap items-center justify-between text-sm sm:order-none sm:mx-0 sm:ml-auto sm:w-auto sm:justify-end sm:gap-1">
           <NavLink href="/demo" match={["/demo"]}>
             Demo
           </NavLink>
-          <NavLink href="/research" match={["/research", "/how-it-works", "/benchmark"]}>
+          <NavLink href="/research" match={["/research", "/how-it-works"]}>
             Research
           </NavLink>
+          <NavLink href="/benchmark" match={["/benchmark"]}>
+            Benchmark
+          </NavLink>
+          <NavLink href="/developers" match={["/developers"]}>
+            Developers
+          </NavLink>
           {auth && <AuthNav />}
-          <Link
-            href="/demo/tiny"
-            className="ml-1 hidden rounded-full bg-ink px-4 py-2 font-medium text-white transition-colors hover:bg-cobalt sm:inline-flex"
-          >
-            Open the demo
-          </Link>
         </nav>
+        <a
+          href="https://github.com/shreev2703/countonce"
+          className="ml-auto inline-flex rounded-full bg-ink px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-cobalt sm:ml-0"
+        >
+          GitHub
+        </a>
       </div>
     </header>
   );

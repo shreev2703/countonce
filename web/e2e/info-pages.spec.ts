@@ -30,7 +30,7 @@ test("how-it-works steps through to the count", async ({ page }) => {
 });
 
 test("status shows the worker state without signing in", async ({ page, request }) => {
-  await request.post("http://127.0.0.1:4010/__mock/reset");
+  await request.post(`http://127.0.0.1:${process.env.MOCK_API_PORT ?? 4010}/__mock/reset`);
   await page.goto("/status");
   await expect(page.getByTestId("status-panel")).toContainText("Online");
   await expect(page.getByText("No finished jobs yet.")).toBeVisible();
@@ -48,8 +48,9 @@ test("benchmark shows the SparseCount leaderboard with submission instructions",
   await expect(board.getByRole("heading", { name: "SparseCount leaderboard" })).toBeVisible();
   const rows = board.getByTestId("leaderboard-row");
   await expect(rows).toHaveCount(7);
-  await expect(board.getByRole("columnheader", { name: /MAPE % fruitnerf:real/ })).toBeVisible();
+  await expect(board.getByRole("rowheader", { name: "fruitnerf:real" })).toBeVisible();
   await expect(board.getByRole("columnheader", { name: "95% interval" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("link", { name: "Developers" })).toBeVisible();
   const v4 = rows.filter({ hasText: "CountOnce v4" });
   await expect(v4).toHaveCount(1);
   await expect(v4.getByRole("link", { name: "source" })).toHaveAttribute("href", /bench\/sparsecount/);

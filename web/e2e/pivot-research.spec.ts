@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const finding = JSON.parse(readFileSync(join(process.cwd(), "content", "pivot_a", "finding.json"), "utf8")).finding as string;
+const finding = JSON.parse(readFileSync(join(process.cwd(), "content", "pivot_a_v4", "finding.json"), "utf8")).finding as string;
 
 test("home shows the verified finding sentence, a real tree poster and the limits box", async ({ page }) => {
   await page.goto("/");
@@ -12,7 +12,7 @@ test("home shows the verified finding sentence, a real tree poster and the limit
   await expect(page.locator('section[aria-labelledby="demo"] img')).toHaveAttribute("src", /fruitnerf-tree-\d+(%2F|\/)poster\.png/); // next/image (B16) URL-encodes the path
   const box = page.getByTestId("limits-box");
   await expect(box.getByRole("heading", { name: "What CountOnce can't do yet" })).toBeVisible();
-  for (const t of ["Static scenes only", "above about 300 objects", "mango and plum", "More than 10 photos"]) {
+  for (const t of ["Static scenes only", "above about 300 objects", "mango and plum", "More than 10 photos", "gate G-A: not yet met"]) {
     await expect(box.getByText(t)).toBeVisible();
   }
 });
@@ -24,7 +24,7 @@ test("research heatmap: hover values, method switch, table fallback, finding cop
   const map = page.getByTestId("pivot-heatmap");
   await expect(map.locator('[data-testid^="heat-fruitnerf_"]')).toHaveCount(36);
   const cell = map.getByTestId("heat-fruitnerf_real_tree_01-3");
-  await expect(cell).toHaveText("59.8%"); // v2 at k=3, from per_tree.csv
+  await expect(cell).toHaveText("64.7%"); // v4 at k=3, from per_tree.csv
   await cell.hover();
   const detail = map.getByTestId("heat-detail");
   await expect(detail).toContainText("Tracking 84.4%");

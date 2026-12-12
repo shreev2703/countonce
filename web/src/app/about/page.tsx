@@ -20,7 +20,7 @@ export default function About() {
   return (
     <PageShell>
       <div className="mx-auto max-w-3xl px-4 py-10">
-        <h1 className="text-3xl font-semibold">About</h1>
+        <h1 className="font-display text-4xl font-semibold sm:text-5xl">About</h1>
         <p className="mt-3">
           CountOnce is a research project by Shreevatson Babu Sreegeetha. It counts objects from a few photos by
           placing every detection in one 3D scene, so that an object seen in several photos is counted once.

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Cite } from "@/components/cite";
 import { PageShell } from "@/components/chrome/site-chrome";
 import { ResearchHeader } from "@/components/research/research-tabs";
 import { ErrorVsViews } from "@/components/research/error-vs-views";
@@ -8,6 +9,7 @@ import { LimitsBox } from "@/components/research/limits-box";
 import { PivotFinding, PivotHeat, PivotTracking } from "@/components/benchmark/pivot-a-panel";
 import { PreFixNotice } from "@/components/benchmark/prefix-notice";
 import { loadErrorViews, loadFuji } from "@/lib/benchmark";
+import { pct, pivotRows } from "@/lib/pivot-a";
 
 export const metadata: Metadata = {
   title: "Research · CountOnce",
@@ -35,7 +37,7 @@ const PIPELINE = [
   {
     stage: "Associate",
     what: "Detections that are the same physical object are merged. Two detections in one photo never are.",
-    tech: "v1 3D clustering, v2 reprojection + Hungarian matching (default), v3 learned matcher.",
+    tech: "v1 3D clustering, v2 reprojection + Hungarian matching (live default), v3 learned matcher, v4 triangulated association (evaluated, not yet the default).",
   },
   {
     stage: "Count",
@@ -53,7 +55,7 @@ const METHODS: [string, string][] = [
 ];
 
 const NEXT = [
-  "Finish the v4 triangulated-association rerun and publish it next to v2 (results appear below once committed).",
+  "Find out why v4 error rises again from 10 to 20 photos; a follow-up (v5) is pre-registered and has no published result.",
   "Next-best-view planning: pick which photo to take next, then compare against fixed view counts.",
   "20 to 30 hand-counted captures, including scenes with none of the target.",
   "Real-photo demo scenes beyond the three FruitNeRF trees, and an upload flow so anyone can count their own photos.",
@@ -104,20 +106,23 @@ export default function ResearchOverview() {
           <ul className="mt-4 max-w-2xl list-disc space-y-2 pl-5">
             <li>On the apple tree, CountOnce v2 over-counts more with every extra photo: 1.5 times the visible fruit at 3 photos, 5.4 times at 20.</li>
             <li>The cause is depth, not camera pose: giving v2 perfect cameras changes the count from 1430 to 1404, while better depth cuts it by 37%.</li>
-            <li>Each extra photo adds detections whose 3D position is off by several fruit widths, so they never merge and each becomes a new object.</li>
+            <li>For v2, each extra photo adds detections whose 3D position is off by several fruit widths, so they never merge and each becomes a new object.</li>
           </ul>
+          <Cite files="results/k20_diagnosis/summary.csv" />
           <figure className="mt-6">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/figures/k20_diagnosis.png"
-              alt="Three panels. A: reprojection residuals of true matches against non-matches, with the v2 gate at 0.5. B: the over-count ratio rises from about 1.5 at 3 views to about 5.4 at 20 views with VGGT depth, and only to 3.3 with proxy true depth. C: the share of true matches v2 can accept is about 10% with VGGT depth and 89% with proxy depth."
-              width={2400}
-              height={700}
-              className="w-full rounded-[22px] border border-border bg-white"
-            />
+            <a href="/figures/k20_diagnosis.png" className="block" aria-label="Open the diagnosis figure at full size">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/figures/k20_diagnosis.png"
+                alt="Three panels. A: reprojection residuals of true matches against non-matches, with the v2 gate at 0.5. B: the over-count ratio rises from about 1.5 at 3 views to about 5.4 at 20 views with VGGT depth, and only to 3.3 with proxy true depth. C: the share of true matches v2 can accept is about 10% with VGGT depth and 89% with proxy depth."
+                width={2400}
+                height={700}
+                className="w-full rounded-[22px] border border-border bg-white"
+              />
+            </a>
             <figcaption className="mt-2 max-w-2xl text-xs text-muted-foreground">
               One scene (apple, 283 fruit), and the &ldquo;true depth&rdquo; arm is a proxy, so read this as a diagnosis, not a proof.
-              Source: docs/K20_DIAGNOSIS.md.
+              Source: docs/K20_DIAGNOSIS.md. Select the figure to open it full size.
             </figcaption>
           </figure>
         </section>
@@ -127,10 +132,22 @@ export default function ResearchOverview() {
             The v4 fix
           </h2>
           <p className="mt-3 max-w-2xl text-muted-foreground">
-            v4 matches detections by triangulating them across three photos instead of trusting each photo&apos;s depth. It is
-            implemented, but the leave-one-scene-out comparison against v2 has not finished and its results are not committed,
-            so no v4 number is claimed here yet.
+            v4 matches detections between photos using camera geometry and appearance, then triangulates each matched object
+            instead of trusting one photo&apos;s depth. It removes most of the blow-up at 20 photos, but it is worse than v2 at 3
+            and 5 photos, and engine gate G-A is not yet met.
           </p>
+          <dl className="mt-6 grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
+            {pivotRows().map((r) => (
+              <div key={r.k} className="bg-card p-5">
+                <dt className="text-sm text-muted-foreground">{r.k} photos</dt>
+                <dd className="tabular mt-1 font-display text-4xl font-semibold">{pct(r.v4)}</dd>
+                <dd className="tabular mt-1 text-sm text-muted-foreground">
+                  v2: {pct(r.v2)} · {r.v4 < r.v2 ? "v4 better" : "v4 worse"}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <Cite files="results/pivot_a_v4/finding.json, results/pivot_a_v4/before_after.csv" />
         </section>
 
         <section aria-labelledby="nbv" className="mt-20" data-testid="nbv-results">

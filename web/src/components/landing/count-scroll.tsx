@@ -34,6 +34,8 @@ interface Layout {
   scene: { x: number; y: number; w: number; h: number };
   sightings: Sight[];
   viewBox: string;
+  /** Reduced motion shows only the merged scene, so the empty photo area is cropped away. */
+  stillViewBox: string;
 }
 
 /** Wide: five photos in a row above the scene. Narrow (phones): 3 + 2 photos, scene below. */
@@ -51,7 +53,7 @@ function layout(narrow: boolean): Layout {
         : [],
     ),
   );
-  return { cards, scene, sightings, viewBox: narrow ? "0 0 612 520" : "0 0 1000 380" };
+  return { cards, scene, sightings, viewBox: narrow ? "0 0 612 520" : "0 0 1000 380", stillViewBox: narrow ? "0 270 612 250" : "0 110 1000 270" };
 }
 
 const WIDE = layout(false);
@@ -153,7 +155,7 @@ function Stage({ p, intro, L }: { p: MotionValue<number>; intro: boolean; L: Lay
   const cardY = useTransform(p, [0.16, 0.4], [0, 40]);
   const sceneOpacity = useTransform(p, [0.18, 0.42], [0, 1]);
   return (
-    <svg viewBox={L.viewBox} className="h-full w-full" preserveAspectRatio="xMidYMin meet" role="img" aria-label={`Illustration: five overlapping photos of one apple branch contain ${TOTAL} apple sightings. Merged into one 3D scene they are ${UNIQUE} apples.`}>
+    <svg viewBox={intro ? L.viewBox : L.stillViewBox} className="h-full w-full" preserveAspectRatio="xMidYMin meet" role="img" aria-label={`Illustration: five overlapping photos of one apple branch contain ${TOTAL} apple sightings. Merged into one 3D scene they are ${UNIQUE} apples.`}>
       <defs>
         <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#eef3ff" />
@@ -174,7 +176,8 @@ function Stage({ p, intro, L }: { p: MotionValue<number>; intro: boolean; L: Lay
           key={c.i}
           style={{ opacity: cardOpacity, y: cardY }}
           initial={intro ? { opacity: 0, y: 18 } : false}
-          animate={{ opacity: 1, y: 0 }}
+          // Only for the intro: a constant `animate` would override the scroll-driven opacity when the page is still.
+          animate={intro ? { opacity: 1, y: 0 } : undefined}
           transition={{ duration: 0.6, delay: 0.15 + c.i * 0.1, ease: [0.22, 1, 0.36, 1] }}
         >
           <rect x={c.x} y={c.y} width={CARD_W} height={CARD_H} rx="12" fill="url(#sky)" stroke="#d9deea" />
@@ -287,7 +290,7 @@ export function CountScroll({ demoHref }: { demoHref: string }) {
         <Intro demoHref={demoHref} />
       </div>
       <div ref={ref} className={reduced ? "relative" : "relative h-[240vh] lg:h-[260vh]"}>
-        <div className={reduced ? "" : "sticky top-16 h-[calc(100svh-4rem)]"}>
+        <div className={reduced ? "" : "sticky top-24 h-[calc(100svh-6rem)] sm:top-16 sm:h-[calc(100svh-4rem)]"}>
           <div className="mx-auto grid h-full max-w-6xl grid-rows-[auto_minmax(0,1fr)] gap-6 px-5 pb-6 pt-10 sm:pt-14">
             <div className="grid gap-8 lg:grid-cols-[1.15fr_1fr] lg:items-end">
               <div className="hidden lg:block">
@@ -296,7 +299,7 @@ export function CountScroll({ demoHref }: { demoHref: string }) {
               <Tally key={reduced ? "still" : "scroll"} p={p} intro={!reduced} />
             </div>
             <div className="relative min-h-0">
-              <Stage key={narrow ? "n" : "w"} p={p} intro={!reduced} L={L} />
+              <Stage key={`${narrow ? "n" : "w"}-${reduced ? "still" : "scroll"}`} p={p} intro={!reduced} L={L} />
               {!reduced && (
                 <m.p style={{ opacity: hint }} className="pointer-events-none absolute inset-x-0 bottom-0 text-center text-sm text-muted-foreground">
                   Scroll to merge the photos

@@ -10,11 +10,12 @@ const LABELS: Record<string, string> = {
   median: "Median",
   tracking: "Tracking",
   co_v2_vggt: "CountOnce v2",
+  co_v4_vggt: "CountOnce v4",
 };
 
 /** Scene x k heatmap of count error (MAPE) for one method at a time; hover or focus a cell to compare all five. */
 export function PivotHeatmap({ rows }: { rows: HeatRow[] }) {
-  const [method, setMethod] = useState<string>("co_v2_vggt");
+  const [method, setMethod] = useState<string>("co_v4_vggt");
   const [active, setActive] = useState<{ scene: string; k: number } | null>(null);
   const scenes = [...new Set(rows.map((r) => r.scene))];
   const ks = [...new Set(rows.map((r) => r.k))].sort((a, b) => a - b);
@@ -47,7 +48,7 @@ export function PivotHeatmap({ rows }: { rows: HeatRow[] }) {
       </fieldset>
 
       <div className="mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label="Error heatmap by scene and number of views">
-        <div className="grid min-w-[30rem] max-w-3xl gap-1" style={{ gridTemplateColumns: `9rem repeat(${ks.length}, minmax(4rem, 1fr))` }}>
+        <div className="grid max-w-3xl gap-1" style={{ gridTemplateColumns: `minmax(5.5rem, 9rem) repeat(${ks.length}, minmax(0, 1fr))` }}>
           <span />
           {ks.map((k) => (
             <span key={k} className="pb-1 text-center text-xs text-muted-foreground">
@@ -102,7 +103,7 @@ export function PivotHeatmap({ rows }: { rows: HeatRow[] }) {
             </ul>
           </>
         ) : (
-          <p className="text-muted-foreground">Hover or focus a cell to compare all five methods on that scene. Cells show count error (MAPE); lower and paler is better. Darkest is 100% or more.</p>
+          <p className="text-muted-foreground">Hover or focus a cell to compare all six methods on that scene. Cells show count error (MAPE); lower and paler is better. Darkest is 100% or more.</p>
         )}
       </div>
 

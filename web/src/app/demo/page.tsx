@@ -34,7 +34,8 @@ export default async function DemoGallery({
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
           Precomputed runs of the real pipeline. Open one to orbit the 3D scene,
           stand where each photo was taken, and see why every object was counted
-          once. No sign-in needed.
+          once. No sign-in needed. These runs use v2 matching, the live default, not the
+          newer v4 evaluated on the research page.
         </p>
         {all.length === 0 ? (
           <p className="mt-10 rounded-[22px] border border-dashed border-border p-6 text-muted-foreground">
@@ -78,10 +79,10 @@ export default async function DemoGallery({
               sightings are merged, not how accurate CountOnce is on real
               photos.
             </p>
-            <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className={`mt-6 grid gap-5 ${synthetic.length > 1 ? "sm:grid-cols-2 lg:grid-cols-3" : ""}`}>
               {synthetic.map((s) => (
                 <li key={s.id}>
-                  <DemoSceneCard scene={s} />
+                  <DemoSceneCard scene={s} wide={synthetic.length === 1} />
                 </li>
               ))}
             </ul>

@@ -1,9 +1,9 @@
+import { Cite } from "@/components/cite";
 import { pct, pivotA } from "@/lib/pivot-a";
 
-/** "What CountOnce can't do yet": every line is backed by results/pivot_a or the detector-limited report. */
+/** "What CountOnce can't do yet": every line is backed by results/pivot_a_v4 or the detector-limited report. */
 export function LimitsBox({ className = "" }: { className?: string }) {
-  const k10 = pivotA.by_k["10"]!;
-  const k20 = pivotA.by_k["20"]!;
+  const at = (k: string) => pivotA.by_k[k]!.mape;
   const items = [
     {
       title: "Static scenes only",
@@ -15,31 +15,35 @@ export function LimitsBox({ className = "" }: { className?: string }) {
     },
     {
       title: "Detector-limited fruit, like mango and plum",
-      body: "The detector finds only a few percent of the fruit in a photo (mango 5.3%, plum 2.9% at best-photo recall). When it misses that much, no amount of 3D merging can recover the count.",
+      body: "In a probe of 25 photos per synthetic scene, the detector found 14.6% of the visible mangoes and 4.0% of the plums. When it misses that much, no amount of 3D merging can recover the count.",
+      source: "results/detector_pr_domains.csv",
     },
     {
       title: "More than 10 photos is not better, yet",
-      body: `At 20 views CountOnce v2 is worse than simply taking the biggest photo (${pct(k20.mape.co_v2_vggt!)} vs ${pct(k20.mape.max!)} error), and at 10 views the advantage is not statistically clear (${pct(k10.mape.co_v2_vggt!)} vs ${pct(k10.mape.max!)}). A fix is planned but has not been verified, so use 3 to 5 photos for now.`,
+      body: `In evaluation, v4 error is ${pct(at("10").co_v4_vggt!)} at 10 photos and ${pct(at("20").co_v4_vggt!)} at 20. The upload flow still uses v2 matching (${pct(at("5").co_v2_vggt!)} at 5 photos, ${pct(at("20").co_v2_vggt!)} at 20), so use 3 to 5 photos there.`,
+      source: "results/pivot_a_v4/finding.json",
     },
     {
       title: "Photo order and the size of the range",
       body: "VGGT is sensitive to photo order, so shuffling the photos can change the count. The range is a sensitivity range, not a statistical guarantee, and the warnings are uncalibrated heuristics.",
     },
+    {
+      title: "Engine gate G-A: not yet met",
+      body: `The bar we set ourselves: error at 20 photos no higher than at 10, and better than adding up or taking the biggest photo from 5 photos on. v4 fails the first (${pct(at("20").co_v4_vggt!)} against ${pct(at("10").co_v4_vggt!)}) and loses to adding up at 5 (${pct(at("5").co_v4_vggt!)} against ${pct(at("5").sum!)}).`,
+      source: "results/pivot_a_v4/finding.json, results/pivot_a_v4/before_after.csv",
+    },
   ];
   return (
-    <section
-      aria-labelledby="cant-do"
-      data-testid="limits-box"
-      className={`rounded-[22px] border border-status-rejected/40 bg-status-rejected/5 p-6 sm:p-8 ${className}`}
-    >
+    <section aria-labelledby="cant-do" data-testid="limits-box" className={className}>
       <h2 id="cant-do" className="font-display text-3xl font-semibold">
         What CountOnce can&apos;t do yet
       </h2>
-      <ul className="mt-6 grid gap-6 md:grid-cols-2">
+      <ul className="mt-6 grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
         {items.map((i) => (
-          <li key={i.title}>
-            <h3 className="font-semibold">{i.title}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">{i.body}</p>
+          <li key={i.title} className="bg-card p-6">
+            <h3 className="font-semibold leading-snug">{i.title}</h3>
+            <p className="mt-2 text-sm text-muted-foreground">{i.body}</p>
+            {i.source && <Cite files={i.source} />}
           </li>
         ))}
       </ul>

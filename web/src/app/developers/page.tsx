@@ -77,7 +77,7 @@ export default function Developers() {
   return (
     <PageShell>
       <div className="mx-auto max-w-3xl px-4 py-10">
-        <h1 className="text-3xl font-semibold">Developers</h1>
+        <h1 className="font-display text-4xl font-semibold sm:text-5xl">Developers</h1>
         <p className="mt-3">
           Send a few photos of one scene and get back one count, with a range and warnings. The same service
           is available as a REST API and as an MCP tool for assistants such as Claude Desktop.

@@ -3,18 +3,18 @@ import Link from "next/link";
 
 import type { DemoCard } from "@/lib/demo-index";
 
-export function DemoSceneCard({ scene }: { scene: DemoCard }) {
+export function DemoSceneCard({ scene, wide = false }: { scene: DemoCard; wide?: boolean }) {
   const img = scene.poster ?? scene.thumb;
   return (
-    <article className="surface group relative flex h-full flex-col overflow-hidden rounded-[22px]">
+    <article className={`surface group relative flex h-full flex-col overflow-hidden rounded-[22px] ${wide ? "md:flex-row" : ""}`}>
       {img ? (
-        <div className="relative aspect-[3/2] w-full bg-[#f3f5fa]">
+        <div className={`relative aspect-[3/2] w-full overflow-hidden bg-[#0e1424] ${wide ? "md:w-1/3" : ""}`}>
           <Image
             src={img}
             alt={`The ${scene.label}, ${scene.poster ? "as seen in the 3D viewer" : "photo 1"}`}
             fill
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+            className="scale-[1.3] object-cover transition-transform duration-500 group-hover:scale-[1.34]"
           />
         </div>
       ) : null}
