@@ -60,6 +60,8 @@ v4_settings:
     on SparseCount-Synth
   v4_epi_thr: 0.25
   v4_sim_weight: 1.0
+dedup_threshold: 0.0   # amendment before any test count was read (see DEVIATIONS): the default 0.02
+# near-duplicate filter keeps 1 of 3 frames on these 96 px renders, which would disable geometry
 views:
 - 3
 - 5

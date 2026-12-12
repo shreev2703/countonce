@@ -1,6 +1,6 @@
 """Baseline submissions from committed Pivot A CSVs (no GPU, no ``data/``).
 
-    python -m bench.sparsecount.baselines [--k 10]
+    python -m bench.sparsecount.baselines [--k 5]
 
 Reads ``results/pivot_a_v4/sweep.csv`` (committed; Sum/Max/Median/Tracking/v2/v4 on the nine
 FruitNeRF test scenes). A scene's prediction is the mean over the sweep's view samples at ``k``
@@ -11,8 +11,10 @@ test split plus FruitNeRF real). Only ``status=ok`` rows are predictions; a scen
 row is a refusal, error or parse failure is left out of the submission and counted in the
 ``n_unanswered`` column of ``scores.csv``. Nothing is imputed.
 
-The other baselines cover FruitNeRF only (SparseCount-Synth has no cached detections). All
-rows are scored with ``allow_partial``; coverage is in ``scores.csv``.
+The other methods cover the nine FruitNeRF scenes plus the 70 SparseCount-Synth test scenes
+(E4, ``bench.sparsecount_synth``), at k=5 because Synth scenes have only 6 views. Known-camera
+rows cover Synth only and are labelled. All rows are scored with ``allow_partial``; coverage is
+in ``scores.csv``.
 """
 
 from __future__ import annotations
@@ -40,9 +42,23 @@ METHODS = {
     "co_v2_vggt": "countonce-v2",
     "co_v4_vggt": "countonce-v4",
 }
+# Known-camera arm (SparseCount-Synth only; rendered cameras + depth through the fixture backbone)
+KNOWNCAM = {"co_v2_knowncam": "countonce-v2-knowncam", "co_v4_knowncam": "countonce-v4-knowncam"}
+SYNTH_RUNS = ROOT / "results" / "sparsecount_synth" / "runs.csv"
+HEADLINE_K = 5  # SparseCount-Synth scenes have 6 views, so k=10 is not available there
+SYNTH_NOTE = (
+    " SparseCount-Synth test scenes (70) come from committed "
+    "results/sparsecount_synth/runs.csv at the same k (detector frozen on val, "
+    "configs/sparsecount/detector_frozen.yaml)."
+)
+KNOWNCAM_NOTE = (
+    "KNOWN-CAMERA ARM, not comparable with the VGGT rows: the rendered cameras and exact depth "
+    "(oracle reconstruction) are served to the pipeline. Mean over the view samples at k={k} "
+    "views, SparseCount-Synth test only (FruitNeRF has no known-camera arm), from committed "
+    "results/sparsecount_synth/runs.csv."
+)
 NOTE = (
-    "Mean over the Pivot A view samples at k={k} views, from committed {sweep}. FruitNeRF scenes "
-    "only: SparseCount-Synth has no cached detections, so those are omitted. "
+    "Mean over the Pivot A view samples at k={k} views, from committed {sweep} (FruitNeRF). "
     "Mean-of-predictions MAPE differs from the per-sample mean MAPE in REPORT."
 )
 VLM_NOTE = (
@@ -52,21 +68,37 @@ VLM_NOTE = (
 )
 
 
-def build(sweep: Path = SWEEP, k: int = 10) -> dict[str, submission.Submission]:
-    acc: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
-    with open(sweep, newline="") as fh:
+def _read_means(path: Path, methods: dict[str, str], k: int, acc: dict) -> None:
+    with open(path, newline="") as fh:
         for r in csv.DictReader(fh):
-            if r["status"] == "ok" and r["method"] in METHODS and int(r["n_views"]) == k:
+            if r["status"] == "ok" and r["method"] in methods and int(r["n_views"]) == k:
                 acc[r["method"]][r["scene_id"]].append(float(r["pred"]))
+
+
+def build(
+    sweep: Path = SWEEP, k: int = 10, synth_runs: Path | None = None
+) -> dict[str, submission.Submission]:
+    """Submissions per method: FruitNeRF from the Pivot A sweep at ``k``, plus SparseCount-Synth
+    test scenes from ``synth_runs`` (same ``k``) when given, plus the known-camera arm."""
+    acc: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
+    _read_means(sweep, METHODS, k, acc)
+    use_synth = synth_runs is not None and synth_runs.exists()
+    if use_synth:
+        _read_means(synth_runs, {**METHODS, **KNOWNCAM}, k, acc)  # type: ignore[arg-type]
     out = {}
-    for m, name in METHODS.items():
+    for m, name in {**METHODS, **(KNOWNCAM if use_synth else {})}.items():
         if not acc[m]:
             continue
+        if m in KNOWNCAM:
+            notes = KNOWNCAM_NOTE.format(k=k)
+        else:
+            notes = NOTE.format(k=k, sweep=sweep.relative_to(ROOT).as_posix())
+            notes += SYNTH_NOTE if use_synth else ""
         out[name] = submission.parse(
             {
                 "schema_version": submission.SCHEMA_VERSION,
                 "method": name,
-                "notes": NOTE.format(k=k, sweep=sweep.relative_to(ROOT).as_posix()),
+                "notes": notes,
                 "predictions": {
                     sid: {"count": round(float(np.mean(v)), 3)} for sid, v in sorted(acc[m].items())
                 },
@@ -113,12 +145,12 @@ def build_vlm(
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m bench.sparsecount.baselines")
-    ap.add_argument("--k", type=int, default=10)
+    ap.add_argument("--k", type=int, default=HEADLINE_K)
     a = ap.parse_args(argv)
     registry = loaders.load_registry()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     rows = []
-    subs = {name: (sub, "", a.k) for name, sub in build(k=a.k).items()}
+    subs = {name: (sub, "", a.k) for name, sub in build(k=a.k, synth_runs=SYNTH_RUNS).items()}
     vlm, n_unanswered, _, _ = build_vlm()
     subs[VLM_METHOD] = (vlm, n_unanswered, VLM_K)
     for name, (sub, unanswered, k) in subs.items():

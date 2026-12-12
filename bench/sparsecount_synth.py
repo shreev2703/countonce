@@ -6,7 +6,7 @@
     python -m bench.sparsecount_synth run           # test: all methods, VGGT + known-camera arm
     python -m bench.sparsecount_synth submit        # CSV -> bench.sparsecount submissions + report
 
-Protocol (frozen before the test split is touched, see ``configs/sparsecount/detector_frozen.yaml``):
+Protocol (frozen before the test split is touched: ``configs/sparsecount/detector_frozen.yaml``):
 the detector prompt per domain is ``synth.sparsecount.PROMPTS``; the score threshold is the
 F1-maximising value of a fixed grid on the **val** split; v4 uses one fixed setting from the
 FruitNeRF folds (never tuned on Synth). Scenes have 6 views, so k is {3, 5, 6}; k=10/20 cannot
@@ -251,21 +251,23 @@ def _cfg(frozen: dict[str, Any], scene: dict[str, Any], csv_path: Path) -> Any:
     thr = frozen["score_threshold"]
     v4 = {k: v for k, v in frozen["v4_settings"].items() if k != "source"}
     fix = {"score_threshold": thr}
+    co = {**fix, "dedup_threshold": frozen["dedup_threshold"]}
     methods = [
         {"name": n, "kind": "baseline", "baseline": n, "config": fix}
         for n in ("sum", "max", "median", "tracking")
     ]
     methods += [
         {"name": "co_v2_vggt", "kind": "countonce",
-         "config": {**fix, "assoc": "v2", "backbone": "vggt"}},
+         "config": {**co, "assoc": "v2", "backbone": "vggt"}},
         {"name": "co_v4_vggt", "kind": "countonce",
-         "config": {**fix, "assoc": "v4", "backbone": "vggt", "appearance_model": "dinov2_vits14",
+         "config": {**co, "assoc": "v4", "backbone": "vggt", "appearance_model": "dinov2_vits14",
                     "v4_reproj_thr": 0.5, "v4_merge_radius": 0.5, **v4, "static_check": "warn"}},
         {"name": "co_v2_knowncam", "kind": "countonce",
-         "config": {**fix, "assoc": "v2", "backbone": "fixture",
+         "config": {**co, "assoc": "v2", "backbone": "fixture",
                     "backbone_options": {"scene": str(scene["dir"] / "scene.json")}}},
         {"name": "co_v4_knowncam", "kind": "countonce",
-         "config": {**fix, "assoc": "v4", "backbone": "fixture", "appearance_model": "dinov2_vits14",
+         "config": {**co, "assoc": "v4", "backbone": "fixture",
+                    "appearance_model": "dinov2_vits14",
                     "v4_reproj_thr": 0.5, "v4_merge_radius": 0.5, **v4, "static_check": "warn",
                     "backbone_options": {"scene": str(scene["dir"] / "scene.json")}}},
     ]  # fmt: skip
