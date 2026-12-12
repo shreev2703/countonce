@@ -235,6 +235,17 @@ class SpendLedger:
             )
         return float(rows[0]["s"])
 
+    def today(self) -> str:
+        return _utc_day(self.store.clock())
+
+    def max_key_spent(self, day: str | None = None) -> float:
+        rows = self.store._query(
+            "SELECT COALESCE(MAX(s), 0) AS m FROM "
+            "(SELECT SUM(usd) AS s FROM api_spend WHERE day = ? GROUP BY key_id) t",
+            (day or self.today(),),
+        )
+        return float(rows[0]["m"])
+
     def charge(self, key_id: str, user_id: str, usd: float, ref: str) -> None:
         """Record ``usd`` or raise the 429 ``ERR_DAILY_SPEND_CAP`` error (nothing recorded)."""
         now = self.store.clock()

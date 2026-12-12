@@ -657,9 +657,8 @@ def create_app(
     # -- public /v1 API (B1) ----------------------------------------------------------------
     from countonce.api.v1 import PublicApiConfig, install_v1
 
-    app.state.spend = install_v1(
-        app, store, svc, public_api or PublicApiConfig.from_env(), job_view=_job_view
-    )
+    v1_cfg = public_api or PublicApiConfig.from_env()
+    app.state.spend = install_v1(app, store, svc, v1_cfg, job_view=_job_view)
 
     # -- health ---------------------------------------------------------------------------
     @app.get("/status")
@@ -683,9 +682,17 @@ def create_app(
                     "run_s": None if start is None else max(0.0, r["finished_at"] - start),
                 }
             )
+        from countonce import ops
+
         state = health()
+        worker = ops.worker_status(store, worker_online_s)
+        spend = ops.spend_status(store, app.state.spend, v1_cfg)
         return {
             **{k: state[k] for k in ("workers_online", "processing_paused", "queue")},
+            "worker": worker,
+            "spend": spend,
+            "alerts": ops.alerts(worker, spend),
+            "public_url": os.environ.get("COUNTONCE_PUBLIC_URL", "").strip().rstrip("/") or None,
             "recent": recent,
         }
 

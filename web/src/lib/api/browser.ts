@@ -22,6 +22,9 @@ export type JobView = {
 };
 export type Health = { status: string; workers_online: number; processing_paused: boolean; queue: { queued: number; running: number } };
 export type PublicStatus = Omit<Health, "status"> & {
+  worker?: { online: number; last_heartbeat_age_s: number | null; queue_oldest_wait_s: number | null };
+  spend?: { spent_usd: number; cap_usd: number | null; fraction: number | null; per_key_cap_usd: number | null; busiest_key_fraction: number | null; alert: boolean; capped: boolean };
+  alerts?: { code: string; message: string }[];
   recent: { status: string; finished_at: number; wait_s: number | null; run_s: number | null }[];
 };
 export type { components };

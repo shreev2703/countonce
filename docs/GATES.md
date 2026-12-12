@@ -1039,3 +1039,7 @@ Pivot A v4 (LOSO folds, 144 v4 rows, 0 errors) is complete and committed (`resul
 ## B2 (2026-12-12): MCP server built; live VLM-vs-tool run and screen recording pending
 - Done: `countonce/mcp_tool.py` (`count_objects`, API-client, typed errors), `countonce-mcp` script, `mcp/` launcher + Claude Desktop config example, `docs/MCP.md`, tests `tests/test_mcp_tool.py`, real stdio transcript `docs/assets/mcp_demo_transcript.json` (fake worker; protocol demo only).
 - **Blocked on you:** (1) the VLM-vs-tool comparison needs a VLM/Claude API key and real counts from a deployed Modal worker (same blocker as B1); protocol is in `docs/MCP.md`, no numbers are claimed. (2) Recording the live Claude Desktop session (screen capture) cannot be done headless. (3) Sandbox `.venv` now has `mcp==1.30.0`, so the MCP tests run instead of skipping.
+
+## B3 Ops: real deploys (2026-12-12) [!] blocked on credentials
+- `/status`, the alerts, `python -m countonce.ops` and `docs/DEPLOY.md` are done and tested locally. Nothing was deployed: no `VERCEL_TOKEN` and no Modal credentials.
+- **Blocked on you:** (1) `modal deploy deploy/modal_worker.py`, then set `COUNTONCE_MODAL_URL` for the runner; (2) deploy the API and site projects and set `COUNTONCE_PUBLIC_URL`, `COUNTONCE_V1_GLOBAL_DAILY_SPEND_CAP_USD`; (3) measure one real job to replace the placeholder spend rates; (4) wire an alert transport (the repo only exposes `alerts` and an exit code).

@@ -37,6 +37,17 @@ export function StatusPanel() {
           </li>
         ))}
       </ul>
+      {(s.alerts ?? []).map((a) => (
+        <p key={a.code} role="alert" data-testid={`alert-${a.code}`} className="mt-4 rounded border border-border p-3 text-sm font-medium">
+          {a.message}
+        </p>
+      ))}
+      {s.spend && (
+        <p className="tabular mt-4 text-sm text-muted-foreground" data-testid="status-spend">
+          Spend today: ${s.spend.spent_usd.toFixed(2)}
+          {s.spend.cap_usd !== null ? ` of $${s.spend.cap_usd.toFixed(2)} (${Math.round((s.spend.fraction ?? 0) * 100)}%)` : " (no service-wide cap)"}
+        </p>
+      )}
       {s.processing_paused && (
         <p role="status" className="mt-4 text-sm">
           Processing is paused. Submitted jobs stay queued and start when the worker comes back.

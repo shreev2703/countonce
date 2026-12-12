@@ -97,3 +97,53 @@ Local equivalent without Vercel: see `web/README.md` (fake worker + dev sign-in)
 - `COUNTONCE_PUBLIC_URL`: set to the production origin (for example `https://countonce.vercel.app`, no trailing slash) in the Production environment, then redeploy. It feeds `metadataBase`, so `og:image` / `twitter:image` URLs on `/s/<token>` are absolute and link-preview crawlers can fetch them. If unset, the site falls back to `VERCEL_PROJECT_PRODUCTION_URL`, then to `http://localhost:3000` (which breaks previews, so set it).
 - `/new` shows "coming soon" until `NEXT_PUBLIC_WORKER_URL` (GPU worker) or `NEXT_PUBLIC_UPLOADS_ENABLED=1` (self-hosted API) is set at build time. Leave both unset on Vercel until a worker is deployed.
 - Fuji numbers stay labeled "Pre-fix alignment — rerun in progress" until R1 to R5 finish (`docs/REPORT.md`, "R1 readiness"); Pivot A numbers come from `web/content/pivot_a/finding.json`, copied from `results/pivot_a/finding.json` after `python -m bench.pivot_a_report`.
+
+## Modal API and worker (B1/B3)
+
+The public `/v1` API (`countonce/api/v1.py`) runs in the API project above. Its jobs go to the GPU
+worker through `countonce worker --runner modal`, which POSTs to the Modal endpoint printed by
+`modal deploy deploy/modal_worker.py` (see [deploy/MODAL_DEPLOY.md](../deploy/MODAL_DEPLOY.md);
+the L4 scales to zero after 120 s idle). Run the runner next to the shared store:
+
+```bash
+COUNTONCE_MODAL_URL=https://<workspace>--countonce-worker-worker-web.modal.run \
+  countonce worker --runner modal
+```
+
+Order: (1) `modal deploy`, (2) set the cost model and caps below on the API project, (3) start the
+runner, (4) check `/status`, (5) deploy the site. No Modal credentials were available when this was
+written, so the Modal path has only been exercised against a stubbed endpoint and the fake worker
+(`docs/GATES.md`). The default spend rates are placeholders; measure a real job and set
+`COUNTONCE_V1_USD_PER_JOB` and `COUNTONCE_V1_USD_PER_PHOTO` before relying on the cap.
+
+## Spend caps (API project)
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `COUNTONCE_V1_DAILY_SPEND_CAP_USD` | `5` | Per API key per UTC day; over it, 429 `ERR_DAILY_SPEND_CAP` |
+| `COUNTONCE_V1_GLOBAL_DAILY_SPEND_CAP_USD` | none | All keys together. **Set this in production**: `/status` reports spend against it |
+| `COUNTONCE_V1_USD_PER_JOB`, `COUNTONCE_V1_USD_PER_PHOTO` | `0.02`, `0.01` | Cost model charged at submit, refunded if the queue rejects |
+| `COUNTONCE_PUBLIC_URL` | none | Public site origin; the API echoes it in `/status` so monitors can confirm the right deployment |
+
+## `/status` and alerts
+
+`GET /status` on the API (also shown at `/status` on the site) is public and anonymous: no ids,
+users, prompts, key names or worker names. Fields:
+
+| Field | Meaning |
+|---|---|
+| `worker.online`, `worker.last_heartbeat_age_s` | Workers with a heartbeat in the last `WORKER_ONLINE_S`, and the newest beat's age |
+| `worker.queued`, `worker.running`, `worker.queue_oldest_wait_s` | Queue length and how long the oldest queued job has waited |
+| `spend.spent_usd`, `spend.cap_usd`, `spend.fraction` | Today's (UTC) spend against the global cap (`cap_usd` is null when unset) |
+| `spend.busiest_key_fraction` | The busiest key's spend over the per-key cap |
+| `alerts[]` | `SPEND_80` (any cap at 80% or more), `SPEND_CAP_REACHED`, `WORKER_DOWN` (jobs waiting 15 min, no worker online) |
+
+Alert delivery: point any uptime monitor or cron at
+
+```bash
+python -m countonce.ops https://api.<domain>   # (or set COUNTONCE_PUBLIC_API_URL) prints alerts; exit 1 if any, or if the API is down
+```
+
+The site `/status` page shows the same alerts. A Vercel scheduled check can run this command or
+fetch `/status` and read `alerts`; no alert transport (email, Slack) is wired in the repo, so
+connect one to the monitor of your choice.
