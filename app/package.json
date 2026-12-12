@@ -1,0 +1,15 @@
+{
+  "name": "countonce-capture",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Guided capture PWA for CountOnce (static files, no build step).",
+  "scripts": {
+    "serve": "node e2e/server.mjs",
+    "test": "node --test test/",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

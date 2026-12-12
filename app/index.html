@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0b0d10">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CountOnce">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <title>CountOnce Capture</title>
+</head>
+<body>
+  <main id="start" class="screen" data-testid="start">
+    <h1>Count what's in front of you</h1>
+    <p class="lede">Walk slowly around it and take a photo every few steps. The count updates as you go.</p>
+    <label for="prompt">What should we count?</label>
+    <input id="prompt" data-testid="prompt" type="text" autocomplete="off" placeholder="e.g. apples (or leave empty and draw a box on your first photo)">
+    <details id="conn">
+      <summary>Connection</summary>
+      <label for="key">API key</label>
+      <input id="key" data-testid="key" type="password" autocomplete="off" placeholder="co_...">
+      <label for="api">API address</label>
+      <input id="api" data-testid="api" type="text" autocomplete="off">
+      <label for="web">Result site</label>
+      <input id="web" data-testid="web" type="text" autocomplete="off" placeholder="https://countonce.example">
+    </details>
+    <button id="begin" data-testid="begin" class="primary">Start camera</button>
+    <p id="start-error" class="error" role="alert" hidden></p>
+  </main>
+
+  <main id="cam" class="screen" data-testid="camera" hidden>
+    <video id="video" data-testid="video" playsinline muted autoplay></video>
+    <svg id="ring" data-testid="ring" viewBox="-60 -60 120 120" aria-label="Coverage ring"></svg>
+    <div id="count-chip" data-testid="count-chip" class="chip" role="status">Count: take 2 photos</div>
+    <div id="net" data-testid="net" class="chip net" hidden></div>
+    <div id="hint" data-testid="hint" class="hint" role="status">
+      <span id="arrow" data-testid="arrow" aria-hidden="true">↑</span>
+      <span id="hint-text" data-testid="hint-text">Stand a few steps back and take your first photo.</span>
+    </div>
+    <div id="quality" data-testid="quality" class="quality" role="alert" hidden>
+      <p id="quality-text"></p>
+      <div class="row">
+        <button id="retake" data-testid="retake">Retake</button>
+        <button id="use-anyway" data-testid="use-anyway">Use anyway</button>
+      </div>
+    </div>
+    <div class="bar">
+      <span id="n-photos" data-testid="n-photos">0 photos</span>
+      <button id="shutter" data-testid="shutter" aria-label="Take photo"></button>
+      <button id="done" data-testid="done" class="done" disabled>Done</button>
+    </div>
+  </main>
+
+  <section id="exemplar" class="screen" data-testid="exemplar" hidden>
+    <canvas id="ex-canvas" data-testid="ex-canvas"></canvas>
+    <div class="ex-panel">
+      <p>Drag a box around <strong>one</strong> of the things to count, or type its name.</p>
+      <input id="ex-text" data-testid="ex-text" type="text" autocomplete="off" placeholder="e.g. apples">
+      <div class="row">
+        <button id="ex-cancel" data-testid="ex-cancel">Retake</button>
+        <button id="ex-ok" data-testid="ex-ok" class="primary" disabled>Use this</button>
+      </div>
+    </div>
+  </section>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
