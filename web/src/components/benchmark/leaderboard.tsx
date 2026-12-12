@@ -15,7 +15,7 @@ export function LeaderboardSection({ board }: { board: Leaderboard | null }) {
             scene-bootstrap range. Only scenes with cached detections are scored, so n is small and the intervals are
             wide: differences between neighbouring rows are mostly not significant.
           </p>
-          <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="SparseCount leaderboard">
+          <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Leaderboard values">
             <table className="tabular w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left">

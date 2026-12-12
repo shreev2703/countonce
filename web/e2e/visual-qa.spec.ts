@@ -17,6 +17,8 @@ const PAGES = [
   ...SCENES.map((s) => `/demo/${s}`),
   "/research",
   "/benchmark",
+  "/developers",
+  "/status",
   "/about",
 ];
 const VIEWPORTS = [
