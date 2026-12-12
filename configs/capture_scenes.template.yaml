@@ -8,10 +8,12 @@
 # Ingest one scene:
 #   python scripts/ingest_captures.py --scene-list configs/capture_scenes.yaml \
 #       --src <phone folder> --scene-id <id> --counts 12 12
+# `domain` is one of the 7 showcase domains (scripts/ingest_captures.py DOMAINS); >= 4 needed for G-C.
 # Tiers: easy = bike racks, chairs, shelf items; medium = plants, bins, cones;
 # hard = fruit on trees, dense similar objects.
 scenes:
   - id: bikes_rack
+    domain: bike_racks
     prompt: bicycle
     tier: easy
     physical_scene: bikes_rack
@@ -19,6 +21,7 @@ scenes:
     hand_counts: []   # TODO: fill after hand count
     notes: "bike rack outdoors"
   - id: chairs_classroom
+    domain: furniture
     prompt: chair
     tier: easy
     physical_scene: chairs_classroom
@@ -26,6 +29,7 @@ scenes:
     hand_counts: []   # TODO: fill after hand count
     notes: "classroom or lecture hall"
   - id: shelf_cans
+    domain: retail_shelf
     prompt: can
     tier: easy
     physical_scene: shelf_cans
@@ -33,6 +37,7 @@ scenes:
     hand_counts: []   # TODO: fill after hand count
     notes: "shop shelf or pantry"
   - id: cars_lot_small
+    domain: bike_racks
     prompt: car
     tier: easy
     physical_scene: cars_lot_small
@@ -40,6 +45,7 @@ scenes:
     hand_counts: []   # TODO: fill after hand count
     notes: "small car lot"
   - id: mugs_table
+    domain: small_parts
     prompt: mug
     tier: easy
     physical_scene: mugs_table
@@ -47,6 +53,7 @@ scenes:
     hand_counts: []   # TODO: fill after hand count
     notes: "table, mugs of one design"
   - id: books_shelf
+    domain: retail_shelf
     prompt: book
     tier: easy
     physical_scene: books_shelf
@@ -54,6 +61,7 @@ scenes:
     hand_counts: []   # TODO: fill after hand count
     notes: "bookshelf"
   - id: plants_nursery
+    domain: nursery_plants
     prompt: potted plant
     tier: medium
     physical_scene: plants_nursery
@@ -61,6 +69,7 @@ scenes:
     hand_counts: []   # TODO: fill after hand count
     notes: "nursery or garden centre"
   - id: cones_bins
+    domain: warehouse_boxes
     prompt: traffic cone
     tier: medium
     physical_scene: cones_bins
@@ -68,6 +77,7 @@ scenes:
     hand_counts: []   # TODO: fill after hand count
     notes: "cones or bins on pavement"
   - id: bottles_clutter
+    domain: retail_shelf
     prompt: bottle
     tier: medium
     physical_scene: bottles_clutter
@@ -75,6 +85,7 @@ scenes:
     hand_counts: []   # TODO: fill after hand count
     notes: "cluttered desk or kitchen counter"
   - id: boxes_stack
+    domain: warehouse_boxes
     prompt: cardboard box
     tier: medium
     physical_scene: boxes_stack
@@ -82,6 +93,7 @@ scenes:
     hand_counts: []   # TODO: fill after hand count
     notes: "stacked boxes with occlusion"
   - id: shoes_rack
+    domain: retail_shelf
     prompt: shoe
     tier: medium
     physical_scene: shoes_rack
@@ -89,6 +101,7 @@ scenes:
     hand_counts: []   # TODO: fill after hand count
     notes: "shoe rack, pairs of near-identical shoes"
   - id: bikes_dense
+    domain: bike_racks
     prompt: bicycle
     tier: hard
     physical_scene: bikes_dense
@@ -96,6 +109,7 @@ scenes:
     hand_counts: []   # TODO: fill after hand count
     notes: "densely parked bikes, heavy occlusion"
   - id: fruit_tree
+    domain: fruit_trees
     prompt: apple
     tier: hard
     physical_scene: fruit_tree
@@ -103,6 +117,7 @@ scenes:
     hand_counts: []   # TODO: fill after hand count
     notes: "fruit on a tree or vine"
   - id: fruit_bowl_similar
+    domain: small_parts
     prompt: orange
     tier: hard
     physical_scene: fruit_bowl_similar
@@ -110,6 +125,7 @@ scenes:
     hand_counts: []   # TODO: fill after hand count
     notes: "near-identical fruit piled up"
   - id: pens_dense
+    domain: small_parts
     prompt: pen
     tier: hard
     physical_scene: pens_dense
@@ -117,6 +133,7 @@ scenes:
     hand_counts: []   # TODO: fill after hand count
     notes: "dense similar small objects"
   - id: cups_stacked
+    domain: small_parts
     prompt: paper cup
     tier: hard
     physical_scene: cups_stacked
@@ -124,6 +141,7 @@ scenes:
     hand_counts: []   # TODO: fill after hand count
     notes: "stacked cups, partial views"
   - id: zero_empty_rack
+    domain: bike_racks
     prompt: bicycle
     tier: easy
     physical_scene: zero_empty_rack
@@ -131,6 +149,7 @@ scenes:
     hand_counts: []   # TODO: fill after hand count
     notes: "ZERO: empty bike rack, no bicycles in view"
   - id: zero_distractor_chairs
+    domain: furniture
     prompt: chair
     tier: medium
     physical_scene: zero_distractor_chairs
@@ -138,6 +157,7 @@ scenes:
     hand_counts: []   # TODO: fill after hand count
     notes: "ZERO: stools and benches only, no chairs (look-alikes)"
   - id: zero_wrong_prompt_kitchen
+    domain: furniture
     prompt: bicycle
     tier: easy
     physical_scene: zero_wrong_prompt_kitchen
@@ -145,6 +165,7 @@ scenes:
     hand_counts: []   # TODO: fill after hand count
     notes: "ZERO: ordinary room with no bicycles"
   - id: zero_distractor_fruit
+    domain: fruit_trees
     prompt: apple
     tier: medium
     physical_scene: zero_distractor_fruit

@@ -52,6 +52,8 @@ def test_ingest_makes_valid_scene(tmp_path):
             "4",
             "--tier",
             "easy",
+            "--domain",
+            "bike_racks",
             "--out",
             str(tmp_path / "scenes"),
         ]
@@ -60,6 +62,8 @@ def test_ingest_makes_valid_scene(tmp_path):
     scene = tmp_path / "scenes" / "bikes_01"
     gt = json.loads((scene / "gt.json").read_text())
     assert gt["count"] == 4 and gt["n_images"] == 3 and gt["exif_stripped"]
+    assert gt["domain"] == "bike_racks" and gt["zero_target"] is False
+    assert gt["domain"] == "bike_racks" and gt["zero_target"] is False
     assert gt["prompt"] == "bicycle" and "visible in at least one" in gt["count_definition"]
     names = sorted(p.name for p in (scene / "images").iterdir())
     assert names == ["img_000.jpg", "img_001.jpg", "img_002.jpg"]
@@ -83,6 +87,7 @@ def test_scene_list_zero_scene(tmp_path):
                         "tier": "medium",
                         "zero_target": True,
                         "physical_scene": "stools_cafe",
+                        "domain": "furniture",
                     }
                 ]
             }
@@ -106,6 +111,8 @@ def test_scene_list_zero_scene(tmp_path):
     assert rc == 0
     gt = json.loads((tmp_path / "s/z1/gt.json").read_text())
     assert gt["count"] == 0 and gt["zero_target"] and gt["physical_scene"] == "stools_cafe"
+    assert gt["domain"] == "furniture"
+    assert gt["domain"] == "furniture"
 
 
 def test_template_has_three_zero_scenes():
@@ -114,6 +121,10 @@ def test_template_has_three_zero_scenes():
     assert sum(s["zero_target"] for s in scenes) >= 3
     assert len({s["id"] for s in scenes}) == len(scenes) >= 20
     assert {s["tier"] for s in scenes} == {"easy", "medium", "hard"}
+    assert {s["domain"] for s in scenes} <= set(ic.DOMAINS)
+    assert len({s["domain"] for s in scenes}) >= 4
+    assert {s["domain"] for s in scenes} <= set(ic.DOMAINS)
+    assert len({s["domain"] for s in scenes}) >= 4
 
 
 @pytest.mark.parametrize(
@@ -132,11 +143,19 @@ def test_resolve_count_rejects(counts):
 
 def test_rejects_bad_input(tmp_path):
     src = make_folder(tmp_path / "phone", exif=False)
-    kw = {"prompt": "x", "tier": "easy", "physical_scene": "p", "out_root": tmp_path / "o"}
+    kw = {
+        "prompt": "x",
+        "tier": "easy",
+        "domain": "furniture",
+        "physical_scene": "p",
+        "out_root": tmp_path / "o",
+    }
     with pytest.raises(ic.IngestError, match="--zero"):
         ic.ingest(src, scene_id="a", counts=[0, 0], zero=False, **kw)
     with pytest.raises(ic.IngestError, match="zero-target"):
         ic.ingest(src, scene_id="a", counts=[2, 2], zero=True, **kw)
+    with pytest.raises(ic.IngestError, match="domain"):
+        ic.ingest(src, scene_id="a", counts=[2, 2], zero=False, **{**kw, "domain": "cats"})
     (src / "x.heic").write_bytes(b"x")
     with pytest.raises(ic.IngestError, match="HEIC"):
         ic.ingest(src, scene_id="a", counts=[2, 2], zero=False, **kw)
@@ -162,6 +181,7 @@ def test_scene_loads_in_bench_sweep(tmp_path):
         prompt="cup",
         counts=[3, 3],
         tier="hard",
+        domain="small_parts",
         zero=False,
         physical_scene="s1",
     )

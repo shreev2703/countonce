@@ -10,10 +10,11 @@ submitted photo, counted by hand from the photos. Two counts are required; a thi
 disagreement. ``gt.json`` records the definition and the hand counts.
 
     python scripts/ingest_captures.py --src ~/phone/bikes --scene-id bikes_01 \
-        --prompt "bicycle" --counts 12 12 --tier easy --physical-scene bike_rack_north
+        --prompt "bicycle" --counts 12 12 --tier easy --domain bike_racks \
+        --physical-scene bike_rack_north
 
     python scripts/ingest_captures.py --src ~/phone/empty --scene-id empty_01 \
-        --prompt "bicycle" --counts 0 0 --zero --physical-scene empty_hallway
+        --prompt "bicycle" --counts 0 0 --zero --domain furniture --physical-scene empty_hallway
 
 ``--scene-list configs/capture_scenes.template.yaml`` fills prompt/tier/zero/physical scene
 from the matching entry, so only ``--src``, ``--scene-id`` and ``--counts`` are needed.
@@ -35,6 +36,15 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}
 SKIPPED_EXTS = {".heic", ".heif"}  # need a plugin; reported, never silently dropped
 TIERS = ("easy", "medium", "hard")
+DOMAINS = (
+    "retail_shelf",
+    "warehouse_boxes",
+    "nursery_plants",
+    "fruit_trees",
+    "furniture",
+    "bike_racks",
+    "small_parts",
+)
 DEFINITION = (
     "count = number of target objects visible in at least one submitted photo "
     "(fully hidden objects are out of scope), counted by hand from the photos"
@@ -109,6 +119,7 @@ def ingest(
     tier: str,
     zero: bool,
     physical_scene: str,
+    domain: str,
     notes: str = "",
     max_side: int | None = 2048,
     force: bool = False,
@@ -121,6 +132,8 @@ def ingest(
         raise IngestError(f"tier must be one of {TIERS}")
     if not prompt.strip():
         raise IngestError("a non-empty prompt (what is being counted) is required")
+    if domain not in DOMAINS:
+        raise IngestError(f"domain must be one of {DOMAINS} (got {domain!r})")
     if not physical_scene:
         raise IngestError("physical scene id is required (splits are by physical scene)")
     count = resolve_count(counts)
@@ -164,6 +177,7 @@ def ingest(
         "count": count,
         "prompt": prompt,
         "tier": tier,
+        "domain": domain,
         "zero_target": count == 0,
         "physical_scene": physical_scene,
         "n_images": len(manifest),
@@ -188,6 +202,10 @@ def validate_scene(scene_dir: Path) -> list[str]:
         problems.append("count must be an int >= 0")
     if gt.get("tier") not in TIERS:
         problems.append(f"tier must be one of {TIERS}")
+    if gt.get("domain") not in DOMAINS:
+        problems.append(f"domain must be one of {DOMAINS}")
+    if bool(gt.get("zero_target")) != (gt.get("count") == 0):
+        problems.append("zero_target flag disagrees with count")
     imgs = sorted(p for p in (scene_dir / "images").glob("*") if p.suffix.lower() in IMAGE_EXTS)
     if not imgs:
         problems.append("images/ is empty")
@@ -214,6 +232,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--prompt")
     ap.add_argument("--counts", type=int, nargs="+", help="hand counts: two, or three")
     ap.add_argument("--tier", choices=TIERS)
+    ap.add_argument("--domain", choices=DOMAINS, help="showcase domain label")
     ap.add_argument("--zero", action="store_true", help="zero-target scene (count must be 0)")
     ap.add_argument("--physical-scene", help="id of the physical place (defaults to scene id)")
     ap.add_argument("--notes", default=None)
@@ -235,6 +254,7 @@ def main(argv: list[str] | None = None) -> int:
             tier=a.tier or e.get("tier", ""),
             zero=a.zero or bool(e.get("zero_target", False)),
             physical_scene=a.physical_scene or e.get("physical_scene", a.scene_id),
+            domain=a.domain or e.get("domain", ""),
             notes=a.notes if a.notes is not None else e.get("notes", ""),
             max_side=a.max_side or None,
             force=a.force,

@@ -1043,3 +1043,7 @@ Pivot A v4 (LOSO folds, 144 v4 rows, 0 errors) is complete and committed (`resul
 ## B3 Ops: real deploys (2026-12-12) [!] blocked on credentials
 - `/status`, the alerts, `python -m countonce.ops` and `docs/DEPLOY.md` are done and tested locally. Nothing was deployed: no `VERCEL_TOKEN` and no Modal credentials.
 - **Blocked on you:** (1) `modal deploy deploy/modal_worker.py`, then set `COUNTONCE_MODAL_URL` for the runner; (2) deploy the API and site projects and set `COUNTONCE_PUBLIC_URL`, `COUNTONCE_V1_GLOBAL_DAILY_SPEND_CAP_USD`; (3) measure one real job to replace the placeholder spend rates; (4) wire an alert transport (the repo only exposes `alerts` and an exit code).
+
+## A13 (2026-12-12): own-capture ingest ready, waiting on capture data [!]
+- Done: `scripts/ingest_captures.py` now records `domain` (7 showcase domains, validated; scene-list template carries them) next to `zero_target`; `scripts/capture_splits.py` freezes splits by physical scene (`freeze`/`verify`) and reports the G-C measurement part (`gate`: scene/domain/zero-target thresholds, test-split MAPE, within-10%, zero-target false count, range coverage, owner error target). Tests: `tests/test_ingest_captures.py`, `tests/test_capture_splits.py`. Procedure in `docs/CAPTURE_GUIDE.md`.
+- **Blocked on you (H1):** capture day (>= 25 scenes, >= 4 domains, >= 3 zero-target), hand counts, and the owner's error target from interviews (H3). Then: ingest each scene, `capture_splits.py freeze`, run all methods on the registry, `capture_splits.py gate`. No numbers are claimed before then.

@@ -48,6 +48,15 @@ python scripts/ingest_captures.py --scene-list configs/capture_scenes.yaml \
     --src <phone folder> --scene-id <id> --counts A B [C]
 ```
 Creates `data/scenes/<id>/{images/, gt.json}`: photos re-encoded as `img_000.jpg`…, **EXIF/GPS stripped**, orientation applied, long side ≤ 2048 px, original filenames dropped. Export HEIC as JPEG first. Faces and licence plates in frame: retake or crop before ingest.
+Each `gt.json` also records `domain` (one of the seven showcase domains; from the scene list or `--domain`) and `zero_target`.
+
+## After the capture day: freeze, run, decide (A13)
+```bash
+python scripts/capture_splits.py freeze   # ONCE, before any tuning: configs/capture_splits.json + split in each gt.json
+python scripts/capture_splits.py verify   # any time: fails if a scene moved or was added after the freeze
+python scripts/capture_splits.py gate --predictions <csv> --error-target <pct>
+```
+Splits are by physical scene, stratified by domain (60% test / 20% val / 20% train, seeded hash, so reruns agree). Tune only on train+val; never touch test. `gate` prints the G-C checks (>= 25 scenes, >= 4 domains, >= 3 zero-target) and, from a `scene_id,method,pred[,low,high]` CSV, test-split MAPE, within-10%, false count on zero-target scenes and range coverage per method, plus whether MAPE meets the owner's error target from `docs/INTERVIEWS.md`. Own scenes load into the SparseCount registry automatically (`bench.sparsecount.loaders.load_own`), so the existing method runners and `python -m bench.sparsecount.evaluate` cover them.
 
 ## Using the guided capture app (B4)
 Applies once the capture PWA (`app/`) exists; until then, use the manual steps above. Nothing here
