@@ -11,14 +11,17 @@ test("home renders and has no serious accessibility violations", async ({ page }
   expect(serious, JSON.stringify(serious, null, 2)).toEqual([]);
 });
 
-test("numbers show measured values with the pre-fix label, and the demo link works", async ({ page }) => {
+test("landing has the purpose sections, the by-k chart and no Fuji numbers", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("Pre-fix alignment — rerun in progress").first()).toBeVisible();
-  // Fuji numbers come from the committed benchmark summary.
-  await expect(page.getByText("40.1 apples")).toBeVisible();
-  await expect(page.getByText("68.2 apples")).toBeVisible();
+  for (const name of ["Count anything you can walk around", "How it works", "For teams", "For developers", "For researchers"]) {
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+  }
+  await expect(page.getByTestId("by-k-chart")).toBeVisible();
+  await expect(page.getByTestId("limits-box")).toHaveCount(1);
+  const body = await page.locator("body").innerText();
+  expect(body).not.toMatch(/Fuji|40\.1 apples|68\.2 apples|Numbers so far|Pre-fix/);
   await page.getByRole("link", { name: "Explore the interactive demo" }).click();
-  await expect(page).toHaveURL(/\/demo\/tiny$/);
+  await expect(page).toHaveURL(/\/demo\/fruitnerf-tree-01$/);
 });
 
 test("research tab links the overview, method and benchmark pages", async ({ page }) => {

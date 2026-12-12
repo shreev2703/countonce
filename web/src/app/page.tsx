@@ -1,15 +1,13 @@
-import { PreFixNotice } from "@/components/benchmark/prefix-notice";
 import Link from "next/link";
 
 import { PageShell } from "@/components/chrome/site-chrome";
 import { CountScroll } from "@/components/landing/count-scroll";
 import { LimitsBox } from "@/components/research/limits-box";
 import { MotionProvider } from "@/components/motion/motion-provider";
-import { loadFuji, type FujiSummary } from "@/lib/benchmark";
+import { ByKChart } from "@/components/research/by-k-chart";
 import { listDemoScenes } from "@/lib/demo-index";
 import { pivotA } from "@/lib/pivot-a";
 
-const PHOTOS = 10;
 
 const STEPS = [
   {
@@ -26,31 +24,43 @@ const STEPS = [
   },
 ];
 
-/** The 10-photo Fuji-SfM row, or null when the benchmark has not been run. */
-function evidence(fuji: FujiSummary | null) {
-  const mae = (method: string) =>
-    fuji?.cells.find((c) => c.method === method && c.k === PHOTOS && c.metric === "mae");
-  const rows = [
-    { label: "CountOnce", cell: mae("countonce_v2"), ours: true },
-    { label: "Adding up every photo", cell: mae("sum"), ours: false },
-    { label: "Biggest single photo", cell: mae("max"), ours: false },
-  ];
-  if (rows.some((r) => !r.cell)) return null;
-  return { rows: rows as { label: string; cell: NonNullable<(typeof rows)[number]["cell"]>; ours: boolean }[], n: rows[0]!.cell!.n };
-}
+const DOMAINS = [
+  { title: "Fruit on trees", body: "Measured: 9 FruitNeRF scenes, 3 real and 6 synthetic. Results are on the research page, including where CountOnce loses." },
+  { title: "Boxes on shelves", body: "Not measured yet. The method is not specific to fruit, but we have no committed result for it." },
+  { title: "Plants in a row", body: "Not measured yet. Same caveat: planned, not claimed." },
+  { title: "Anything static you can walk around", body: "Needs photos from different sides and objects that do not move between shots." },
+];
+
+const AUDIENCES = [
+  { id: "teams", title: "For teams", body: "Upload 3 to 5 photos, get one count with a range and the reason behind each merge. Treat it as a second opinion next to a hand count, not a replacement.", href: "/new", cta: "Start a count" },
+  { id: "developers", title: "For developers", body: "Submit photos over the HTTP API and read back counts and per-object explanations as JSON.", href: "/how-it-works", cta: "See how it works" },
+  { id: "researchers", title: "For researchers", body: "The benchmark, the sweep over number of photos, the failures and the open problems are all published with the code.", href: "/research", cta: "Read the research" },
+];
 
 export default function Home() {
   const scenes = listDemoScenes();
   // Prefer a real FruitNeRF tree for the poster; fall back to any scene.
   const hero = scenes.find((s) => s.fruitnerf && !s.synthetic && s.poster) ?? scenes.find((s) => s.poster) ?? scenes[0];
   const demoHref = hero ? `/demo/${hero.id}` : "/demo";
-  const ev = evidence(loadFuji());
-  const max = ev ? Math.max(...ev.rows.map((r) => r.cell.estimate)) : 1;
 
   return (
     <PageShell>
       <MotionProvider>
         <CountScroll demoHref={demoHref} />
+
+        <section aria-labelledby="domains" className="mx-auto max-w-6xl px-5 pt-24">
+          <h2 id="domains" className="font-display text-4xl font-semibold sm:text-5xl">
+            Count anything you can walk around
+          </h2>
+          <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {DOMAINS.map((d) => (
+              <li key={d.title} className="surface rounded-[22px] p-6">
+                <h3 className="font-semibold">{d.title}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">{d.body}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         <section aria-labelledby="how" className="mx-auto max-w-6xl px-5 pt-24">
           <h2 id="how" className="font-display text-4xl font-semibold sm:text-5xl">
@@ -114,48 +124,27 @@ export default function Home() {
         )}
 
         <section aria-labelledby="proof" className="mx-auto max-w-6xl px-5 pt-28">
-          <div className="grid gap-10 md:grid-cols-[1fr_1.2fr] md:items-start">
-            <div>
-              <h2 id="proof" className="font-display text-4xl font-semibold sm:text-5xl">
-                Numbers so far (pre-fix)
-              </h2>
-              <p className="mt-4 max-w-md text-muted-foreground">
-                {pivotA.finding} The Fuji apple-tree numbers below are from before a bug fix and are being rerun. Every result,
-                including where CountOnce loses, is on the research page.
-              </p>
-              <Link href="/research" className="mt-6 inline-flex font-medium text-cobalt underline-offset-4 hover:underline">
-                Read the research
-              </Link>
-            </div>
-            {ev ? (
-              <figure className="surface rounded-[22px] p-6 sm:p-8">
-                <PreFixNotice className="mb-5" />
-                <figcaption className="text-sm text-muted-foreground">
-                  Average miss on {ev.n} held-out apple trees, {PHOTOS} photos each. Lower is better.
-                </figcaption>
-                <ul className="mt-6 space-y-5">
-                  {ev.rows.map((r) => (
-                    <li key={r.label}>
-                      <div className="flex items-baseline justify-between gap-4 text-sm">
-                        <span className={r.ours ? "font-semibold" : "text-muted-foreground"}>{r.label}</span>
-                        <span className="tabular font-medium">{r.cell.estimate.toFixed(1)} apples</span>
-                      </div>
-                      <div className="mt-2 h-2.5 rounded-full bg-muted">
-                        <div
-                          className={r.ours ? "h-full rounded-full bg-cobalt" : "h-full rounded-full bg-foreground/25"}
-                          style={{ width: `${(r.cell.estimate / max) * 100}%` }}
-                        />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-6 text-xs text-muted-foreground">Fuji-SfM dataset. Intervals and every other setting are on the benchmark page.</p>
-              </figure>
-            ) : (
-              <p className="rounded-[22px] border border-dashed border-border p-8 text-muted-foreground">
-                Benchmark numbers appear here once a run has produced them.
-              </p>
-            )}
+          <h2 id="proof" className="font-display text-4xl font-semibold sm:text-5xl">
+            What we have measured
+          </h2>
+          <p className="mt-4 max-w-2xl text-muted-foreground">{pivotA.finding.split(". ")[0]}.</p>
+          <ByKChart />
+          <Link href="/research" className="mt-6 inline-flex font-medium text-cobalt underline-offset-4 hover:underline">
+            Read the research
+          </Link>
+        </section>
+
+        <section aria-label="Who it is for" className="mx-auto max-w-6xl px-5 pt-28">
+          <div className="grid gap-6 md:grid-cols-3">
+            {AUDIENCES.map((a) => (
+              <div key={a.id} id={a.id} className="border-t border-border pt-6">
+                <h2 className="font-display text-2xl font-semibold">{a.title}</h2>
+                <p className="mt-3 text-muted-foreground">{a.body}</p>
+                <Link href={a.href} className="mt-4 inline-flex font-medium text-cobalt underline-offset-4 hover:underline">
+                  {a.cta}
+                </Link>
+              </div>
+            ))}
           </div>
         </section>
 
