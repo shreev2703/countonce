@@ -1097,3 +1097,11 @@ Pivot A v4 (LOSO folds, 144 v4 rows, 0 errors) is complete and committed (`resul
 
 ## 2026-12-12: G4 synthetic part (E7), CountOnce-Match v3 on SparseCount-Synth val
 - v3 (3 seeds) beats v2 and v4 on identical val inputs: assoc F1 0.967 vs 0.58 / 0.60, count error 4.6 vs 41.5 / 22.7 (CIs in docs/REPORT.md, non-overlapping). Trained and scored on the same synthetic generator with clean detections, so this is in-distribution only. **The real-data part of G4 waits on H1 and is not decided here; the earlier Fuji recommendation (not met) is unchanged.** Test split untouched. Checkpoint v002 registered, not promoted. Training ran on CPU because E4 held the GPU.
+
+## 2026-12-12: Z-MORNING-2 refresh (E1-E7) — open (owner: Shreev for G-B/G-C; next session for E4/E5/v5)
+- **G-A part 1: NOT met** (v4 MAPE 47.5% k=10, 72.9% k=20). E6 diagnosed, v5 pre-registered, **not run**. **G-A part 2: moot, and unscored** (E4 not finished). **G-B: not measured** (no hosted instance). **G-C: not measured** (no own captures). G4 synthetic part: v3 beats v2/v4 on Synth val (in-distribution); real part waits on H1.
+- **E4 `[!]` in progress:** `tmux e4run` still running at 08:10 (`results/sparsecount_synth/runs.csv.partial`, 1518 run files). Not done: no submission covers 79/79 test scenes, no REPORT table, no G-A part 2 note. Next: wait for it to finish, write submissions through `bench.sparsecount`, commit with per-domain MAPE and bootstrap CIs.
+- **E5 `[!]` blocked on the GPU** (section above); run after E4. Root cause of any incremental/batch gap not established.
+- **v5 rerun queued** after E4 and E5 (needs a `--config/--out` option on `bench.v4_loso`).
+- **Env hazard:** `.venv` has numpy 1.26.4 after an earlier `uv run` (pyarrow ImportErrors; 3 test files uncollectable, 8 failures at E7). Restore numpy 2 when the GPU job is idle; do not use `uv run`.
+

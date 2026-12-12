@@ -85,6 +85,13 @@ evidence about real-model accuracy.
 - Built and tested only against fake workers or local fixtures: `/v1` count API (B1), MCP server (B2), `/status` ops (B3), capture PWA (B4), collections (B5), corrections (B6), live result page (B7), incremental engine (A5; RTX 5070 latency only), NBV in simulation (A7), calibrated ranges on available data (A8), collection estimator (A9). None is real-model-tested on real photos through Modal.
 - Own-capture ingest (A13), VLM baseline (A12, free-tier, SparseCount test and FruitNeRF real) and Fuji appendix (A14: gate passes for the west overview, R1 stops at the per-window rotation gate, R5 not run) are in; Fuji cells remain pre-fix.
 
+## Update 2026-12-12 (Z-MORNING-2, E1-E7)
+
+- **G-A part 1 still NOT met, G-A part 2 moot and unscored, G-B and G-C not measured.** E6 diagnosed v4 at k=20 (apple: 90% of duplicates are fragmented multi-view tracks) and pre-registered a v5 candidate (`v4_trim_frac`, default 0 = v4); no v5 run exists.
+- Association: **v3 retrained on SparseCount-Synth** (E7): synthetic-tested only, val F1 0.967 vs v2 0.58 / v4 0.60, in-distribution; checkpoint v002 registered, not promoted, not real-model-tested. The v3 Fuji cells above are the old checkpoint.
+- Leaderboard: `baseline-vlm` added (E3); scene sets differ across rows. **E4 (all methods on the 79 Synth test scenes) is running, not finished**, so no CountOnce Synth score is committed. **E5 (incremental vs batch) is blocked on the GPU**: harness and test exist, no result, no claim about the A5 "within 1 of batch" contract.
+- CI: mypy clean (E1), web e2e green (E2).
+
 ## Quarantined (`experimental/`, PLAN §28.5)
 Not on the reliable path; run with `pytest experimental`. Not in the installed package and not in
 the default test run. Bring each back when its tier starts. No claims are made about these.

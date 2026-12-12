@@ -1,3 +1,36 @@
+# Morning summary (2026-12-12, Z-MORNING-2 refresh: E1-E7)
+
+Branch `overnight/20261211`, everything committed locally, **nothing pushed or deployed**. Related: [[HANDOFF]] [[DECISIONS]], `docs/STATUS.md`, `docs/GATES.md`. The earlier Z-MORNING summary follows below unchanged; this section supersedes its gate table and blocker list where they differ.
+
+## Gates (exact status, unchanged by E1-E7)
+| Gate | Status | Evidence |
+|---|---|---|
+| **G-A part 1** | **NOT met** | v4 MAPE 47.5% at k=10, 72.9% at k=20. E6 diagnosed it (below) and pre-registered a v5 candidate, but **no v5 run exists**, so nothing changes. |
+| **G-A part 2** (SparseCount-Synth test) | **Moot, and unscored** | E4 is still running; no committed CountOnce score covers the 79 test scenes (`n_scored 9 / n_expected_test 79`). |
+| **G-B** | **NOT measured** | No hosted instance, no real Modal run. |
+| **G-C** | **NOT measured** | Zero own captures. |
+| G4 (matcher), synthetic part only | v3 beats v2/v4 on SparseCount-Synth **val**, in-distribution | Real-data part waits on capture day H1; the earlier Fuji recommendation (not met) stands. |
+
+## E1-E7 outcomes
+- **E1 [x]** CI mypy green (`mypy` 218 files, `mypy countonce` 122, 0 errors); lane files resynced.
+- **E2 [x]** Full Playwright suite: 172 pass, 4 skipped by design, 0 fail. The 4 failures were stale assertions, updated; no tests deleted.
+- **E3 [x]** `baseline-vlm` leaderboard row (gemini-3.5-flash-lite, 2026-12-12; 73/73 answered). It ranks above countonce-v4 (MAPE 42.1 vs 47.5) but on a different scene set (mostly Synth vs 9 FruitNeRF), so it is **not** a CountOnce-vs-VLM comparison.
+- **E4 [!] in progress, not done.** Detector config frozen and committed before touching test (a `dedup_threshold 0` amendment was committed before any test count was read). The run is still going in `tmux e4run` (resumable; `results/sparsecount_synth/runs.csv.partial`, 1518 run files at 08:10). No committed submission covers the 79 test scenes, so DONE WHEN is not met: no REPORT table, no G-A part 2 note. Do not start a second GPU job while it runs.
+- **E5 [!] blocked, not run.** GPU held by E4 and nothing is cached (0/12 prefix reconstructions, 0/25 detections per tree); VGGT has no CPU path. Harness `bench/incremental_vs_batch.py` and `tests/test_incremental_vs_batch.py` are ready. **No numbers; root cause not established**; three unverified hypotheses are in GATES. Run `python -m bench.incremental_vs_batch` once `tmux ls` shows no `e4run`.
+- **E6 [x]** (diagnosis only) v4 at k=20 on apple: 90% of duplicates (630.5 of 698.3) come from fragmented multi-view tracks, 10% from the single-view fallback; 75% of union attempts are refused by the reprojection check at k=20 (19% at k=3). Apple only; causal link untested. v5 `trim_frac` flag (default 0 = v4) and decision rule P1-P3 pre-registered before any run. **The v5 rerun is queued (GPU), not done.**
+- **E7 [x]** CountOnce-Match v3 retrained on SparseCount-Synth train, 3 seeds, val only (test never read): assoc F1 0.967 vs v2 0.58 / v4 0.60; count error 4.6 vs 41.5 / 22.7; CIs non-overlapping. In-distribution synthetic only. Checkpoint v002 registered, not promoted. Trained on CPU.
+
+## New `[!]` since Z-MORNING
+- **E4** (running) and **E5** (blocked on GPU). Order once the GPU is free: finish E4, then E5, then the v5 rerun.
+
+## Test state
+- Filtered pytest at E7: 1479 pass, 8 fail, 3 files uncollectable, mostly from an earlier `uv run` that re-synced `.venv` to numpy 1.26.4 (pyarrow breaks). Fix: restore numpy 2 in `.venv` when E4 is idle; do not use `uv run` here. Other failures: `test_uncertainty`, release tests. Exact counts at this refresh: 1480 pass, 7 fail, 1 error (test_zero_target setup), 3 files uncollectable, ruff clean.
+
+## Added owner step
+0. Let `e4run` finish (`tmux ls`), commit the E4 submissions, then run E5 and the v5 rerun; restore numpy 2 in `.venv`. Items 1-7 below are unchanged.
+
+---
+
 # Morning summary (2026-12-12, Z-MORNING)
 
 Branch `overnight/20261211`, everything committed locally, **nothing pushed or deployed**. Related: [[HANDOFF]] [[DECISIONS]], `docs/STATUS.md`, `docs/GATES.md`.
