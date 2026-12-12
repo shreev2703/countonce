@@ -1028,3 +1028,10 @@ Pivot A v4 (LOSO folds, 144 v4 rows, 0 errors) is complete and committed (`resul
 - Not a count-accuracy result: the real-tree counts in the CSV (57 -> 264) grow as photos are added and were not scored against GT; accuracy evidence is the synthetic known-camera tests only.
 
 **Update 2026-12-11 (D8):** `make reproduce-fruitnerf` now rebuilds the nine-tree results via Pivot A (CPU) instead of stopping at R7; see DEVIATIONS A16. The raw-image runner remains R7-blocked.
+
+## B1 Count API: real Modal run on a FruitNeRF tree (2026-12-11) [!] blocked on credentials
+- Done and tested without Modal: `/v1` API (`countonce/api/v1.py`, `contracts/openapi.yaml`), fake-worker e2e (`tests/test_api_v1.py`), and the Modal queue runner (`countonce/jobs/modal_runner.py`, `countonce worker --runner modal`, tested with a stubbed POST).
+- **Blocked:** `modal` is not installed and `~/.modal.toml` does not exist, so nothing was deployed and no real L4 run was made. No `/v1` result below is from real photos.
+- **To unblock (owner):** `modal setup && modal deploy deploy/modal_worker.py` (set `WORKER_TOKEN` in the `countonce-worker-token` secret). Then, on the API host: `COUNTONCE_MODAL_URL=<printed url> COUNTONCE_MODAL_TOKEN=<token> countonce worker --db jobs.db --runner modal` next to `countonce serve-api`, mint a key (`countonce jobs` / `create_api_key`), and `POST /v1/jobs` with 8-12 photos of one FruitNeRF tree (`photos_b64`). Record count vs ground truth here.
+- **Set the spend rates from the measurement:** `COUNTONCE_V1_USD_PER_JOB` / `COUNTONCE_V1_USD_PER_PHOTO` default to 0.02 / 0.01 USD (an estimate, not an invoice), daily cap 5 USD per key (`COUNTONCE_V1_DAILY_SPEND_CAP_USD`, `..._GLOBAL_DAILY_SPEND_CAP_USD`). Replace with the L4 cost per tree once a run exists. Also: the same Modal credentials unblock the A5 L4 latency column.
+- Not yet deployed anywhere: "`api/` deployed" in the B1 text means the code is deployable (`deploy/` + `serve-api`); no hosted instance exists.

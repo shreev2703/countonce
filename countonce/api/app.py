@@ -281,9 +281,11 @@ def create_app(
     sse_max_s: float = 3600.0,
     auth_secret: str | None = None,
     tracing_cfg: tracing.TracingConfig | None = None,
+    public_api: Any = None,
 ) -> FastAPI:
     """Build the app. ``store.rate_limit`` limits job *submits*; ``request_rate_limit`` limits all
-    authenticated requests per user (both give 429 with ``Retry-After``)."""
+    authenticated requests per user (both give 429 with ``Retry-After``). ``public_api`` is a
+    ``countonce.api.v1.PublicApiConfig`` for ``/v1`` (default: from ``COUNTONCE_V1_*``)."""
     svc = uploads or UploadService(store, limits=UploadLimits())
     limiter = _RequestLimiter(request_rate_limit, request_rate_window_s, time.time)
     app = FastAPI(title="CountOnce API", version="0.1.0")
@@ -651,6 +653,13 @@ def create_app(
         out = svc.finalize(session_id, body.job_id, body.prompt)
         out.pop("path", None)  # server-local path: not for clients
         return out
+
+    # -- public /v1 API (B1) ----------------------------------------------------------------
+    from countonce.api.v1 import PublicApiConfig, install_v1
+
+    app.state.spend = install_v1(
+        app, store, svc, public_api or PublicApiConfig.from_env(), job_view=_job_view
+    )
 
     # -- health ---------------------------------------------------------------------------
     @app.get("/status")

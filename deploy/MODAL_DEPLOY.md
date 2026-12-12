@@ -75,3 +75,15 @@ All enforced before the GPU runs; rejections are typed (`detail: {code, message}
 
 The web client (`web/src/lib/worker/client.ts`) mirrors these and surfaces them as `WorkerError`
 kinds `invalid`, `too_large` and `busy`.
+
+## Use it as the queue worker for the public `/v1` API
+
+The `/v1` routes (`countonce serve-api`) put jobs on the queue; a worker started with the Modal runner sends
+the sanitised photos to this endpoint and stores the returned `result.json`:
+
+```
+COUNTONCE_MODAL_URL=https://<workspace>--countonce-worker-worker-web.modal.run \
+COUNTONCE_MODAL_TOKEN=<WORKER_TOKEN> countonce worker --db jobs.db --runner modal
+```
+
+Limits and the daily spend cap are `COUNTONCE_V1_*` env vars on the API process (see `countonce/api/v1.py`).

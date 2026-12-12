@@ -249,6 +249,13 @@ def _parser() -> argparse.ArgumentParser:
         help="sqlite file; for postgres only its folder is used (outputs/uploads)",
     )
     _add_store_args(wk)
+    wk.add_argument(
+        "--runner",
+        choices=["local", "modal"],
+        default="local",
+        help="local: run the pipeline here; modal: POST to the Modal L4 worker "
+        "(COUNTONCE_MODAL_URL / COUNTONCE_MODAL_TOKEN)",
+    )
     wk.add_argument("--once", action="store_true", help="drain claimable jobs, then exit")
     wk.add_argument("--out", type=Path, help="job output root (default: <db dir>/outputs)")
     wk.add_argument("--poll", type=float, default=1.0, help="idle poll interval, seconds")
@@ -813,9 +820,19 @@ def _worker(args: argparse.Namespace, raw: list[str] | None = None) -> int:
     from countonce.monitor.tracing import TracingConfig
 
     tcfg = TracingConfig(args.tracing, args.trace_dir)
+    if args.runner == "modal":
+        from countonce.jobs.modal_runner import modal_runner
+
+        try:
+            runner = modal_runner()
+        except ValueError as exc:
+            print(f"countonce: error: {exc}", file=sys.stderr)
+            return 2
+    else:
+        runner = pipeline_runner(out)
     worker = Worker(
         store,
-        pipeline_runner(out),
+        runner,
         tracing_cfg=tcfg,
         blobs=blobs,
         out_root=out if blobs else None,
