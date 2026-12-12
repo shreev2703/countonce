@@ -42,6 +42,17 @@ class InstanceModel(_Strict):
     n_views: int
     conf: float = Field(ge=0.0, le=1.0)
     possibly_moving: bool = False
+    tri_angle_deg: float | None = None
+    reproj_err_rel: float | None = None
+    seen_once: bool = False
+
+
+class CoverageModel(_Strict):
+    score: float = Field(ge=0.0, le=1.0)
+    n_azimuth: int
+    n_elevation: int
+    bins_hit: int
+    n_cameras: int
 
 
 class MatchEvidenceModel(_Strict):
@@ -110,12 +121,14 @@ class ResultV11(ResultV1):
 
 
 class ResultV12(ResultV11):
-    """1.2 documents the ``moving_objects`` warning and the ERR_MOVING_SCENE refusal (A4).
+    """1.2: A4 ``moving_objects`` warning / ERR_MOVING_SCENE refusal, A6 uncertainty fields.
 
-    No new fields: ``possibly_moving`` and ``warnings`` already existed.
+    Additive and optional: per-instance ``tri_angle_deg``, ``reproj_err_rel``, ``seen_once`` and
+    scene ``coverage`` (absent in older files, defaults apply).
     """
 
     schema_version: str = "1.2"
+    coverage: CoverageModel | None = None
 
 
 class MarkerModel(_Strict):
@@ -126,6 +139,9 @@ class MarkerModel(_Strict):
     n_views: int
     members: list[str]
     possibly_moving: bool = False
+    tri_angle_deg: float | None = None
+    reproj_err_rel: float | None = None
+    seen_once: bool = False
 
 
 class MarkersV1(_Strict):
@@ -149,7 +165,7 @@ def _upgrade_1_0(raw: dict[str, Any]) -> dict[str, Any]:
 
 
 def _upgrade_1_1(raw: dict[str, Any]) -> dict[str, Any]:
-    """1.1 -> 1.2: version only (a new warning code, no new fields)."""
+    """1.1 -> 1.2: version only (new fields are optional with defaults)."""
     raw["schema_version"] = "1.2"
     return raw
 

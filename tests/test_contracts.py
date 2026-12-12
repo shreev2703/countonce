@@ -46,3 +46,17 @@ def test_committed_openapi_yaml_is_current():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     assert mod.main(["--check"]) == 0, "run: python scripts/export_contracts.py"
+
+
+def test_schema_documents_uncertainty_fields():
+    """A6: per-object uncertainty and scene coverage are in the contract."""
+    from countonce.schemas import InstanceModel, ResultV12
+
+    schema = json.loads((CONTRACTS / "result.schema.json").read_text())
+    inst = schema["properties"]["instances"]["items"]["properties"]
+    assert {"n_views", "conf", "tri_angle_deg", "reproj_err_rel", "seen_once"} <= set(inst)
+    cov = schema["properties"]["coverage"]
+    assert {"score", "bins_hit", "n_cameras"} <= set(cov["properties"])
+    assert "A6" in schema["x-changelog"]["1.2"]
+    assert set(inst) <= set(InstanceModel.model_fields)
+    assert "coverage" in ResultV12.model_fields

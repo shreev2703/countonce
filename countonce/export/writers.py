@@ -9,17 +9,17 @@ from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
 
-from countonce.schemas import CURRENT_VERSION, MarkersV1, ResultV11
+from countonce.schemas import CURRENT_VERSION, MarkersV1, ResultV11, ResultV12
 from countonce.types import CountResult, Detection, Frame
 
 AnyResult = CountResult | ResultV11  # both expose the fields the markers/CSV writers read
 
 
-def to_result(result: CountResult) -> ResultV11:
+def to_result(result: CountResult) -> ResultV12:
     data = result.to_dict()
     data["schema_version"] = CURRENT_VERSION
     data["per_frame_counts"] = {str(k): v for k, v in result.per_frame_counts.items()}
-    return ResultV11.model_validate(data)
+    return ResultV12.model_validate(data)
 
 
 def to_markers(result: AnyResult, scene_scale: float | None = None) -> MarkersV1:
@@ -32,6 +32,9 @@ def to_markers(result: AnyResult, scene_scale: float | None = None) -> MarkersV1
             "n_views": i.n_views,
             "members": list(i.members),
             "possibly_moving": i.possibly_moving,
+            "tri_angle_deg": i.tri_angle_deg,
+            "reproj_err_rel": i.reproj_err_rel,
+            "seen_once": i.seen_once,
         }
         for i in result.instances
     ]

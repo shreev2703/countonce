@@ -57,6 +57,7 @@ from countonce.types import (
     ModelVersions,
 )
 from countonce.types import Recon as DenseRecon
+from countonce.uncertainty import annotate as annotate_uncertainty
 from countonce.warnings import (
     assess_quality,
     moving_scene_check,
@@ -616,6 +617,7 @@ def _run(
             per_frame[ld.det.frame_id] += 1
 
     count = len(clustered.instances)
+    view_coverage = annotate_uncertainty(clustered.instances, recon.extrinsics)
     moving_warn, refuse_moving = (
         moving_scene_check(clustered.instances, config.warning_thresholds())
         if config.static_check != "off"
@@ -659,6 +661,7 @@ def _run(
         recon_cache_hit=cache_hit,
         zero_count=count == 0,
         instances=clustered.instances,
+        coverage=view_coverage,
         per_frame_counts=per_frame,
         detection_status=clustered.detection_status,
         reject_reasons=clustered.reject_reasons,

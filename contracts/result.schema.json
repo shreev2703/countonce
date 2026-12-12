@@ -4,7 +4,7 @@
   "title": "CountOnce result.json",
   "description": "Output of the engine (countonce.types.CountResult.to_dict). schema_version is bumped on any breaking or additive change; lane A bumps it and notes the change in TASKS_LANE_B.md.",
   "x-changelog": {
-    "1.2": "A4 static-scene check. No new fields. Objects the engine thinks moved between photos carry instances[].possibly_moving = true. Above 10% of objects flagged (min 5 objects) warnings[] gains code 'moving_objects' (message + fix, see x-moving-scene); above 30% the run is refused with error code ERR_MOVING_SCENE and no result.json is written. Older 1.0/1.1 documents are upgraded on load (version change only)."
+    "1.2": "A4 static-scene check. No new fields. Objects the engine thinks moved between photos carry instances[].possibly_moving = true. Above 10% of objects flagged (min 5 objects) warnings[] gains code 'moving_objects' (message + fix, see x-moving-scene); above 30% the run is refused with error code ERR_MOVING_SCENE and no result.json is written. Older 1.0/1.1 documents are upgraded on load (version change only). A6 (same release, additive, optional): instances[] gain tri_angle_deg, reproj_err_rel, seen_once; the result gains coverage (view-sphere coverage score). Absent in older files."
   },
   "x-moving-scene": {
     "warn_above_fraction": 0.10,
@@ -61,7 +61,10 @@
           "members": {"type": "array", "items": {"type": "string"}},
           "n_views": {"type": "integer", "minimum": 1},
           "conf": {"type": "number", "minimum": 0, "maximum": 1},
-          "possibly_moving": {"type": "boolean"}
+          "possibly_moving": {"type": "boolean"},
+          "tri_angle_deg": {"type": ["number", "null"], "description": "Widest angle (deg) between the viewing rays of the photos that saw this object; null with fewer than 2 views."},
+          "reproj_err_rel": {"type": ["number", "null"], "description": "Triangulation reprojection error divided by box size; null when not triangulated."},
+          "seen_once": {"type": "boolean", "description": "True when the object rests on one photo only (v4 single_view_depth_lift); no multi-view evidence."}
         }
       }
     },
@@ -119,6 +122,18 @@
         "type": "object",
         "required": ["code", "message"],
         "properties": {"code": {"type": "string"}, "message": {"type": "string"}, "fix": {"type": "string"}}
+      }
+    },
+    "coverage": {
+      "type": ["object", "null"],
+      "description": "Fraction of azimuth x elevation bins of the view sphere around the objects' centroid that hold a camera (up = mean camera up).",
+      "required": ["score", "n_azimuth", "n_elevation", "bins_hit", "n_cameras"],
+      "properties": {
+        "score": {"type": "number", "minimum": 0, "maximum": 1},
+        "n_azimuth": {"type": "integer"},
+        "n_elevation": {"type": "integer"},
+        "bins_hit": {"type": "integer"},
+        "n_cameras": {"type": "integer"}
       }
     },
     "recon_cache_hit": {"type": "boolean"},

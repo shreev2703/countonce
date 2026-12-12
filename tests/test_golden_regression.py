@@ -20,13 +20,16 @@ from tests.test_pipeline import PlaneRecon
 COUNT_RANGE = (N_OBJECTS - 1, N_OBJECTS + 1)
 
 RESULT_KEYS = {
-    "cameras", "confidence_method", "config", "count", "detection_status", "detections",
+    "cameras", "confidence_method", "config", "count", "coverage", "detection_status", "detections",
     "input_hash", "instances", "interval", "match_evidence", "model_versions",
     "negative_prompts", "oom_fallback_rung", "peak_vram_mb", "per_frame_counts", "prompt",
     "recon_cache_hit", "recon_cache_key", "reject_reasons", "schema_version", "timings",
     "warnings", "zero_count",
 }  # fmt: skip
-INSTANCE_KEYS = {"conf", "id", "members", "n_views", "possibly_moving", "size", "xyz"}
+INSTANCE_KEYS = {
+    "conf", "id", "members", "n_views", "possibly_moving", "reproj_err_rel", "seen_once",
+    "size", "tri_angle_deg", "xyz",
+}  # fmt: skip
 INTERVAL_KEYS = {"high", "level", "low", "method", "n_calibration"}
 
 

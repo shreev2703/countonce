@@ -36,6 +36,17 @@ export const Instance = z.strictObject({
   n_views: z.number().int(),
   conf: z.number().min(0).max(1),
   possibly_moving: z.boolean().default(false),
+  tri_angle_deg: z.number().nullable().optional(),
+  reproj_err_rel: z.number().nullable().optional(),
+  seen_once: z.boolean().optional(),
+});
+
+export const Coverage = z.strictObject({
+  score: z.number().min(0).max(1),
+  n_azimuth: z.number().int(),
+  n_elevation: z.number().int(),
+  bins_hit: z.number().int(),
+  n_cameras: z.number().int(),
 });
 
 export const MatchEvidence = z.strictObject({
@@ -92,6 +103,7 @@ const resultV1Shape = {
   reject_reasons: z.record(z.string(), z.string()).default({}),
   match_evidence: z.array(MatchEvidence).default([]),
   warnings: z.array(Warning).default([]),
+  coverage: Coverage.nullable().optional(),
 };
 
 export const ResultV11 = z.strictObject({
@@ -117,6 +129,9 @@ export const Marker = z.strictObject({
   n_views: z.number().int(),
   members: z.array(z.string()),
   possibly_moving: z.boolean().default(false),
+  tri_angle_deg: z.number().nullable().optional(),
+  reproj_err_rel: z.number().nullable().optional(),
+  seen_once: z.boolean().optional(),
 });
 
 // Backend `MarkersV1` is one model used for both versions (only schema_version differs).

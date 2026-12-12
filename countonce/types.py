@@ -215,6 +215,11 @@ class Instance:
     n_views: int
     conf: float  # calibrated
     possibly_moving: bool = False  # dynamic-scene flag
+    tri_angle_deg: float | None = None  # widest angle between member viewing rays (None: < 2 views)
+    reproj_err_rel: float | None = (
+        None  # triangulation residual / box size (None: not triangulated)
+    )
+    seen_once: bool = False  # True for single_view_depth_lift (no multi-view evidence)
 
     def __post_init__(self) -> None:
         if np.shape(self.xyz) != (3,):
@@ -268,6 +273,7 @@ class CountResult:
     detections: list[DetectionRecord] = field(default_factory=list)
     cameras: list[CameraRecord] = field(default_factory=list)
     warnings: list[dict[str, Any]] = field(default_factory=list)  # {code, message, fix}
+    coverage: dict[str, Any] | None = None  # view-sphere coverage around the object centroid
     recon_cache_hit: bool = False
     oom_fallback_rung: int = 0  # 0 = no fallback used
     timings: dict[str, float] = field(default_factory=dict)

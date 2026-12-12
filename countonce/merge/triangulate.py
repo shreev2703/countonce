@@ -578,6 +578,8 @@ class V4Associator:
                     n_views=len({m.frame_id for m in members}),
                     conf=conf,
                     possibly_moving=moving,
+                    reproj_err_rel=float(tr.err) if tri else None,
+                    seen_once=not tri,
                 )
             )
             best = max(members, key=lambda m: (m.ld.det.score, m.ld.det.id))
