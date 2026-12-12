@@ -38,6 +38,13 @@ class WarningThresholds:
     moving_warn_fraction: float = 0.10
     moving_refuse_fraction: float = 0.30
     moving_min_instances: int = 5  # below this many objects the fraction is too coarse to judge
+    # Refusal needs a geometrically consistent static majority (docs/DEVIATIONS.md, G6 fix): the
+    # median reprojection error / box size of the triangulated tracks seen in >= 3 views must be
+    # at most this. Above it camera-pose noise alone breaks tracks (a common-mode error looks like
+    # every object moving), so motion is not identifiable and the run only warns. Half of
+    # ``V4Config.moving_resid`` (0.3), fixed from synthetic pose-noise tests, not real data.
+    moving_max_scene_resid: float = 0.15
+    moving_min_tracks: int = 5  # tracks with >= 3 views needed to measure that noise floor
 
     @classmethod
     def from_overrides(cls, overrides: Mapping[str, float] | None) -> WarningThresholds:
@@ -66,12 +73,34 @@ def negatives_ignored_warning(detector: str, negatives: Sequence[str]) -> dict[s
     )
 
 
+def scene_noise_floor(instances: Sequence[Instance], min_tracks: int = 5) -> float | None:
+    """Median ``reproj_err_rel`` over instances triangulated from >= 3 views, or None.
+
+    Two-view tracks fit almost exactly whatever the poses, so they say nothing about pose noise.
+    None when fewer than ``min_tracks`` such instances exist or the associator reports no
+    reprojection errors (v1/v2/v3), in which case the plain A4 fraction rule applies.
+    """
+    errs = [
+        float(i.reproj_err_rel)
+        for i in instances
+        if i.reproj_err_rel is not None and i.n_views >= 3 and np.isfinite(i.reproj_err_rel)
+    ]
+    if len(errs) < max(min_tracks, 1):
+        return None
+    return float(np.median(errs))
+
+
 def moving_scene_check(
     instances: Sequence[Instance], thresholds: WarningThresholds | None = None
 ) -> tuple[dict[str, str] | None, bool]:
     """A4 static-scene rule -> ``(warning or None, refuse)``.
 
     The fraction is flagged objects / all counted objects, so it does not depend on scene scale.
+    Refusal also needs the scene's static majority to be geometrically consistent
+    (:func:`scene_noise_floor` at most ``moving_max_scene_resid``): an object that moved is only
+    distinguishable from camera-pose error against objects that did not. When the noise floor
+    is too high the run keeps its count and gets a warning that says motion could not be told
+    apart from pose noise.
     """
     th = thresholds or WarningThresholds()
     n = len(instances)
@@ -79,6 +108,16 @@ def moving_scene_check(
         return None, False
     moved = sum(i.possibly_moving for i in instances)
     frac = moved / n
+    floor = scene_noise_floor(instances, th.moving_min_tracks)
+    if frac > th.moving_warn_fraction and floor is not None and floor > th.moving_max_scene_resid:
+        return _w(
+            MOVING_OBJECTS,
+            f"{moved} of {n} objects ({frac:.0%}) do not line up across photos, but the camera "
+            f"positions themselves are noisy here (typical misfit {floor:.2f} object sizes), so "
+            "this cannot be told apart from objects moving. The count may include duplicates.",
+            "If nothing moved, add photos with more overlap between neighbours; if something "
+            "moved, retake all photos in one short session.",
+        ), False
     if frac > th.moving_refuse_fraction:
         return _w(
             MOVING_OBJECTS,

@@ -39,6 +39,10 @@ fixed:
   v4_reproj_thr: 0.5
   v4_merge_radius: 0.5
   v4_trim_frac: 0.25
+  # Protocol parity (docs/DEVIATIONS.md "G6 ERR_MOVING_SCENE"): the v4 grid ran before the A4
+  # static-scene check existed, so it never refused a run; v5 must not either. "warn" keeps the
+  # count and records the moving_objects warning. Counts are unaffected (the check only refuses).
+  static_check: warn
 grid:
 - name: e0.25_s0
   v4_epi_thr: 0.25
