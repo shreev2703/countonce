@@ -1,11 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { Cite } from "@/components/cite";
 import { PageShell } from "@/components/chrome/site-chrome";
 import { CountScroll } from "@/components/landing/count-scroll";
 import { LimitsBox } from "@/components/research/limits-box";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { ByKChart } from "@/components/research/by-k-chart";
+import { countingAvailable } from "@/lib/counting-available";
 import { listDemoScenes } from "@/lib/demo-index";
 import { pivotA } from "@/lib/pivot-a";
 
@@ -13,7 +15,7 @@ import { pivotA } from "@/lib/pivot-a";
 const STEPS = [
   {
     title: "Take a few photos",
-    body: "Walk around the tree, shelf or field and take 5 to 20 ordinary phone photos. No depth sensor, no markers.",
+    body: "Walk around the tree, shelf or field and take a handful of ordinary phone photos. No depth sensor, no markers. More is not always better yet.",
   },
   {
     title: "CountOnce rebuilds the scene",
@@ -34,7 +36,7 @@ const DOMAINS = [
 
 const AUDIENCES = [
   { id: "teams", title: "For teams", body: "Upload 3 to 5 photos, get one count with a range and the reason behind each merge. Treat it as a second opinion next to a hand count, not a replacement.", href: "/new", cta: "Start a count" },
-  { id: "developers", title: "For developers", body: "Submit photos over the HTTP API and read back counts and per-object explanations as JSON.", href: "/how-it-works", cta: "See how it works" },
+  { id: "developers", title: "For developers", body: "Submit photos over the HTTP API and read back counts and per-object explanations as JSON.", href: "/developers", cta: "Developer docs" },
   { id: "researchers", title: "For researchers", body: "The benchmark, the sweep over number of photos, the failures and the open problems are all published with the code.", href: "/research", cta: "Read the research" },
 ];
 
@@ -130,6 +132,7 @@ export default function Home() {
             What we have measured
           </h2>
           <p className="mt-4 max-w-2xl text-muted-foreground">{pivotA.finding.split(". ")[0]}.</p>
+          <Cite files="results/pivot_a_v4/finding.json" />
           <ByKChart />
           <Link href="/research" className="mt-6 inline-flex font-medium text-cobalt underline-offset-4 hover:underline">
             Read the research
@@ -142,6 +145,9 @@ export default function Home() {
               <div key={a.id} id={a.id} className="border-t border-border pt-6">
                 <h2 className="font-display text-2xl font-semibold">{a.title}</h2>
                 <p className="mt-3 text-muted-foreground">{a.body}</p>
+                {a.href === "/new" && !countingAvailable() && (
+                  <p className="mt-2 text-sm text-muted-foreground">Uploads are not switched on for this site yet.</p>
+                )}
                 <Link href={a.href} className="mt-4 inline-flex font-medium text-cobalt underline-offset-4 hover:underline">
                   {a.cta}
                 </Link>

@@ -156,7 +156,7 @@ export default function BenchmarkPage() {
                 <SynthTable rows={synth} />
               </>
             ) : (
-              <Empty />
+              <p className="mt-4 text-sm text-muted-foreground">No committed scores for this test yet.</p>
             )}
           </section>
         )}
@@ -168,8 +168,8 @@ export default function BenchmarkPage() {
           <ul className="mt-2 list-disc pl-5 text-sm text-muted-foreground">
             <li>Our own captured scenes, including scenes with none of the target object.</li>
             <li>End-to-end count variance when the photos are reordered, and results by scene type.</li>
-            <li>A vision-language model baseline.</li>
-            <li>A failure gallery, and leaderboard rows for SparseCount-Synth and VLM baselines.</li>
+            <li>SparseCount-Synth leaderboard rows for CountOnce and the per-photo baselines.</li>
+            <li>A failure gallery.</li>
           </ul>
         </section>
       </div>
