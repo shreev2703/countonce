@@ -995,3 +995,14 @@ A2b updates the paper and one-pager with the v2 vs v4 comparison, and every numb
 
 ## 2026-12-11: C8 full SparseCount render still running (not a blocker)
 - `python -m synth.sparsecount render --subset all --out data/sparsecount_full` (504 scenes, detached, resumable; log `logs/sparsecount_full.log`, stats `logs/sparsecount_full_stats.csv` written at the end). Re-run the same command to resume (a scene file that exists is not rewritten). Pilot (84 scenes) is done and committed as stats only.
+
+## 2026-12-11: Twenty-second tech-lead audit — open (owner: Shreev)
+- **State found:** `ruff check .` and `ruff format --check .` green. Filtered pytest (`-m "not slow and not gpu"`): 1402 passed, 25 skipped, 3 xfailed, 1 error. The error is the `tests/conftest.py` results guard catching the live `v4run` writing `results/pivot_a_v4/runs/*`; no test is at fault. Queued as D1 (5): skip subtrees with a live `.running` marker.
+- **In flight (not blockers):** `v4run` (Pivot A v4) at 64/144 rows; `synth.sparsecount render` at 271/504 scenes. A2 and A2b are queued as D2. D2 does nothing while the run is alive.
+- **Found:** `scripts/overnight_orchestrator.sh` uses `git add -A` for `wip:` commits. That swept `docs/design-refs/qa-2026-12-12/` into `0fb3bfc` (the C2 entry above said that folder was left for you), and the untracked `./jobs.db` will be swept next. Queued as D1. There's no `CLAUDE.md` in this checkout (it is git-ignored since M21); the rules come from `docs/MASTER_PROMPT.md`.
+- **Lane files out of sync:** `TASKS_LANE_A.md`/`TASKS_LANE_B.md` still show A1, A10, B8-B16 unticked, but the work is done. Queued as D1 (6).
+- **Queued (D1-D8, `TASKS_OVERNIGHT.md`):** hygiene, finish A2/A2b, A3 per-domain P/R, A11 SparseCount package, A5 incremental engine, A7 NBV in simulation, A8 calibrated ranges on available data, A16 reproduce targets. Lane B product work (B2 MCP, B5 collections, B12, B14, B15) comes in the next audit.
+- **Owner actions (agents can't do these; not queued):**
+  - Decide on `docs/design-refs/qa-2026-12-12/`. It is committed now (by accident). Keep it as the newer B16 evidence, or `git rm -r` it.
+  - Decide on the untracked `./jobs.db` at the repo root (Dec 11 19:32). D1 adds `*.db` to `.gitignore` and does not touch the file.
+  - Still open from the 21st audit: capture day H1 (G-C, A8 real part, A13), interviews H3 and the professor meeting H4, Modal credentials and a spend cap (B1/B3, A5 L4 latency), the full FruitNeRF extract with `fruits.obj` (SC1), the privacy model file (E7), and free-tier VLM API keys (A12).
