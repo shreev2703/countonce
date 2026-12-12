@@ -27,6 +27,10 @@ DEFAULT_CHECKPOINT = "facebook/VGGT-1B"  # non-commercial license; see README
 
 
 def pick_autocast_dtype() -> torch.dtype:
+    if not torch.cuda.is_available():
+        # CPU-only replay of cached reconstructions (the dtype is part of the cache key; every
+        # cache entry was written on an Ampere-or-newer GPU). A cache miss still fails at load().
+        return torch.bfloat16
     major, _ = torch.cuda.get_device_capability()
     return torch.bfloat16 if major >= 8 else torch.float16
 
