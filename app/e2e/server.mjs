@@ -1,5 +1,6 @@
 // Static server for app/ plus a mock of the /v1 session API, for the e2e tests and `npm run serve`.
 import { createServer } from "node:http";
+import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { dirname, extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,6 +15,24 @@ const TYPES = {
 
 /** @type {Map<string, any>} */
 const sessions = new Map();
+const REPO = join(ROOT, "..");
+const PY = process.env.COUNTONCE_PYTHON ?? (process.platform === "win32" ? "python" : join(REPO, ".venv/bin/python"));
+
+/** The real A9 estimator (countonce.collection), same handler body as POST /collections/total. */
+function collectionTotal(payload) {
+  const code = [
+    "import json,sys",
+    "from countonce.collection import *",
+    "b=json.load(sys.stdin)",
+    "try:",
+    " e=estimate_total([SpotCount(s['model_count'],s.get('model_sd',0)) for s in b['sampled']],b['n_spots'],[CalibrationSpot(c['model_count'],c['hand_count'],c.get('model_sd',0)) for c in b.get('calibration',[])],b.get('level',0.9))",
+    " print(json.dumps(e.to_dict()))",
+    "except CollectionError as x:",
+    " print(json.dumps({'error':{'code':'ERR_INVALID_INPUT','message':str(x)}})); sys.exit(3)",
+  ].join("\n");
+  const r = spawnSync(PY, ["-c", code], { cwd: REPO, input: JSON.stringify(payload), encoding: "utf8" });
+  return { status: r.status === 0 ? 200 : r.status === 3 ? 400 : 500, out: r.stdout ? JSON.parse(r.stdout) : { error: { code: "ERR_INTERNAL", message: r.stderr } } };
+}
 let failNext = 0; // answer the next N photo uploads with 503
 
 function worldCameras(n) {
@@ -71,6 +90,11 @@ const server = createServer(async (req, res) => {
     if (p === "/__mock/state") return json(res, 200, { sessions: [...sessions.values()].map((s) => ({ ...s, photos: s.photos })) });
     if (p === "/__mock/reset") sessions.clear();
     return json(res, 200, { ok: true });
+  }
+  if (p === "/collections/total" && req.method === "POST") {
+    if (req.headers.authorization !== `Bearer ${KEY}`) return err(res, 401, "ERR_AUTH", "bad API key");
+    const r = collectionTotal(JSON.parse((await body(req)).toString() || "{}"));
+    return json(res, r.status, r.out);
   }
   if (p.startsWith("/v1/") || /^\/jobs\/[^/]+\/result$/.test(p)) {
     if (req.headers.authorization !== `Bearer ${KEY}`) return err(res, 401, "ERR_AUTH", "bad API key");

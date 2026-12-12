@@ -3,6 +3,7 @@ import { Coverage, SECTORS, headingFromEvent, sectorOf } from "./coverage.js";
 import { loadSettings, resultUrl, saveSettings } from "./config.js";
 import { suggestNextView } from "./nbv.js";
 import { assessFrame } from "./quality.js";
+import { CollectionStore, newKv } from "./collections.js";
 import { IdbStore, MemoryStore, UploadQueue } from "./queue.js";
 
 const $ = (id) => document.getElementById(id);
@@ -269,6 +270,21 @@ function bindExemplar() {
   });
 }
 
+// ---- collections: ?spot=<collectionId>:<spotId> stores this capture's result on that spot ---
+const spotRef = new URLSearchParams(location.search).get("spot")?.split(":") ?? null;
+
+async function saveSpotResult(job) {
+  let r = null;
+  for (let i = 0; i < 40 && !r; i++) {
+    const s = await state.api.getSession(state.session.id);
+    if (s.latest?.status === "done" && s.latest.result?.count != null) r = s.latest.result;
+    else if (s.latest?.status === "failed") break;
+    else await new Promise((res) => setTimeout(res, 1500));
+  }
+  if (!r) throw new Error("The count is not ready yet. Tap Done again in a moment.");
+  await new CollectionStore({ kv: newKv() }).recordResult(spotRef[0], spotRef[1], { count: r.count, interval: r.interval ?? null, jobId: job });
+}
+
 // ---- done ---------------------------------------------------------------------------------
 async function onDone() {
   $("done").disabled = true;
@@ -283,6 +299,10 @@ async function onDone() {
     const s = await state.api.finish(state.session.id);
     localStorage.removeItem(SESSION_KEY);
     const job = s.latest_job_id ?? state.lastJob;
+    if (spotRef) {
+      await saveSpotResult(job);
+      return location.assign(`collections.html?c=${encodeURIComponent(spotRef[0])}`);
+    }
     location.assign(resultUrl(settings.web, job));
   } catch (e) {
     setHint(`${e.message}${e.tip ? ` ${e.tip}` : ""}`);
@@ -329,6 +349,9 @@ function init() {
   $("conn").open = !settings.key; // first run: show the connection fields
   $("api").value = settings.api;
   $("web").value = settings.web;
+  if (spotRef) {
+    new CollectionStore({ kv: newKv() }).get(spotRef[0]).then((c) => { if (c && !$("prompt").value) $("prompt").value = c.label ?? ""; });
+  }
   $("begin").addEventListener("click", begin);
   $("shutter").addEventListener("click", onShutter);
   $("done").addEventListener("click", onDone);

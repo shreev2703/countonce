@@ -1,0 +1,14 @@
+.page { padding: max(20px, env(safe-area-inset-top)) 20px 40px; max-width: 640px; margin: 0 auto; position: static; }
+body { overflow: auto; height: auto; }
+.page a { color: var(--accent); }
+.card { border: 1px solid #333; border-radius: 12px; padding: 12px 14px; margin: 10px 0; background: #15181d; }
+.card h3 { margin: 0 0 4px; }
+.muted { color: var(--muted); }
+.total { font-size: 1.6rem; font-weight: 700; }
+.spot { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.spot .actions { display: flex; gap: 8px; }
+.spot button, .spot a.btn { min-height: 40px; padding: 0 12px; font-size: .9rem; }
+a.btn { display: inline-flex; align-items: center; border: 1px solid #444; border-radius: 12px; background: #1b1f26; color: var(--fg); text-decoration: none; }
+.badge { font-size: .75rem; padding: 2px 8px; border-radius: 999px; background: #2a2f38; }
+.badge.cal { background: var(--accent); color: #111; }
+.page button.primary { margin-top: 1rem; }

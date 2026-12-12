@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0d10">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="collections.css">
+  <title>CountOnce Collections</title>
+</head>
+<body>
+  <main class="page" data-testid="collections">
+    <p><a href="index.html">Capture</a></p>
+    <h1>Collections</h1>
+    <section id="list" data-testid="list"></section>
+    <details id="new-collection" open>
+      <summary>New collection</summary>
+      <label for="c-name">Name</label><input id="c-name" data-testid="c-name" type="text" autocomplete="off">
+      <label for="c-label">What do you count?</label><input id="c-label" data-testid="c-label" type="text" autocomplete="off" placeholder="e.g. apples">
+      <label for="c-n">How many spots in total?</label><input id="c-n" data-testid="c-n" type="number" min="1" inputmode="numeric">
+      <button id="c-create" data-testid="c-create" class="primary">Create collection</button>
+      <p id="c-error" class="error" role="alert" hidden></p>
+    </details>
+    <section id="detail" data-testid="detail" hidden></section>
+  </main>
+  <script type="module" src="src/collections-ui.js"></script>
+</body>
+</html>

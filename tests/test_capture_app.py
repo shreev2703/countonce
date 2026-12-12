@@ -43,3 +43,27 @@ def test_node_unit_tests_pass() -> None:
         ["node", "--test", "test/"], cwd=APP, capture_output=True, text=True, timeout=120
     )
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+
+
+def test_collections_page_is_wired_into_the_shell() -> None:
+    html = (APP / "collections.html").read_text()
+    assert 'src="src/collections-ui.js"' in html
+    sw = (APP / "sw.js").read_text()
+    for name in (
+        "collections.html",
+        "collections.css",
+        "src/collections.js",
+        "src/collections-ui.js",
+    ):
+        assert name in sw
+        assert (APP / name).is_file()
+
+
+def test_collection_csv_header_matches_documented_columns() -> None:
+    js = (APP / "src" / "collections.js").read_text()
+    header = re.search(r"CSV_HEADER = \[(.*?)\]", js, re.S)
+    assert header
+    cols = re.findall(r'"([^"]+)"', header.group(1))
+    doc = (APP.parent / "docs" / "COLLECTIONS.md").read_text()
+    for c in cols:
+        assert f"`{c}`" in doc, c

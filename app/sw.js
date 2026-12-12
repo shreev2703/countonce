@@ -1,8 +1,9 @@
 // App-shell cache so the capture screen opens with no signal. API calls are never cached.
-const CACHE = "countonce-capture-v1";
+const CACHE = "countonce-capture-v2";
 const SHELL = [
   "./", "index.html", "styles.css", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",
   "src/main.js", "src/quality.js", "src/coverage.js", "src/queue.js", "src/api.js", "src/nbv.js", "src/config.js",
+  "collections.html", "collections.css", "src/collections.js", "src/collections-ui.js",
 ];
 
 self.addEventListener("install", (e) => {

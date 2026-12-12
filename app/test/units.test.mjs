@@ -89,3 +89,47 @@ test("result url", () => {
   assert.equal(resultUrl("https://x.io/", "a b"), "https://x.io/jobs/a%20b");
   assert.equal(resultUrl("", "j1"), "/jobs/j1");
 });
+
+import { CollectionStore, MemoryKv, calibrationCandidates, sdFromInterval, toCsv, toJson, totalRequest } from "../src/collections.js";
+
+test("collections: spots, optional GPS, per-spot results, calibration split, request body", async () => {
+  const st = new CollectionStore({ kv: new MemoryKv(), now: () => "2026-01-01T00:00:00Z" });
+  const c = await st.create({ name: "Orchard", label: "apples", nSpots: 3 });
+  const a = await st.addArea(c.id, "North");
+  const s1 = await st.addSpot(c.id, { areaId: a.id, name: "T1", gps: { lat: 1, lon: 2, accuracy: 5 } });
+  const s2 = await st.addSpot(c.id, { name: "T2", gps: { lat: NaN, lon: 2 } });
+  const s3 = await st.addSpot(c.id, {});
+  assert.equal(s2.gps, null);
+  assert.equal(s3.name, "Spot 3");
+  await assert.rejects(() => st.addSpot(c.id, { name: "extra" }), /only 3 spots/);
+  await assert.rejects(() => st.addSpot(c.id, { areaId: "nope", name: "x" }), /No such area/);
+  assert.equal(totalRequest(await st.get(c.id)), null);
+  await assert.rejects(() => st.setHandCount(c.id, s1.id, 5), /camera first/);
+  const iv = { low: 8, high: 12, level: 0.9 };
+  await st.recordResult(c.id, s1.id, { count: 10, interval: iv, jobId: "j1" });
+  await st.recordResult(c.id, s2.id, { count: 20 });
+  await st.setHandCount(c.id, s1.id, 12);
+  const req = totalRequest(await st.get(c.id));
+  assert.equal(req.n_spots, 3);
+  assert.deepEqual(req.sampled, [{ model_count: 20, model_sd: 0 }]);
+  assert.equal(req.calibration[0].hand_count, 12);
+  assert.ok(Math.abs(req.calibration[0].model_sd - 4 / (2 * 1.645)) < 1e-9);
+  assert.deepEqual(calibrationCandidates(await st.get(c.id)).map((s) => s.id), [s2.id]);
+  await assert.rejects(() => st.setHandCount(c.id, s2.id, 1.5), /whole number/);
+  await st.saveTotal(c.id, { total: 40, interval: { low: 30, high: 50, level: 0.9 } });
+  await st.recordResult(c.id, s3.id, { count: 5 });
+  assert.equal((await st.get(c.id)).total, null, "a new result invalidates the saved total");
+  assert.equal(sdFromInterval(null), 0);
+});
+
+test("collections: CSV quotes fields, JSON carries a format tag", async () => {
+  const st = new CollectionStore({ kv: new MemoryKv(), now: () => "t" });
+  const c = await st.create({ name: 'Mum, "Dad"', nSpots: 1 });
+  const s = await st.addSpot(c.id, { name: "a\nb" });
+  await st.recordResult(c.id, s.id, { count: 3, interval: { low: 2, high: 4, level: 0.9 } });
+  const full = await st.get(c.id);
+  const csv = toCsv(full);
+  assert.match(csv, /^collection,area,spot,/);
+  assert.ok(csv.includes('"Mum, ""Dad""",,"a\nb"'));
+  assert.equal(JSON.parse(toJson(full)).format, "countonce-collection/1");
+});
