@@ -203,12 +203,12 @@ export default function Home() {
                         photos each. Lower is better. True cameras
                         help, but v4 still trails the largest single-photo count.
                       </p>
-                      <dl className="mt-4 space-y-3" data-testid="scope-synth-bars">
+                      <ul className="mt-4 space-y-3" data-testid="scope-synth-bars" aria-label="MAPE on the matched scenes">
                         {bars.map((b) => (
-                          <div key={b.method}>
+                          <li key={b.method}>
                             <div className="flex items-baseline justify-between gap-3 text-sm">
-                              <dt className={b.method === "baseline-max" ? "text-ink" : "text-muted-foreground"}>{b.label}</dt>
-                              <dd className="tabular text-ink">{b.mape.toFixed(1)}%</dd>
+                              <span className={b.method === "baseline-max" ? "text-ink" : "text-muted-foreground"}>{b.label}</span>
+                              <span className="tabular text-ink">{b.mape.toFixed(1)}%</span>
                             </div>
                             <div aria-hidden className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
                               <div
@@ -216,9 +216,9 @@ export default function Home() {
                                 style={{ width: `${(100 * b.mape) / barMax}%` }}
                               />
                             </div>
-                          </div>
+                          </li>
                         ))}
-                      </dl>
+                      </ul>
                       <Cite files="bench/sparsecount/submissions/synth_only_pooled.csv" />
                       <Link href="/benchmark#matched" className="link mt-auto self-start pt-5 text-sm">
                         See the full comparison
