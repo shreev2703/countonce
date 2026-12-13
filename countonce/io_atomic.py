@@ -106,7 +106,7 @@ def atomic_write_csv(
             dw.writeheader()
             dw.writerows(rows)  # type: ignore[arg-type]
         else:
-            csv.writer(fh).writerows(rows)  # type: ignore[arg-type]
+            csv.writer(fh).writerows(rows)
 
 
 @contextmanager

@@ -205,7 +205,7 @@ def _build_base_detector(config: Config) -> Detector:
         # CountGD++ (MIT, HF nikigoli/CountGDPlusPlus): native negative text + visual exemplars.
         from countonce.detect.countgdpp import CountGDPPDetector
 
-        return CountGDPPDetector(**config.detector_options)  # type: ignore[return-value]
+        return CountGDPPDetector(**config.detector_options)
     if config.detector == "countgd":
         from countonce.errors import PlannedComponentError
 

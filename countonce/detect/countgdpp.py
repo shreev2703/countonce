@@ -93,14 +93,12 @@ class CountGDPPDetector:
         self.device = device
         self.floor = float(floor)
         self.negative_texts = [str(t).strip() for t in negative_texts if str(t).strip()]
-        self.negative_exemplars = [
-            {"path": Path(e["path"]), "box": [float(v) for v in e["box"]]}
-            for e in negative_exemplars
+        self.negative_exemplars: list[tuple[Path, list[float]]] = [
+            (Path(e["path"]), [float(v) for v in e["box"]]) for e in negative_exemplars
         ]
-        for e in self.negative_exemplars:
-            x0, y0, x1, y1 = e["box"]
-            if not (0 <= x0 < x1 and 0 <= y0 < y1):
-                raise ValueError(f"negative exemplar box must be xyxy pixels, got {e['box']}")
+        for _, box in self.negative_exemplars:
+            if len(box) != 4 or not (0 <= box[0] < box[2] and 0 <= box[1] < box[3]):
+                raise ValueError(f"negative exemplar box must be xyxy pixels, got {box}")
         self._model = model
         self._count = count_fn
         self.compile_mode = "off"  # optim.configure_inference sets it; no compile path yet
@@ -112,9 +110,7 @@ class CountGDPPDetector:
             "revision": self.revision,
             "floor": self.floor,
             "negative_texts": sorted(self.negative_texts),
-            "negative_exemplars": [
-                [_file_sha(e["path"]), e["box"]] for e in self.negative_exemplars
-            ],
+            "negative_exemplars": [[_file_sha(path), box] for path, box in self.negative_exemplars],
         }
 
     # ------------------------------------------------------------------ model
@@ -155,8 +151,8 @@ class CountGDPPDetector:
         from PIL import Image
 
         groups: dict[Path, list[list[float]]] = {}
-        for e in self.negative_exemplars:
-            groups.setdefault(e["path"], []).append(e["box"])
+        for path, box in self.negative_exemplars:
+            groups.setdefault(path, []).append(box)
         boxes, images = [], []
         for path, bxs in groups.items():
             with Image.open(path) as im:
