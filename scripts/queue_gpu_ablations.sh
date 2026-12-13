@@ -31,8 +31,12 @@ step() {
   if [ $rc -eq 0 ]; then echo "DONE $name" >> "$LOG"; else note "FAIL $name rc=$rc"; fi
   return $rc
 }
-v6_arm() {  # the five v5 commands for one v6 arm, in one locked bash chain
-  local arm=$1 cfg=configs/ablate_v6_$1.yaml
+v6_arm() {  # the v5 commands for one v6 arm, in one locked bash chain
+  # `v4_loso select` writes the chosen folds back into --config with yaml.safe_dump, which drops the
+  # comments; it therefore works on a copy, and the committed pre-registration stays byte-identical.
+  local arm=$1 cfg=results/ablate_v6_$1/config.yaml
+  mkdir -p "results/ablate_v6_$arm"
+  [ -f "$cfg" ] || cp "configs/ablate_v6_$arm.yaml" "$cfg"
   step "v6_$arm" bash -c "set -e
     $PY -m bench.v4_loso run --config $cfg --out results/ablate_v6_$arm
     $PY -m bench.v4_loso select --config $cfg --out results/ablate_v6_$arm

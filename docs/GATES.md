@@ -1167,3 +1167,13 @@ Pivot A v4 (LOSO folds, 144 v4 rows, 0 errors) is complete and committed (`resul
 - **G6 in progress:** `tmux v5run` launched 15:22 with the five commands from the E6 entry chained (`logs/v5_run.log`, ends with `V5_PIPELINE_DONE`). Measured about 0.6 grid rows/min over the first hour (35 rows, all ok), so expect about 18 h for the 648-row grid plus the 144-run Pivot A step. **P1-P3 not evaluated; G-A part 1 stays NOT met.** When `V5_PIPELINE_DONE` is in the log: read `results/pivot_a_v5/per_tree.csv` (P1: apple k=20 <= apple k=10 + 0.10) and `results/pivot_a_v5/before_after.csv` (P2: co_v4_vggt k=20 mean <= 62.9; P3: k=3/5/10 <= 68.1 / 60.6 / 50.5); success only if all three; commit the whitelisted v5 files and add REPORT "v5 (trim)". If the chain fails, `logs/v5_run.log` shows which step; every step is resumable.
 - **G7 queued behind G6:** code done and tested (`0b28eb2`: `sparsecount_bundle`, 2-scene CPU fixture test, `scripts/run_failure_sources.py sparsecount`, val only, k in {3,5,6}). A detached chain starts `tmux g7run` after `v5run` exits (`logs/g7_failure_sources.log`, writes `results/failure_sources_sparsecount{.json,_rows.csv}`). Its estimated-geometry arm is a perturbed oracle (1 deg, 3% translation, 4% depth scale), not VGGT, because the VGGT recon lives on a different pixel grid than the fixture oracle; this is stated in the output note. Smoke run (2 val scenes, k=3) is consistent with E4: oracle detections remove 27-31 of 28-32 MAE, oracle geometry 1-5. Not a result; the full run decides.
 - **Phase 1-2:** `scripts/scout_intel.py` (zero model tokens) wrote `docs/intel/{papers_3d_counting,oss_benchmarks,design_benchmarks}.md`; `docs/TOP_1_PERCENT_ROADMAP.md` ranks 5 falsifiable G-A upgrades with ablation commands, 5 product upgrades and a `web/` cut list (copy at `~/countonce-ui/docs/UI_BRIEF.md`, uncommitted in that worktree). `web/` untouched.
+
+## Correction (2026-12-12, top-1% review): G2 known-camera comparison
+
+The G2 entry above compares countonce-v4 on all 79 test scenes (131%, includes the 9 FruitNeRF scenes) with
+known-camera v4 on the 70 Synth scenes only (126%), and concludes the detector dominates. On the same 70 Synth scenes
+(`bench/sparsecount/submissions/synth_only_pooled.csv`, `scripts/pool_synth_scores.py`) v4 is 140.1% and known-camera
+v4 125.6% (v2: 224.5% to 129.8%), so geometry is a real error source; known-camera v4 still stays above Max (97.3%)
+and Median (79.5%), so the detector still bounds the score. G-A part 2 remains **NOT met**; no number in the G2
+scores changes. REPORT E4 and paper §8 are corrected; the G2 entry is left as written (append-only log).
+

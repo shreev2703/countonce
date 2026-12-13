@@ -39,7 +39,8 @@ from bench.v4_apple_merges import label_by_centre
 RUNS = Path("results/pivot_a_v4/v4_runs.csv")
 OUT_DIR = Path("results/v4_k20_diagnosis")
 APPLE = "fruitnerf_synth_apple"
-FALLBACK_REASONS = ("reproj_reject", "same_frame_cannot_link")
+# robust_eject: v6 accepted the union but ejected this box (it ends as its own track); never in v4
+FALLBACK_REASONS = ("reproj_reject", "same_frame_cannot_link", "robust_eject")
 
 
 def visible_fruits(ts: Any, fruits: np.ndarray, views: list[int], radius_m: float) -> set[int]:
@@ -123,6 +124,7 @@ def mechanism(res: dict[str, Any]) -> dict[str, Any]:
     ev = res["match_evidence"]
     nrej = sum(e["reason"] == "reproj_reject" for e in ev)
     ncan = sum(e["reason"] == "same_frame_cannot_link" for e in ev)
+    nej = sum(e["reason"] == "robust_eject" for e in ev)
     ndet = len(res["detections"])
     return {
         "n_instances": n, "n_detections": ndet, "n_singleton_instances": len(single),
@@ -130,6 +132,7 @@ def mechanism(res: dict[str, Any]) -> dict[str, Any]:
         "fallback_detection_share": round(len(single) / max(ndet, 1), 4),
         "n_edges": len(ev), "edges_reproj_rejected": nrej, "edges_cannot_link": ncan,
         "reproj_reject_share": round(nrej / max(len(ev), 1), 4),
+        "edges_robust_ejected": nej, "refused_share": round((nrej + nej) / max(len(ev), 1), 4),
     }  # fmt: skip
 
 

@@ -316,7 +316,7 @@ class V6Associator(V4Associator):
         size = np.array([d.size for d in dets])
         before = after = None
         for rnd in range(cfg.refine_rounds):
-            # geometric schedule from refine_coarse_scale down to 1 (e.g. 4, 2, 1 for 3 rounds)
+            # geometric schedule from refine_coarse_scale down to 1 (3, 1.73, 1 for the defaults)
             n_r = max(cfg.refine_rounds - 1, 1)
             scale = cfg.refine_coarse_scale ** (max(n_r - rnd, 0) / n_r)
             tracks = [t for t in self._pass(cams, dets, scale, "msac") if len(t.views) >= 3]

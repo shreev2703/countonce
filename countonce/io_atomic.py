@@ -42,6 +42,22 @@ def _fsync_dir(directory: Path) -> None:
         os.close(fd)
 
 
+def _target_mode(target: Path) -> int:
+    """The target's permission bits, or 0o666 minus the umask for a new file. The umask is read
+    from /proc (no process-wide ``os.umask`` flip, which races with other threads)."""
+    try:
+        return target.stat().st_mode & 0o777
+    except FileNotFoundError:
+        pass
+    try:
+        for line in Path("/proc/self/status").read_text().splitlines():
+            if line.startswith("Umask:"):
+                return 0o666 & ~int(line.split()[1], 8)
+    except OSError:
+        pass
+    return 0o644
+
+
 @contextmanager
 def atomic_open(
     path: str | Path, mode: str = "w", encoding: str | None = "utf-8", newline: str | None = None
@@ -56,16 +72,10 @@ def atomic_open(
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".tmp", dir=target.parent)
+    kw: dict[str, Any] = {} if "b" in mode else {"encoding": encoding, "newline": newline}
     try:
-        try:
-            perm = target.stat().st_mode & 0o777
-        except FileNotFoundError:
-            umask = os.umask(0)
-            os.umask(umask)
-            perm = 0o666 & ~umask
-        os.fchmod(fd, perm)
-        kw: dict[str, Any] = {} if "b" in mode else {"encoding": encoding, "newline": newline}
-        with os.fdopen(fd, mode, **kw) as fh:
+        with os.fdopen(fd, mode, **kw) as fh:  # owns fd from here, so it is closed on any error
+            os.fchmod(fh.fileno(), _target_mode(target))
             yield fh
             fh.flush()
             os.fsync(fh.fileno())

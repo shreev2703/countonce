@@ -267,10 +267,11 @@ def refine_poses(
 
     ``tracks`` lists box indices (into ``box_view``/``uv``/``size``) per track, ``x0`` (T,3) the
     tracks' initial points. Residuals: reprojection error per box coordinate in box sizes
-    (Huber, scale ``huber``), plus Gaussian priors on each correction (``prior_rot_deg`` degrees,
-    ``prior_centre`` of the normalised camera spread). The priors fix the gauge (a global
-    rotation or shift of everything leaves the reprojections unchanged) and keep views with few
-    tracks where they were.
+    (Huber, scale ``huber``), plus priors on each correction (``prior_rot_deg`` degrees,
+    ``prior_centre`` of the normalised camera spread). ``least_squares`` applies one loss to every
+    residual, so the priors are Gaussian only within ``huber`` prior-sigmas and linear beyond.
+    The priors fix the gauge (a global rotation or shift of everything leaves the reprojections
+    unchanged) and keep views with few tracks where they were.
     """
     v_n = len(r)
     t_n = len(tracks)

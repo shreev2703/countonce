@@ -129,7 +129,9 @@ class CountGDPPDetector:
             from countgdpp import CountGDPlusPlus, count  # type: ignore[import-not-found]
         except ImportError as e:  # pragma: no cover - environment dependent
             raise ModelUnavailableError(f"CountGD++ code not importable from {repo}: {e}") from e
-        model = CountGDPlusPlus.from_pretrained(self.repo_id).to(self.device).eval()
+        pin = {} if self.revision is None else {"revision": self.revision}  # code and weights agree
+        model = CountGDPlusPlus.from_pretrained(self.repo_id, **pin)
+        model = model.to(self.device).eval()
         self._model, self._count = model, count
         return model, count
 

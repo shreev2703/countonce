@@ -71,7 +71,7 @@ Protocol for every item, no exceptions: **v5 (`configs/pivot_a_v5.yaml`) is eval
   ```
   (`--randomize` on `scripts/e7_match_sparsecount.py` and `--checkpoint/--out` on `bench.match_v3_real` are the flags to add.)
 
-**Precondition, not ranked:** on SparseCount-Synth the detector, not association, decides the score (true cameras: 126% vs 131%). Until the detector's false positives on the 96 px renders are fixed (re-render at a higher resolution or recalibrate on val), no association upgrade can pass G-A part 2. Do that before re-reading the test split.
+**Precondition, not ranked:** on SparseCount-Synth the detector bounds the score: on the same 70 Synth test scenes true cameras lower v4 from 140.1% to 125.6%, still above Max 97.3% (`bench/sparsecount/submissions/synth_only_pooled.csv`). Until the detector's false positives on the 96 px renders are fixed (re-render at a higher resolution or recalibrate on val), no association upgrade can pass G-A part 2. Do that before re-reading the test split.
 
 **Also open from this session:** the incremental engine counts stale objects (E5). Count only objects supported by the latest reconstruction and re-check against batch on `results/incremental_vs_batch_rec/*.npz` (CPU) before the capture app shows a live count.
 

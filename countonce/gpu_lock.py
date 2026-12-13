@@ -79,6 +79,16 @@ def gpu_lock(
     ``wait=False`` raises :class:`GpuBusyError` at once if it is held; ``wait=True`` polls every
     ``poll_s`` seconds until it is free or ``timeout`` seconds have passed.
     """
+    with _locked_fd(label, wait=wait, timeout=timeout, poll_s=poll_s, path=path):
+        yield path or lock_path()
+
+
+@contextmanager
+def _locked_fd(
+    label: str, *, wait: bool, timeout: float | None, poll_s: float = 5.0, path: Path | None = None
+) -> Iterator[int]:
+    """The locked file descriptor (shared by any child it is passed to: flock follows the open
+    file description, so the lock lives until every holder has exited)."""
     p = path or lock_path()
     p.parent.mkdir(parents=True, exist_ok=True)
     fd = os.open(p, os.O_RDWR | os.O_CREAT, 0o644)
@@ -95,7 +105,7 @@ def gpu_lock(
         record = {"pid": os.getpid(), "label": label, "since": time.strftime("%FT%T%z")}
         os.ftruncate(fd, 0)
         os.pwrite(fd, (json.dumps(record) + "\n").encode(), 0)
-        yield p
+        yield fd
     finally:
         os.close(fd)
 
@@ -121,20 +131,27 @@ def wait_for_tmux(sessions: Sequence[str], poll_s: float = 60.0) -> None:
 
 
 def run(cmd: Sequence[str], label: str, wait: bool, timeout: float | None) -> int:
-    """Run ``cmd`` while holding the lock; forward SIGINT/SIGTERM; return its exit code."""
-    with gpu_lock(label, wait=wait, timeout=timeout):
+    """Run ``cmd`` while holding the lock and return its exit code (128 + signal if killed).
+
+    The child inherits the locked descriptor, so the lock stays held while the job runs even if
+    this wrapper is killed. The child runs in its own session, so a terminal Ctrl-C reaches it
+    once, forwarded from here (SIGINT, SIGTERM and SIGHUP are forwarded).
+    """
+    with _locked_fd(label, wait=wait, timeout=timeout) as fd:
         print(f"[gpu_lock] acquired for: {label}", flush=True)
-        proc = subprocess.Popen(list(cmd))
+        proc = subprocess.Popen(list(cmd), pass_fds=(fd,), start_new_session=True)
 
         def forward(signum: int, _frame: object) -> None:
             proc.send_signal(signum)
 
-        old = {s: signal.signal(s, forward) for s in (signal.SIGINT, signal.SIGTERM)}
+        sigs = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+        old = {s: signal.signal(s, forward) for s in sigs}
         try:
-            return proc.wait()
+            rc = proc.wait()
         finally:
             for s, h in old.items():
                 signal.signal(s, h)
+        return 128 - rc if rc < 0 else rc
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -262,8 +262,9 @@ planned runs are pre-registered in `docs/ABLATIONS_V6.md`.
 | **CountGD++**, arXiv 2512.23351 | open-world counting with positive and negative text and visual exemplars; returns boxes and scores | detector `countgdpp` (`countonce/detect/countgdpp.py`), CPU-tested with a fake `count` | `nikigoli/CountGDPlusPlus` MIT, not gated |
 | **VGGT-Omega**, arXiv 2605.15195 | successor to VGGT (CVPR 2026) | candidate backbone; not wired | NOASSERTION on GitHub; unverified, do not ship |
 
-Why these four. The SparseCount-Synth controls (REPORT E4: v4 131% vs 126% with true cameras) say the detector, not
-geometry, bounds accuracy there, which is CountGD++'s job. The k = 20 diagnosis says feed-forward pose error defeats
+Why these four. On the 70 SparseCount-Synth test scenes even true cameras and depth leave v4 at 125.6%, above Max
+(97.3%) and Median (79.5%) (`bench/sparsecount/submissions/synth_only_pooled.csv`), so the detector bounds accuracy
+there, which is CountGD++'s job. The k = 20 diagnosis says feed-forward pose error defeats
 fixed gates on real trees, which MapAnything (metric scale) and v6 (closed-loop pose refinement) address from two
 sides. FruitNeRF++ remains the dense-capture reference the sparse-view claim is made against.
 

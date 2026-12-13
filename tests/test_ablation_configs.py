@@ -77,3 +77,20 @@ def test_own_capture_methods_are_frozen_and_predict_uses_k10(tmp_path, monkeypat
     assert own_capture.predict() == 0
     got = (tmp_path / "predictions.csv").read_text().splitlines()
     assert got == ["scene_id,method,pred,k", "a,max,5.0,10", "b,max,3.0,5"]
+
+
+def test_queue_never_lets_select_rewrite_a_committed_config():
+    q = (ROOT / "scripts/queue_gpu_ablations.sh").read_text()
+    body = q[q.index("v6_arm() {") : q.index("\n}\n", q.index("v6_arm() {"))]
+    assert 'cp "configs/ablate_v6_$arm.yaml" "$cfg"' in body
+    assert "--config configs/" not in body and "cfg=results/ablate_v6_" in body
+
+
+def test_sota_smoke_finds_real_fruitnerf_images():
+    tree = ROOT / "data/fruitnerf/FruitNeRF_Dataset/tree_01/images"
+    if not tree.is_dir():
+        pytest.skip("FruitNeRF data not present")
+    src = (ROOT / "bench/ablate_sota.py").read_text()
+    assert "FruitNeRF_Dataset/tree_01/images" in src and "suffix.lower()" in src
+    imgs = [p for p in tree.iterdir() if p.suffix.lower() in {".jpg", ".jpeg", ".png"}]
+    assert len(imgs) >= 3

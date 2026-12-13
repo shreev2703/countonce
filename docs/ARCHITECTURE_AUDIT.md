@@ -40,10 +40,11 @@ flags motion only when the refined scene makes it identifiable. On the synthetic
 80-86% of v4's duplicates at 1 deg but only 21-45% at 2.4 deg, VGGT's measured level, where the count still grows
 with k; the camera refinement carries almost all of the gain. It is a candidate, not a solution. The pre-registered FruitNeRF LOSO run decides (docs/ABLATIONS_V6.md).
 
-Second-ranked error source, by evidence rather than architecture: the **detector**. On SparseCount-Synth test,
-countonce-v4 131% vs 126% with true cameras (`bench/sparsecount/submissions/scores.csv`); GroundingDINO's best val
-box F1 is 0.32 (`configs/sparsecount/detector_frozen.yaml`). No association change can pass G-A part 2 until recall
-rises; CountGD++ is wired for exactly that (`countonce/detect/countgdpp.py`). The G7 "oracle detections remove 27-31
+Second-ranked error source, by evidence rather than architecture: the **detector**. On the same 70 SparseCount-Synth
+test scenes, true cameras and depth lower v4 from 140.1% to 125.6% (v2: 224.5% to 129.8%), so geometry is a real
+error source there too, but even with true geometry v4 stays above Max (97.3%) and Median (79.5%) (`bench/sparsecount/submissions/synth_only_pooled.csv`);
+GroundingDINO's best val box F1 is 0.32 (`configs/sparsecount/detector_frozen.yaml`). No association change is
+likely to pass G-A part 2 until the detector improves; CountGD++ is wired for exactly that (`countonce/detect/countgdpp.py`). The G7 "oracle detections remove 27-31
 of 28-32 MAE" figure is a **2-scene smoke run**, not a result; the full `g7run` decides.
 
 ## 2. Numerical flaws

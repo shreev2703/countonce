@@ -1,0 +1,11 @@
+method,k,n_scenes,mape,signed_error,mae
+baseline-max,5,70,97.3,-4.7,23.0
+baseline-median,5,70,79.5,-11.5,21.7
+baseline-sum,5,70,482.7,79.7,84.4
+baseline-tracking,5,70,97.5,-33.3,33.3
+baseline-vlm,10,70,41.5,-9.8,12.8
+countonce-v2,5,70,224.5,25.9,44.1
+countonce-v2-knowncam,5,70,129.8,6.4,28.6
+countonce-v3,5,70,480.3,79.0,84.1
+countonce-v4,5,70,140.1,7.7,29.1
+countonce-v4-knowncam,5,70,125.6,3.8,26.3

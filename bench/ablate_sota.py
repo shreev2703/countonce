@@ -13,7 +13,8 @@ test, and the test split is read once per adopted method by ``bench.sparsecount_
 Pre-registered (committed before any run, 2026-12-12):
 
 * **countgdpp-pr.** The question is the detector-recall ceiling the G2/G7 evidence points at
-  (countonce-v4 131% vs 126% with true cameras on Synth test). Same protocol as the frozen
+  (on the 70 Synth test scenes v4 is 140.1%, 125.6% with true cameras, still above Max 97.3%;
+  bench/sparsecount/submissions/synth_only_pooled.csv). Same protocol as the frozen
   GroundingDINO threshold (``configs/sparsecount/detector_frozen.yaml``): pooled box F1 at IoU
   0.5 over every val frame, on the same grid plus CountGD++'s own 0.23. Arms: ``text`` (the
   domain prompt) and ``text_neg`` (plus one distractor per domain fixed below, chosen before any
@@ -23,7 +24,8 @@ Pre-registered (committed before any run, 2026-12-12):
   val, each detector at its own val-best threshold, against Sum/Max/Median with the same
   detector. Reported, never used to pick anything.
 * **mapanything.** FruitNeRF, 9 trees, k in {3, 5, 10} (the 8 GB laptop GPU caps k), even sample,
-  v4 at its LOSO fold settings, backbone ``vggt`` vs ``mapanything`` (Apache checkpoint).
+  v4 at the single modal LOSO cell of ``configs/v4.yaml`` for every tree, backbone ``vggt`` vs
+  ``mapanything`` (Apache checkpoint).
   Outcomes: MAPE per k, and metric sanity (median triangulated object size in metres; real
   fruit is 0.04-0.10 m). Success: median size inside [0.03, 0.15] m on >= 7 of 9 trees and
   MAPE at every k no more than 5 points above VGGT's. MapAnything is not adopted on counts alone.
@@ -63,15 +65,20 @@ def _val_only(split: str) -> str:
     return split
 
 
+_MODEL: list[Any] = []  # one CountGD++ load, shared by every arm and domain
+
+
 def _detector(arm: str, domain: str) -> Any:
     from bench.sparsecount_synth import CACHE
     from countonce.detect.cache import CachedDetector, DetectionCache
     from countonce.detect.countgdpp import CountGDPPDetector
 
     negs = [DISTRACTORS[domain]] if arm == "text_neg" else []
-    return CachedDetector(
-        CountGDPPDetector(floor=0.05, negative_texts=negs), DetectionCache(CACHE / "detect")
-    )
+    det = CountGDPPDetector(floor=0.05, negative_texts=negs)
+    if not _MODEL:
+        _MODEL.extend(det._load())
+    det._model, det._count = _MODEL
+    return CachedDetector(det, DetectionCache(CACHE / "detect"))
 
 
 def countgdpp_pr(split: str = "val") -> int:
@@ -262,10 +269,10 @@ def smoke() -> int:
         "peak_mb": round(torch.cuda.max_memory_allocated() / 2**20),
     }
     torch.cuda.empty_cache()
-    imgs = (
-        sorted(Path("data/fruitnerf/tree_01").rglob("*.png"))[:3]
-        or sorted(Path("data/fruitnerf/tree_01").rglob("*.jpg"))[:3]
-    )
+    tree = ROOT / "data/fruitnerf/FruitNeRF_Dataset/tree_01/images"
+    imgs = sorted(p for p in tree.iterdir() if p.suffix.lower() in {".jpg", ".jpeg", ".png"})[:3]
+    if len(imgs) < 3:
+        raise SystemExit(f"smoke needs 3 images under {tree}, found {len(imgs)}")
     t0 = time.perf_counter()
     torch.cuda.reset_peak_memory_stats()
     rec = MapAnythingMethod().reconstruct(imgs)

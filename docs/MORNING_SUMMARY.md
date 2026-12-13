@@ -7,7 +7,7 @@ no GPU job was started. Live checklist: [TOP1_PROGRESS](TOP1_PROGRESS.md). Super
 | Gate | Status | Evidence |
 |---|---|---|
 | **G-A part 1** | **NOT met** | v4 47.5% at k=10, 72.9% at k=20; v5 rerun still running (P1-P3 not evaluated). |
-| **G-A part 2** | **NOT met** | Synth test k=5: v4 131% vs Max 95% / Median 81%; true cameras 126%, frozen v3 432%. |
+| **G-A part 2** | **NOT met** | 79 test scenes, k=5: v4 131% vs Max 95% / Median 81%, frozen v3 432%. Same 70 Synth scenes: v4 140%, with true cameras 126%, still above Max 97% (`synth_only_pooled.csv`). |
 | **G-B / G-C** | **NOT measured** | no hosted instance; no own captures (runbook ready). |
 
 ## What was built tonight (all CPU-tested, nothing run on real data)

@@ -129,3 +129,40 @@ def test_gpu_lock_cli_runs_returns_code_and_refuses_when_held(lockdir, capsys):
         if holder.stdout is not None:
             holder.stdout.close()
     assert gpu_lock.main(["run", "--", sys.executable, "-c", "exit(0)"]) == 0  # freed by death
+
+
+def test_gpu_lock_child_keeps_the_lock_when_the_wrapper_dies(lockdir, tmp_path):
+    env = {**os.environ, "COUNTONCE_LOCK_DIR": str(lockdir), "PYTHONPATH": str(REPO)}
+    flag = tmp_path / "child_started"
+    child = (
+        "import os, pathlib, time; "
+        f"pathlib.Path({str(flag)!r}).write_text(str(os.getpid())); time.sleep(30)"
+    )
+    wrapper = subprocess.Popen(
+        [sys.executable, "-m", "countonce.gpu_lock", "run", "--", sys.executable, "-c", child],
+        env=env,
+        stdout=subprocess.DEVNULL,
+    )
+    try:
+        deadline = time.monotonic() + 20
+        while not (flag.exists() and flag.read_text()) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert flag.exists()
+        wrapper.kill()  # SIGKILL: no chance to forward anything
+        wrapper.wait()
+        assert gpu_lock.holder() is not None  # the orphaned job still holds the GPU
+    finally:
+        if flag.exists() and flag.read_text():
+            try:
+                os.kill(int(flag.read_text()), 9)
+            except ProcessLookupError:
+                pass
+    deadline = time.monotonic() + 10
+    while gpu_lock.holder() is not None and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert gpu_lock.holder() is None
+
+
+def test_gpu_lock_run_reports_a_signal_death_as_128_plus_signal(lockdir):
+    code = "import os, signal; os.kill(os.getpid(), signal.SIGTERM)"
+    assert gpu_lock.run([sys.executable, "-c", code], "sig", wait=False, timeout=None) == 143

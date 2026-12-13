@@ -53,7 +53,8 @@ v5 (`results/pivot_a_v5/before_after.csv`, written when the running G6 sweep end
 - **P3** 9-scene mean MAPE at k=3, 5 and 10 no more than 3 points above best at the same k.
 - Adopt v6 only if `full` passes all three. The single-switch arms are mechanism evidence and are never selected
   from. Mechanism check (reported, not a gate): refused-union share at k=20 on apple below 50%
-  (`results/v6_k20_diagnosis_full/mechanism_all_scenes.csv`). G-A part 1 is still judged only by GATES.
+  (column `refused_share` = reproj_reject + robust_eject edges over all edges, in
+  `results/v6_k20_diagnosis_full/mechanism_all_scenes.csv`). G-A part 1 is still judged only by GATES.
 
 Development evidence, synthetic only (not a result; it is why the candidate exists). 30 objects at the real tree's
 spacing, 3 seeds, no appearance, every camera rotated by N(0, sigma) degrees about its centre. Mean over-count:
@@ -74,14 +75,16 @@ by 80-86%; at 2.4 deg (VGGT's measured level) by 21-45%, and the count **still g
 would fail P1 at 2.4 deg. All 30 objects are static, so every motion flag is false: v6 raises far fewer than
 v4 but not zero at 1 deg (19-26 at k >= 10), and none at k=20, 2.4 deg because the noise is then not identifiable.
 These are the reasons the real-data run is pre-registered with `static_check: warn` and is not expected to pass
-by default. v6 association is 4-14x slower than v4 (19 s per k=20 run at 2.4 deg).
+by default. v6 association is 3.5-16x slower than v4 (19 s per k=20 run at 2.4 deg).
 
 ## 2. CountGD++ on SparseCount-Synth val (detector recall)
 
-**Hypothesis.** On SparseCount-Synth the detector, not association, bounds the score: countonce-v4 131% MAPE vs
-126% with true cameras on test (`bench/sparsecount/submissions/scores.csv`), and GroundingDINO's best val box F1
+**Hypothesis.** On SparseCount-Synth the detector bounds the score. On the same 70 Synth test scenes, true cameras
+and depth lower countonce-v4 from 140.1% to 125.6% MAPE, yet it stays above Max (97.3%) and Median (79.5%)
+(`bench/sparsecount/submissions/synth_only_pooled.csv`); geometry matters but cannot make v4 competitive alone. GroundingDINO's best val box F1
 is 0.3242 (P 0.33, R 0.32; `configs/sparsecount/detector_frozen.yaml`). CountGD++ (arXiv 2512.23351; MIT;
-`countonce/detect/countgdpp.py`) adds negative text and visual exemplars.
+`countonce/detect/countgdpp.py`) adds negative text and visual exemplars. (Hypothesis text corrected the same day,
+before any run: it first compared v4 on 79 scenes with known-camera v4 on 70. The decision rule is unchanged.)
 
 - `countgdpp-pr`: pooled box P/R/F1 at IoU 0.5 over every **val** frame, GroundingDINO's grid plus CountGD++'s own
   0.23. Arms `text` and `text_neg` (one distractor per domain, fixed in `bench/ablate_sota.py` before any output).
