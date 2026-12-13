@@ -21,6 +21,10 @@ results/*
 results/sparsecount_synth/*
 !results/sparsecount_synth/runs.csv
 !results/sparsecount_synth/v3_runs.csv
+!results/v6_synthetic/
+results/v6_synthetic/*
+!results/v6_synthetic/runs.csv
+!results/v6_synthetic/summary.csv
 !results/pivot_a/
 results/pivot_a/*
 !results/pivot_a/sweep.csv
@@ -138,3 +142,7 @@ scratch/
 
 # single-writer locks next to sweep CSVs (countonce.io_atomic.exclusive_writer)
 *.csv.lock
+
+# SOTA env and pinned third-party clones (scripts/setup_sota_env.sh)
+.venv-sota/
+third_party/

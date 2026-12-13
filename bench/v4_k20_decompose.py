@@ -137,9 +137,17 @@ def _mean_rows(rows: list[dict[str, Any]], keys: list[str]) -> dict[str, float]:
     return {k: round(float(np.mean([r[k] for r in rows])), 3) for k in keys}
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+
+    global OUT_DIR
+    ap = argparse.ArgumentParser(prog="python -m bench.v4_k20_decompose")
+    ap.add_argument("--runs", type=Path, default=RUNS, help="runs CSV (default: committed v4)")
+    ap.add_argument("--out", type=Path, default=OUT_DIR, help="output dir")
+    a = ap.parse_args(argv)
+    OUT_DIR = a.out
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    runs = [r for r in csv.DictReader(RUNS.open()) if r["status"] == "ok"]
+    runs = [r for r in csv.DictReader(a.runs.open()) if r["status"] == "ok"]
     ts = load_true_scene("apple")
     fruits = cached_fruits("apple", Path("results/k20_diagnosis"))
     vol = np.load("results/k20_diagnosis/gt_fruits_apple.npz")["blob_volume"]

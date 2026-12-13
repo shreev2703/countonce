@@ -1,0 +1,68 @@
+# v6 ablation `refine`: PRE-REGISTERED 2026-12-12, before any v6 run on real data.
+# Single switch: robust per-view camera refinement only (v4 gate and max rule).
+# Protocol: identical to configs/pivot_a_v5.yaml (same 9 scenes, views 3/5/10/20, even + 1 random sample,
+# seed 0, 9-cell epi_thr x sim_weight grid, per held-out scene the cell with the lowest mean MAPE over the
+# OTHER eight scenes, ties to the earlier cell). Only `assoc: v6` and the v6_* switches differ; the v5 trim is
+# off (v6 replaces it). Defaults fixed a priori: alpha 0.01, gate cap 1.0 box sizes, outlier fraction 0.25.
+# `folds:` stays empty until `bench.v4_loso select` fills it. No SparseCount-Synth test read.
+#
+# Decision rule (docs/ABLATIONS_V6.md), on held-out LOSO MAPE only; "best" = the better of v4
+# (results/pivot_a_v4/before_after.csv) and v5 (results/pivot_a_v5/before_after.csv) at each k:
+#   P1  apple k=20 MAPE <= apple k=10 MAPE + 0.10.
+#   P2  9-scene mean MAPE at k=20 at least 10 points below best at k=20.
+#   P3  9-scene mean MAPE at k=3, 5, 10 no more than 3 points above best at the same k.
+#   Mechanism check (reported, not a gate): refused-union share at k=20 on apple below 50%.
+# Only the `full` arm can be adopted; single-switch arms are mechanism evidence and are never selected from.
+protocol: v4_loso
+candidate: v6_refine
+views:
+- 3
+- 5
+- 10
+- 20
+random_samples: 1
+even_sample: true
+seed: 0
+fixed:
+  assoc: v6
+  backbone: vggt
+  appearance_model: dinov2_vits14
+  v4_reproj_thr: 0.5
+  v4_merge_radius: 0.5
+  static_check: warn
+  v6_refine_poses: true
+  v6_gate_mode: fixed
+  v6_robust: none
+  v6_alpha: 0.01
+  v6_gate_cap: 1.0
+  v6_outlier_frac: 0.25
+  v6_attach_ejected: true
+grid:
+- name: e0.25_s0
+  v4_epi_thr: 0.25
+  v4_sim_weight: 0.0
+- name: e0.25_s0.5
+  v4_epi_thr: 0.25
+  v4_sim_weight: 0.5
+- name: e0.25_s1
+  v4_epi_thr: 0.25
+  v4_sim_weight: 1.0
+- name: e0.5_s0
+  v4_epi_thr: 0.5
+  v4_sim_weight: 0.0
+- name: e0.5_s0.5
+  v4_epi_thr: 0.5
+  v4_sim_weight: 0.5
+- name: e0.5_s1
+  v4_epi_thr: 0.5
+  v4_sim_weight: 1.0
+- name: e1_s0
+  v4_epi_thr: 1.0
+  v4_sim_weight: 0.0
+- name: e1_s0.5
+  v4_epi_thr: 1.0
+  v4_sim_weight: 0.5
+- name: e1_s1
+  v4_epi_thr: 1.0
+  v4_sim_weight: 1.0
+folds: {}
