@@ -1,6 +1,6 @@
 "use client";
 
-import { Line, OrbitControls, Text } from "@react-three/drei";
+import { Html, Line, OrbitControls, Text } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -21,9 +21,11 @@ import {
   type Vec3,
 } from "@/lib/result-view/model";
 import { sightingPlan, type MergeProgress } from "@/lib/result-view/merge";
+import type { NextView } from "@/lib/result-view/live";
+import type { ObjectProof } from "@/lib/result-view/proof";
 import type { MarkersDoc } from "@/lib/schemas/result";
 
-export type ViewCommand = { kind: "reset" | "top" | "camera" | "object"; id?: number; n: number };
+export type ViewCommand = { kind: "reset" | "top" | "camera" | "object" | "ghost"; id?: number; n: number };
 
 export interface ViewerProps {
   xyz: Float32Array;
@@ -46,6 +48,14 @@ export interface ViewerProps {
   selectedCamera: number | null;
   command: ViewCommand;
   reducedMotion: boolean;
+  /** Objects passing the photo scrubber and failure lens; null draws all of them. */
+  visible: ReadonlySet<number> | null;
+  /** Photos 0..photos-1 are in play (the scrubber). */
+  photos: number;
+  /** Sightlines for the selected object; null when off or nothing is selected. */
+  proof: ObjectProof | null;
+  /** Suggested next photo, drawn as a ghost camera. */
+  ghost: NextView | null;
   onSelectObject: (id: number | null) => void;
   onHoverObject: (id: number | null) => void;
   onSelectCamera: (view: number) => void;
@@ -365,6 +375,82 @@ function Frustum({
   );
 }
 
+const INLIER_COLOR = "#8ea2ff";
+const REFUSED_COLOR = "#ff6b6b";
+const GHOST_COLOR = "#d8b4fe";
+/** Refused candidates drawn per object; the panel lists the same ones. */
+const REFUSED_DRAWN = 3;
+
+function PxLabel({ at, text, color }: { at: Vec3; text: string; color: string }) {
+  return (
+    <Html position={at} center zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
+      <span
+        data-testid="ray-label"
+        style={{ color, borderColor: color }}
+        className="whitespace-nowrap rounded-full border bg-[#0e1424]/90 px-1.5 py-px text-[11px] font-medium tabular-nums"
+      >
+        {text}
+      </span>
+    </Html>
+  );
+}
+
+/**
+ * Lines from each observing camera to the triangulated centroid (solid), and to the best refused
+ * candidates (dashed red: camera to where that sighting lifted to, then to the centroid).
+ */
+function Sightlines({ proof, cameras }: { proof: ObjectProof; cameras: CameraPose[] }) {
+  const byView = new Map(cameras.map((c) => [c.view, c]));
+  const along = (from: Vec3, to: Vec3, t: number): Vec3 => [0, 1, 2].map((k) => from[k]! + (to[k]! - from[k]!) * t) as Vec3;
+  return (
+    <group>
+      {proof.observations.map((o, i) => {
+        const cam = byView.get(o.view);
+        if (!cam) return null;
+        return (
+          <group key={o.det}>
+            <Line points={[cam.center, proof.centroid]} color={INLIER_COLOR} lineWidth={2} />
+            {o.errorPx !== null && <PxLabel at={along(cam.center, proof.centroid, 0.3 + (i % 3) * 0.12)} text={`${o.errorPx.toFixed(1)} px`} color={INLIER_COLOR} />}
+          </group>
+        );
+      })}
+      {proof.refusals.slice(0, REFUSED_DRAWN).map((r, i) => {
+        const cam = byView.get(r.otherView);
+        if (!cam || !r.otherXyz) return null;
+        return (
+          <group key={r.other}>
+            <Line points={[cam.center, r.otherXyz, proof.centroid]} color={REFUSED_COLOR} lineWidth={1.2} dashed dashSize={0.04} gapSize={0.025} />
+            <PxLabel at={along(cam.center, r.otherXyz, 0.55 + i * 0.1)} text={`refused ${r.reprojectionPx.toFixed(0)} px`} color={REFUSED_COLOR} />
+          </group>
+        );
+      })}
+      <mesh position={proof.centroid} renderOrder={12}>
+        <sphereGeometry args={[0.012, 16, 12]} />
+        <meshBasicMaterial color="#ffffff" depthTest={false} />
+      </mesh>
+    </group>
+  );
+}
+
+/** A dashed frustum where the next photo would be taken, with the object centre it looks at. */
+function GhostCamera({ ghost, like, depth }: { ghost: NextView; like: CameraPose; depth: number }) {
+  const corners = useMemo(() => {
+    const forward = new THREE.Vector3(...ghost.target).sub(new THREE.Vector3(...ghost.center)).normalize();
+    const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(...like.up)).normalize();
+    const up = new THREE.Vector3().crossVectors(right, forward);
+    return frustumCorners({ ...like, center: ghost.center, forward: forward.toArray() as Vec3, up: up.toArray() as Vec3 }, depth * 2);
+  }, [ghost, like, depth]);
+  const edges: Vec3[][] = [...corners.map((c) => [ghost.center, c]), [...corners, ...corners.slice(0, 1)]];
+  return (
+    <group>
+      {edges.map((pts, i) => (
+        <Line key={i} points={pts} color={GHOST_COLOR} lineWidth={1.8} dashed dashSize={0.04} gapSize={0.025} />
+      ))}
+      <PxLabel at={ghost.center} text="next photo (suggested)" color={GHOST_COLOR} />
+    </group>
+  );
+}
+
 const FLIGHT_SECONDS = 0.9;
 
 interface Flight {
@@ -390,7 +476,11 @@ function CameraRig({
   radius,
   frame,
   reducedMotion,
+  ghost,
+  proof,
 }: {
+  proof: ObjectProof | null;
+  ghost: NextView | null;
   frame: ReturnType<typeof sceneFrame>;
   command: ViewCommand;
   cameras: CameraPose[];
@@ -433,9 +523,27 @@ function CameraRig({
         const look = pos.clone().add(new THREE.Vector3(...cam.forward).multiplyScalar(pos.distanceTo(c)));
         goal = { pos, look, fov: cameraFovDeg(cam) };
       }
+    } else if (command.kind === "ghost" && ghost) {
+      // Step back from the ghost along its own line of sight so its frustum stays in frame.
+      const look = new THREE.Vector3(...ghost.target);
+      const pos = new THREE.Vector3(...ghost.center).sub(look).multiplyScalar(1.6).add(look).addScaledVector(new THREE.Vector3(...frame.up), radius * 0.3);
+      goal = { pos, look, fov: 50 };
     } else if (command.kind === "object") {
       const m = markers.find((x) => x.id === command.id);
-      if (m) {
+      const rayCams = proof && proof.id === command.id ? cameras.filter((x) => proof.views.includes(x.view)) : [];
+      if (m && rayCams.length) {
+        // Stand to the side of the sightlines, far enough back to hold the object and its cameras.
+        const points = [new THREE.Vector3(...m.xyz), ...rayCams.map((x) => new THREE.Vector3(...x.center))];
+        const look = new THREE.Box3().setFromPoints(points).getCenter(new THREE.Vector3());
+        const reach = Math.max(...points.map((p) => p.distanceTo(look)));
+        const ray = points[1]!.clone().sub(points[0]!).normalize();
+        const up = new THREE.Vector3(...frame.up);
+        const sideways = new THREE.Vector3().crossVectors(ray, up).normalize();
+        if (sideways.dot(from.fromPos.clone().sub(from.fromLook)) < 0) sideways.negate();
+        const dir = sideways.addScaledVector(up, 0.45).normalize();
+        const distance = (reach * 1.35) / Math.tan(THREE.MathUtils.degToRad(25)) / Math.min(1, camera.aspect);
+        goal = { pos: look.clone().addScaledVector(dir, distance), look, fov: 50 };
+      } else if (m) {
         // Keep the viewing direction, centre on the object and move in closer.
         const look = new THREE.Vector3(...m.xyz);
         const offset = from.fromPos.clone().sub(from.fromLook);
@@ -474,6 +582,17 @@ function Ready({ onReady }: { onReady: (gl: THREE.WebGLRenderer) => void }) {
 export default function Viewer(props: ViewerProps) {
   const { xyz, markers, cameras, rejected, showRejected, selectedObject, highlightObject, selectedCamera, showCameras } = props;
   const { center, radius } = useMemo(() => sceneBounds(xyz, markers), [xyz, markers]);
+  const { visible, photos, proof, ghost } = props;
+  const shownMarkers = useMemo(() => (visible ? markers.filter((m) => visible.has(m.id)) : markers), [markers, visible]);
+  const shownSightings = useMemo(
+    () => props.sightings.filter((d) => d.view < photos && (!visible || (d.objectId !== null && visible.has(d.objectId)))),
+    [props.sightings, photos, visible],
+  );
+  /** Cameras that observe or were refused by the selected object are drawn even when cameras are hidden. */
+  const proofViews = useMemo(
+    () => new Set(proof ? [...proof.views, ...proof.refusals.slice(0, REFUSED_DRAWN).map((r) => r.otherView)] : []),
+    [proof],
+  );
   const frame = useMemo(() => sceneFrame(cameras), [cameras]);
   // radius is half the scene diagonal, so 0.06 * radius is about 3% of the scene size.
   const frustumDepth = radius * 0.06;
@@ -499,13 +618,13 @@ export default function Viewer(props: ViewerProps) {
       <ambientLight intensity={0.9} />
       <directionalLight position={[3, -4, 6]} intensity={1.2} />
       <PointCloud xyz={props.xyz} rgb={props.rgb} maxPoints={props.maxPoints} />
-      {markers.map((m) => (
+      {shownMarkers.map((m) => (
         <Marker
           key={m.id}
           m={m}
           active={m.id === highlightObject}
           selected={m.id === selectedObject}
-          dimmed={(highlightObject ?? selectedObject) !== null && m.id !== highlightObject && m.id !== selectedObject}
+          dimmed={ghost !== null || ((highlightObject ?? selectedObject) !== null && m.id !== highlightObject && m.id !== selectedObject)}
           reducedMotion={props.reducedMotion}
           merge={props.merge}
           outlier={props.outliers.has(m.id)}
@@ -513,8 +632,9 @@ export default function Viewer(props: ViewerProps) {
           onHover={(on) => props.onHoverObject(on ? m.id : null)}
         />
       ))}
-      <Sightings detections={props.sightings} markers={markers} merge={props.merge} />
-      <MarkerLabels markers={markers} selectedId={selectedObject} hoverId={props.hoverObject} outliers={props.outliers} merge={props.merge} />
+      <Sightings key={shownSightings.length} detections={shownSightings} markers={markers} merge={props.merge} />
+      {/* Keyed by count: the label pass keeps refs by index. */}
+      <MarkerLabels key={`labels-${shownMarkers.length}`} markers={shownMarkers} selectedId={selectedObject} hoverId={props.hoverObject} outliers={props.outliers} merge={props.merge} />
       {showRejected &&
         rejected
           .filter((d) => d.xyz)
@@ -525,17 +645,20 @@ export default function Viewer(props: ViewerProps) {
             </mesh>
           ))}
       {cameras
-        .filter((c) => showCameras || c.view === selectedCamera)
+        .filter((c) => (c.view < photos && (showCameras || proofViews.has(c.view))) || c.view === selectedCamera)
         .map((c) => (
         <Frustum
           key={c.view}
           cam={c}
           depth={frustumDepth}
-          selected={c.view === selectedCamera}
+          selected={c.view === selectedCamera || (proof?.views.includes(c.view) ?? false)}
           onSelect={() => props.onSelectCamera(c.view)}
         />
       ))}
-      {lineMarker &&
+      {proof && <Sightlines proof={proof} cameras={cameras} />}
+      {ghost && cameras[0] && <GhostCamera ghost={ghost} like={cameras[0]} depth={frustumDepth} />}
+      {!proof &&
+        lineMarker &&
         lineViews.map((v) => {
           const cam = cameras.find((c) => c.view === v);
           return cam ? (
@@ -551,6 +674,8 @@ export default function Viewer(props: ViewerProps) {
         radius={radius}
         frame={frame}
         reducedMotion={props.reducedMotion}
+        ghost={ghost}
+        proof={proof}
       />
     </Canvas>
   );

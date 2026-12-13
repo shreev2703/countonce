@@ -1,5 +1,5 @@
 /** Small corner key for the 3D view: what each dot and ring means. */
-export function Legend({ hasOutliers }: { hasOutliers: boolean }) {
+export function Legend({ hasOutliers, rays = false }: { hasOutliers: boolean; rays?: boolean }) {
   const item = "flex items-center gap-1.5";
   const dot = "inline-block h-2.5 w-2.5 shrink-0 rounded-full";
   return (
@@ -25,6 +25,18 @@ export function Legend({ hasOutliers }: { hasOutliers: boolean }) {
         <span aria-hidden className={dot} style={{ background: "#dc2626", opacity: 0.5 }} />
         Discarded
       </span>
+      {rays && (
+        <>
+          <span className={item}>
+            <span aria-hidden className="inline-block h-0.5 w-2.5 shrink-0" style={{ background: "#2546f0" }} />
+            Kept sightline
+          </span>
+          <span className={item}>
+            <span aria-hidden className="inline-block w-2.5 shrink-0 border-t-2 border-dashed" style={{ borderColor: "#dc2626" }} />
+            Refused candidate
+          </span>
+        </>
+      )}
       {hasOutliers && (
         <span className={item}>
           <span aria-hidden className={dot} style={{ background: "#d946ef" }} />

@@ -21,12 +21,16 @@ import {
   objectLabel,
   stepObject,
 } from "@/lib/result-view/model";
+import { autopsy as runAutopsy, buildProofs, countsAt, formatDeepLink, parseDeepLink, photoCounts, seenByFirst, type Lens } from "@/lib/result-view/proof";
 import { useMedia } from "@/lib/use-media";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { cn } from "@/lib/utils";
 
 import { ObjectNavigator } from "./object-navigator";
 import { CountCard } from "./count-card";
+import { ExportMenu } from "./export-menu";
+import { ProofDrawer } from "./proof-drawer";
+import { Workbench } from "./workbench";
 import { Legend } from "./legend";
 import { PhotoTile } from "./photo-tile";
 import { ExplainTab, PhotosTab, TechnicalDetails, WarningsTab, type PanelCtx } from "./panels";
@@ -124,6 +128,23 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
   const rejected = useMemo(() => detections.filter((d) => d.status === "rejected"), [detections]);
   const ids = useMemo(() => scene.markers.markers.map((m) => m.id), [scene]);
   const highlightObject = hoverObject ?? selectedObject;
+
+  const proofs = useMemo(() => buildProofs(scene.result), [scene]);
+  const autopsy = useMemo(() => runAutopsy(scene.result, proofs), [scene, proofs]);
+  const counts = useMemo(() => photoCounts(scene.result, scene.comparison, scene.manifest.gt_count), [scene]);
+  const nPhotos = cameras.length;
+  const [kValue, setK] = useState<number | null>(null);
+  const k = kValue ?? nPhotos;
+  const [lens, setLens] = useState<Lens>("all");
+  const [rays, setRays] = useState(true);
+  const [ghost, setGhost] = useState(false);
+  /** Ids passing the lens and the photo scrubber. */
+  const shownIds = useMemo(() => {
+    const seen = seenByFirst(proofs, k);
+    return autopsy.ids[lens].filter((id) => seen.has(id));
+  }, [proofs, autopsy, lens, k]);
+  const visible = useMemo(() => (lens === "all" && k === nPhotos ? null : new Set(shownIds)), [lens, k, nPhotos, shownIds]);
+  const selectedProof = selectedObject === null ? null : (proofs.get(selectedObject) ?? null);
   const outliers = useMemo(() => (pts.data ? depthOutliers(pts.data.xyz, scene.markers.markers) : new Set<number>()), [pts.data, scene]);
   const narrow = useMedia(NARROW_QUERY);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -148,14 +169,51 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
     [run],
   );
 
+  /** Changing the scrubber or lens drops a selection that would no longer be drawn. */
+  const restrict = (nextLens: Lens, nextK: number) => {
+    setLens(nextLens);
+    setK(nextK);
+    if (selectedObject === null) return;
+    const views = proofs.get(selectedObject)?.views ?? [];
+    if (!autopsy.ids[nextLens].includes(selectedObject) || !views.some((v) => v < nextK)) setSelectedObject(null);
+  };
+  const toggleGhost = (on: boolean) => {
+    setGhost(on);
+    setView3d(true);
+    run(on ? "ghost" : "reset");
+  };
+
+  // Deep links (?obj=&k=&rays=&lens=&ghost=) are read once, after hydration, then kept current.
+  const [linked, setLinked] = useState(false);
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      const link = parseDeepLink(window.location.search, nPhotos, [...proofs.keys()]);
+      if (link.k !== null) setK(link.k);
+      setLens(link.lens);
+      setRays(link.rays);
+      if (link.ghost && scene.nextView) {
+        setGhost(true);
+        run("ghost");
+      }
+      if (link.obj !== null) selectObject(link.obj);
+      setLinked(true);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [nPhotos, proofs, scene, run, selectObject]);
+  useEffect(() => {
+    if (!linked) return;
+    const next = formatDeepLink({ obj: selectedObject, k, rays, lens, ghost }, nPhotos);
+    if (next !== window.location.search) window.history.replaceState(window.history.state, "", `${window.location.pathname}${next}${window.location.hash}`);
+  }, [linked, selectedObject, k, rays, lens, ghost, nPhotos]);
+
   const onKeyDown = (e: React.KeyboardEvent) => {
     if ((e.target as HTMLElement).closest("select, input")) return;
     if (e.key === "ArrowRight" || e.key === "ArrowDown") {
       e.preventDefault();
-      selectObject(stepObject(ids, selectedObject, 1));
+      selectObject(stepObject(shownIds, selectedObject, 1));
     } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
       e.preventDefault();
-      selectObject(stepObject(ids, selectedObject, -1));
+      selectObject(stepObject(shownIds, selectedObject, -1));
     } else if (e.key === "Escape") {
       setPhotoMode(null);
       setSelectedObject(null);
@@ -218,7 +276,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
   return (
     <MotionProvider>
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-8">
-        <header className="flex flex-wrap items-end justify-between gap-3">
+        <header className="relative flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-sm text-muted-foreground">
               <Link href="/demo" className="hover:text-foreground">
@@ -229,10 +287,13 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
             </p>
             <h1 className="mt-1 font-display text-3xl font-semibold first-letter:uppercase sm:text-4xl">{scene.manifest.label}</h1>
           </div>
-          <p className="rounded-full border border-border bg-white px-3 py-1 text-sm text-muted-foreground" data-testid="honesty">
-            Precomputed example.
-            {scene.provenance.synthetic && " This is a synthetic test scene, not a real photo capture."}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="rounded-full border border-border bg-white px-3 py-1 text-sm text-muted-foreground" data-testid="honesty">
+              Precomputed example.
+              {scene.provenance.synthetic && " This is a synthetic test scene, not a real photo capture."}
+            </p>
+            <ExportMenu scene={scene} cameras={cameras} proofs={proofs} autopsy={autopsy} />
+          </div>
         </header>
         {scene.provenance.fruitnerf && <FruitNerfAttribution />}
 
@@ -290,6 +351,10 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                       highlightObject={highlightObject}
                       selectedCamera={selectedCamera}
                       command={command}
+                      visible={visible}
+                      photos={k}
+                      proof={rays ? selectedProof : null}
+                      ghost={ghost ? scene.nextView : null}
                       onSelectObject={selectObject}
                       onHoverObject={setHoverObject}
                       onSelectCamera={selectCamera}
@@ -401,15 +466,18 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                     data-testid={`mode-${key}`}
                     aria-pressed={mode === key}
                     onClick={() => chooseMode(key)}
-                    className={cn("glass-btn rounded-full", mode === key && "bg-white/90 text-foreground")}
+                    className="glass-btn relative rounded-full"
                   >
-                    {label}
+                    {mode === key && (
+                      <m.span aria-hidden layoutId="mode-pill" className="absolute inset-0 rounded-full bg-white/90 shadow-sm" transition={{ type: "spring", stiffness: 480, damping: 38 }} />
+                    )}
+                    <span className="relative">{label}</span>
                   </button>
                 ))}
               </div>
               </div>
 
-              <Legend hasOutliers={outliers.size > 0} />
+              <Legend hasOutliers={outliers.size > 0} rays={rays && selectedProof !== null} />
               {highlightObject !== null && outliers.has(highlightObject) && (
                 <p
                   role="tooltip"
@@ -421,10 +489,10 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                 </p>
               )}
               {ids.length > CHIP_BAR_MAX ? (
-                <ObjectNavigator ids={ids} selected={selectedObject} onSelect={selectObject} />
+                <ObjectNavigator ids={shownIds} selected={selectedObject} onSelect={selectObject} />
               ) : (
               <div role="group" aria-label="Counted objects" className="glass absolute bottom-3 left-1/2 flex w-max max-w-[calc(100%-24px)] -translate-x-1/2 gap-1 overflow-x-auto rounded-full p-1">
-                {scene.markers.markers.map((marker) => (
+                {scene.markers.markers.filter((marker) => shownIds.includes(marker.id)).map((marker) => (
                   <button
                     key={marker.id}
                     type="button"
@@ -449,6 +517,41 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
             <p className="text-sm text-muted-foreground">
               Drag to rotate, scroll to zoom. Pick a number to fly to that object, or a photo to open it with its boxes, then stand where it was taken.
             </p>
+
+            {selectedProof && (
+              <ProofDrawer
+                proof={selectedProof}
+                base={scene.base}
+                frames={scene.manifest.frames}
+                onSelect={(id) => {
+                  restrict("all", nPhotos);
+                  selectObject(id);
+                }}
+                onClose={() => setSelectedObject(null)}
+              />
+            )}
+
+            <Workbench
+              k={k}
+              photos={nPhotos}
+              onK={(n) => restrict(lens, n)}
+              readout={countsAt(counts, proofs, k)}
+              reruns={scene.reruns}
+              autopsy={autopsy}
+              lens={lens}
+              onLens={(l) => restrict(l, k)}
+              shown={shownIds.length}
+              rays={rays}
+              onRays={(on) => {
+                setRays(on);
+                if (selectedObject !== null) run("object", selectedObject);
+              }}
+              ghost={ghost}
+              onGhost={toggleGhost}
+              nextView={scene.nextView}
+              onLookFromGhost={() => run("ghost")}
+              noAngles={scene.result.instances.every((i) => i.tri_angle_deg == null)}
+            />
 
             <div aria-label="Photo strip" role="region" className="pt-2">
               <PhotosTab ctx={ctx} onOpen={setPhotoMode} openPhoto={photoMode} />
