@@ -129,3 +129,6 @@ scratch/
 # Local job stores (sqlite)
 *.db
 !results/v4_k20_diagnosis/
+
+# Raw hero film (frames and poster are committed; the 36 MB source is not)
+web/public/hero/hero.mp4

@@ -1,16 +1,28 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { cn } from "@/lib/utils";
+
 import { AuthNav } from "./auth-nav";
 import { NavLink } from "./nav-link";
 
-/** The mark: three overlapping sightings resolving into one solid object. */
+const GITHUB = "https://github.com/shreev2703/countonce";
+
+/** The mark: two overlapping sightings resolving into one solid object. */
 export function Mark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 28 28" aria-hidden className={className}>
-      <circle cx="9" cy="14" r="6.5" fill="none" stroke="currentColor" strokeOpacity="0.28" strokeWidth="1.6" />
-      <circle cx="19" cy="14" r="6.5" fill="none" stroke="currentColor" strokeOpacity="0.28" strokeWidth="1.6" />
-      <circle cx="14" cy="14" r="6.5" fill="var(--cobalt)" />
+      <circle cx="9" cy="14" r="6.5" fill="none" stroke="currentColor" strokeOpacity="0.3" strokeWidth="1.4" />
+      <circle cx="19" cy="14" r="6.5" fill="none" stroke="currentColor" strokeOpacity="0.3" strokeWidth="1.4" />
+      <circle cx="14" cy="14" r="6.5" fill="var(--optic)" />
+    </svg>
+  );
+}
+
+function GitHubIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden className={className} fill="currentColor">
+      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
     </svg>
   );
 }
@@ -18,14 +30,16 @@ export function Mark({ className }: { className?: string }) {
 /** `auth={false}` keeps a page free of session requests (the demo works with no server APIs). */
 export function SiteHeader({ auth = true }: { auth?: boolean }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-border/70 bg-[color-mix(in_oklab,var(--paper)_78%,transparent)] backdrop-blur-xl">
-      <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-5 py-2">
-        <Link href="/" className="flex items-center gap-2 font-display text-[1.2rem] font-semibold">
-          <Mark className="h-7 w-7" />
-          CountOnce
+    <header className="fixed inset-x-0 top-0 z-40 border-b border-border bg-[rgb(5_7_13/0.72)] backdrop-blur-md backdrop-saturate-150">
+      <div className="mx-auto flex h-14 max-w-[76rem] items-center gap-3 px-4 sm:h-16 sm:gap-6 sm:px-6">
+        <Link href="/" aria-label="CountOnce home" className="flex shrink-0 items-center gap-2 text-[0.95rem] font-semibold tracking-[-0.02em] text-ink">
+          <Mark className="h-6 w-6 sm:h-7 sm:w-7" />
+          <span className="hidden sm:inline">CountOnce</span>
         </Link>
-        {/* One row from sm up; on phones the links take a second row under the brand and the CTA. */}
-        <nav aria-label="Main" className="order-last -mx-3 flex w-[calc(100%+1.5rem)] flex-wrap items-center justify-between text-sm sm:order-none sm:mx-0 sm:ml-auto sm:w-auto sm:justify-end sm:gap-1">
+        <nav
+          aria-label="Main"
+          className="-mx-1 flex min-w-0 flex-1 items-center gap-3 overflow-x-auto px-1 text-[0.8125rem] font-medium [scrollbar-width:none] sm:ml-4 sm:gap-6 sm:text-sm"
+        >
           <NavLink href="/demo" match={["/demo"]}>
             Demo
           </NavLink>
@@ -40,12 +54,15 @@ export function SiteHeader({ auth = true }: { auth?: boolean }) {
           </NavLink>
           {auth && <AuthNav />}
         </nav>
-        <a
-          href="https://github.com/shreev2703/countonce"
-          className="ml-auto inline-flex rounded-full bg-ink px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-cobalt sm:ml-0"
-        >
-          GitHub
-        </a>
+        <div className="flex shrink-0 items-center gap-2">
+          <a href={GITHUB} aria-label="GitHub" className="btn btn-secondary btn-sm !px-2.5 sm:!px-3.5">
+            <GitHubIcon className="h-4 w-4" />
+            <span className="hidden md:inline">GitHub</span>
+          </a>
+          <Link href="/demo/fruitnerf-tree-01" className="btn btn-primary btn-sm hidden lg:inline-flex">
+            Open the workbench
+          </Link>
+        </div>
       </div>
     </header>
   );
@@ -53,19 +70,19 @@ export function SiteHeader({ auth = true }: { auth?: boolean }) {
 
 export function SiteFooter() {
   return (
-    <footer className="mt-24 border-t border-border">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-10 text-sm text-muted-foreground sm:flex-row sm:items-start sm:justify-between">
+    <footer className="mt-32 border-t border-border">
+      <div className="mx-auto grid max-w-[76rem] gap-10 px-5 py-14 text-sm text-muted-foreground sm:px-6 md:grid-cols-[1fr_auto]">
         <div className="max-w-md">
-          <p className="flex items-center gap-2 font-display text-base font-semibold text-foreground">
+          <p className="flex items-center gap-2 text-base font-semibold tracking-[-0.02em] text-foreground">
             <Mark className="h-5 w-5" />
             CountOnce
           </p>
-          <p className="mt-2">
-            An open research project. Demo scenes are precomputed runs of the real pipeline, and every number
-            on this site comes from a real run.
+          <p className="mt-3 leading-relaxed">
+            An open research project. Demo scenes are precomputed runs of the real pipeline, and every number on this
+            site comes from a real run. The opening film on the home page is an atmospheric intro.
           </p>
         </div>
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-2.5 sm:grid-cols-4">
           {[
             ["/demo", "Demo"],
             ["/research", "Research"],
@@ -74,9 +91,9 @@ export function SiteFooter() {
             ["/status", "Status"],
             ["/about", "About"],
             ["/privacy", "Privacy"],
-            ["https://github.com/shreev2703/countonce", "GitHub"],
+            [GITHUB, "GitHub"],
           ].map(([href, label]) => (
-            <Link key={href} href={href!} className="hover:text-foreground">
+            <Link key={href} href={href!} className="transition-colors hover:text-foreground">
               {label}
             </Link>
           ))}
@@ -89,22 +106,27 @@ export function SiteFooter() {
 export function PageShell({
   children,
   auth = true,
+  bleed = false,
 }: {
   children: ReactNode;
-  /** @deprecated The site has one light theme; kept so existing callers compile. */
+  /** @deprecated The site has one dark theme; kept so existing callers compile. */
   obsidian?: boolean;
   auth?: boolean;
+  /** Let the first section run under the fixed header (the home film). */
+  bleed?: boolean;
 }) {
   return (
     <div>
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2"
       >
         Skip to content
       </a>
       <SiteHeader auth={auth} />
-      <main id="main">{children}</main>
+      <main id="main" className={cn(!bleed && "pt-14 sm:pt-16")}>
+        {children}
+      </main>
       <SiteFooter />
     </div>
   );

@@ -3,14 +3,13 @@ import Link from "next/link";
 import { Cite } from "@/components/cite";
 import { PageShell } from "@/components/chrome/site-chrome";
 import { FruitNerfAttribution } from "@/components/attribution";
-import { HeroStill } from "@/components/landing/hero-still";
-import { HeroStory } from "@/components/landing/hero-story";
+import { CinemaHero } from "@/components/landing/cinema-hero";
 import { LimitsBox } from "@/components/research/limits-box";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { ByKChart } from "@/components/research/by-k-chart";
 import { countingAvailable } from "@/lib/counting-available";
 import { listDemoScenes } from "@/lib/demo-index";
-import { loadHeroData, loadHeroPoints } from "@/lib/hero/data";
+import { loadHeroData } from "@/lib/hero/data";
 import { pivotA } from "@/lib/pivot-a";
 
 const STEPS = [
@@ -49,9 +48,13 @@ export default function Home() {
   const story = loadHeroData();
 
   return (
-    <PageShell>
+    <PageShell bleed>
       <MotionProvider>
-        <HeroStory data={story} demoHref={demoHref} still={<HeroStill data={story} points={loadHeroPoints(1800)} />} />
+        <CinemaHero
+          facts={{ photos: story.photos, unique: story.unique, sum: story.sum, hand: story.hand }}
+          demoHref={demoHref}
+          inspectHref={`/demo/${story.sceneId}?rays=1${story.merged[0] ? `&obj=${story.merged[0].id + 1}` : ""}`}
+        />
         <div className="mx-auto max-w-6xl px-5 pt-3">
           <FruitNerfAttribution />
         </div>

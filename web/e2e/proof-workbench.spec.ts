@@ -37,42 +37,58 @@ for (const vp of VIEWPORTS) {
   test.describe(vp.name, () => {
     test.use({ viewport: { width: vp.width, height: vp.height } });
 
-    test("hero scrubs from sightings to merged objects", async ({ page }) => {
+    test("cinema hero scrubs the film with one beat at a time", async ({ page }) => {
       const problems = watch(page);
+      const frames: string[] = [];
+      page.on("request", (r) => r.url().includes("/hero/") && frames.push(r.url()));
       await page.goto("/");
-      // Phones fetch the 3D scene on the first sign of use, so wait for hydration before giving one.
-      await page.waitForLoadState("networkidle");
-      await page.mouse.move(20, 300);
-      await expect(page.getByTestId("hero-canvas")).toHaveCSS("opacity", "1", { timeout: 20_000 });
-      await expect(page.getByTestId("hero-tally")).toHaveText("171");
-      await scrollHero(page, 1);
-      await expect(page.getByTestId("hero-tally")).toHaveText("156");
-      await expect(page.locator('[data-beat="3"]')).toBeVisible();
+      await expect(page.getByTestId("hero-poster")).toBeVisible();
+      await expect(page.getByTestId("hero-canvas")).toHaveAttribute("data-live", "true", { timeout: 15_000 });
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const shown = () =>
+        page.locator("[data-beat]").evaluateAll((els) => els.filter((e) => getComputedStyle(e).visibility === "visible" && Number(getComputedStyle(e).opacity) > 0.01).map((e) => e.getAttribute("data-beat")));
+      for (const [f, beat] of [[0.375, "1"], [0.625, "2"], [1, "3"]] as const) {
+        await scrollHero(page, f);
+        await expect(page.locator(`[data-beat="${beat}"]`)).toBeVisible();
+        await expect.poll(shown).toEqual([beat]);
+      }
       await expect(page.locator('[data-beat="0"]')).toBeHidden();
+      await expect(page.getByTestId("hero-caption")).toContainText("atmospheric intro");
+      // Frames come straight from /hero, never through the image optimiser.
+      expect(frames.some((u) => /\/hero\/frames-(desktop|mobile)\/frame_\d{4}\.webp$/.test(u))).toBe(true);
+      expect(frames.filter((u) => u.includes("/_next/image"))).toEqual([]);
       expect(await overflow(page)).toBe(0);
       expect(problems).toEqual([]);
     });
 
-    test("reduced motion: one static frame, no 3D, every caption in flow", async ({ page }) => {
+    test("reduced motion: one static film still, headline and CTAs, nothing overlapping", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       const problems = watch(page);
       const assets: string[] = [];
       page.on("request", (r) => assets.push(r.url()));
       await page.goto("/");
-      await page.mouse.move(20, 300);
       await page.mouse.wheel(0, 400);
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(1000);
       await expect(page.getByTestId("hero-canvas")).toBeHidden();
-      expect(assets.filter((u) => u.includes("points.bin"))).toEqual([]);
-      // Captions, stage and photo grid must not sit on top of one another.
-      const boxes = await page.locator("[data-beat], .hero-stage, .hero-photos").evaluateAll((els) =>
-        els.map((e) => e.getBoundingClientRect().toJSON() as DOMRect),
-      );
-      expect(boxes).toHaveLength(6);
+      await expect(page.getByTestId("hero-poster")).toBeVisible();
+      expect(assets.filter((u) => u.includes("/hero/frames-desktop/"))).toEqual([]);
+      await expect(page.locator('[data-beat="1"]')).toBeHidden();
+      const hero = page.getByTestId("hero");
+      const parts = [
+        hero.getByRole("heading", { level: 1 }),
+        hero.getByRole("link", { name: "Explore the interactive demo" }),
+        hero.getByRole("link", { name: /research/i }),
+        page.getByTestId("hero-caption"),
+      ];
+      const boxes = [];
+      for (const part of parts) {
+        await expect(part).toBeVisible();
+        boxes.push((await part.boundingBox())!);
+      }
       for (const [i, a] of boxes.entries())
         for (const b of boxes.slice(i + 1)) {
-          const overlap = a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
-          expect(overlap, JSON.stringify([a, b])).toBe(false);
+          const hit = a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1;
+          expect(hit, JSON.stringify([a, b])).toBe(false);
         }
       expect(await overflow(page)).toBe(0);
       expect(problems).toEqual([]);
