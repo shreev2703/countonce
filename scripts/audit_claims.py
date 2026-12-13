@@ -7,6 +7,9 @@ Checks:
    an explicit ``TODO: fill from results``.
 3. The pre-R1 MAE table matches ``results/benchmark_summary.csv`` (estimate and CI, 1 decimal).
 4. The web copy of the benchmark CSV has the same data columns as ``results/``.
+5. The web copies of the SparseCount score files match ``bench/sparsecount/submissions/`` byte
+   for byte. A Vercel build rooted at ``web/`` reads only those copies, so a stale copy silently
+   ships old numbers; ``npm run sync:results`` (in ``web/``) refreshes them.
 
 Usage: ``python scripts/audit_claims.py`` (exit 1 on any finding).
 """
@@ -22,6 +25,10 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "docs" / "REPORT.md"
 SUMMARY = ROOT / "results" / "benchmark_summary.csv"
 WEB_SUMMARY = ROOT / "web" / "content" / "benchmark" / "benchmark_summary.csv"
+SPARSECOUNT = ROOT / "bench" / "sparsecount" / "submissions"
+WEB_SPARSECOUNT = ROOT / "web" / "content" / "sparsecount"
+SPARSECOUNT_FILES = ("scores.csv", "index.csv", "synth_only_pooled.csv")
+STALE = "web/content/sparsecount/{name} is stale; run `npm run sync:results` in web/"
 NUM = re.compile(r"(?<![\w.])(\d+\.\d+|\d{2,})(?![\w.])")
 PATH = re.compile(r"(?:results|docs|web|configs|bench)/[\w./*-]+\.(?:csv|json|md|yaml|py|png)")
 CELL = re.compile(r"(-?\d+\.\d)\s*\[(-?\d+\.\d),\s*(-?\d+\.\d)\]")
@@ -97,9 +104,26 @@ def check_web_csv() -> list[str]:
     return [] if data(WEB_SUMMARY) == data(SUMMARY) else ["web benchmark CSV differs from results/"]
 
 
+def check_web_sparsecount(src: Path = SPARSECOUNT, web: Path = WEB_SPARSECOUNT) -> list[str]:
+    out = []
+    for name in SPARSECOUNT_FILES:
+        a, b = src / name, web / name
+        if not a.exists():
+            out.append(f"bench/sparsecount/submissions/{name} missing")
+        elif not b.exists() or a.read_bytes() != b.read_bytes():
+            out.append(STALE.format(name=name))
+    return out
+
+
 def audit() -> list[str]:
     text = REPORT.read_text()
-    return check_paths(text) + check_coverage(text) + check_table(text) + check_web_csv()
+    return (
+        check_paths(text)
+        + check_coverage(text)
+        + check_table(text)
+        + check_web_csv()
+        + check_web_sparsecount()
+    )
 
 
 if __name__ == "__main__":
