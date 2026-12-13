@@ -39,13 +39,14 @@ describe("loadLeaderboard", () => {
   it("reads the committed scores sorted by MAPE with per-domain cells", async () => {
     const { loadLeaderboard } = await import("./benchmark");
     const b = loadLeaderboard(join(process.cwd(), "content", "sparsecount"));
-    expect(b?.rows).toHaveLength(10);
+    expect(b?.rows).toHaveLength(8);
     const mapes = b?.rows.map((r) => r.mape) ?? [];
     expect(mapes).toEqual([...mapes].sort((x, y) => x - y));
     const v4 = b?.rows.find((r) => r.method === "countonce-v4");
     expect(v4?.domains.length).toBe(9);
     expect(v4?.nScored).toBe(79);
-    expect(b?.rows.find((r) => r.method === "countonce-v4-knowncam")?.label).toContain("true cameras");
+    // True-camera controls cover 70 of 79 scenes; they belong to the matched table, not this ranking.
+    expect(b?.rows.some((r) => r.method.endsWith("-knowncam"))).toBe(false);
     expect(v4?.codeUrl).toContain("github.com");
     const vlm = b?.rows.find((r) => r.method === "baseline-vlm");
     expect(vlm?.nUnanswered).toBe(0);

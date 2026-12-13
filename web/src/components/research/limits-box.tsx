@@ -9,7 +9,7 @@ export function LimitsBox({ className = "" }: { className?: string }) {
   const synth = (m: string) => pooled?.get(m)?.mape.toFixed(1);
   const part2 =
     synth("countonce-v4") && synth("baseline-max")
-      ? ` Off fruit (part 2), on ${pooled?.get("countonce-v4")?.nScenes} synthetic scenes, v4 also loses to the biggest photo: ${synth("countonce-v4")}% against ${synth("baseline-max")}%.`
+      ? ` Across seven synthetic domains (part 2, ${pooled?.get("countonce-v4")?.nScenes} scenes), v4 also loses to the biggest photo: ${synth("countonce-v4")}% against ${synth("baseline-max")}%.`
       : "";
   const items = [
     {

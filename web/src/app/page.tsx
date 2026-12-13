@@ -145,7 +145,7 @@ export default function Home() {
           <section aria-labelledby="domains" className="reveal pt-28 sm:pt-36">
             <Opener id="domains" eyebrow="Scope" title="Count anything you can walk around">
               Measured on real fruit trees. Six other domains are measured in simulation only, where CountOnce does not yet
-              beat the simplest shortcut. Real photos of anything else are a plan, and labelled as one.
+              beat the per-photo Max or Median. Real photos of anything else are a plan, and labelled as one.
             </Opener>
             <div className="mt-14 grid gap-4 lg:grid-cols-12">
               <figure className="surface relative overflow-hidden rounded-[22px] lg:col-span-7 lg:row-span-2">
@@ -199,7 +199,8 @@ export default function Home() {
                   {bars.length === SYNTH_BARS.length && nSynth ? (
                     <>
                       <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
-                        Error on the same {nSynth} SparseCount-Synth test scenes, 5 photos each. Lower is better. True cameras
+                        Error on the same {nSynth} SparseCount-Synth test scenes (these six and a synthetic fruit tree), 5
+                        photos each. Lower is better. True cameras
                         help, but v4 still trails the largest single-photo count.
                       </p>
                       <dl className="mt-4 space-y-3" data-testid="scope-synth-bars">

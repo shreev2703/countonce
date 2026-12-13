@@ -157,13 +157,11 @@ export interface Leaderboard {
 }
 
 /**
- * Rows that are controls, not submissions, so `index.csv` has no entry for them: true cameras and
- * depth stand in for the reconstruction, on the 70 Synth scenes only.
+ * Oracle controls, not submissions: true cameras and depth stand in for the reconstruction, on the
+ * 70 Synth scenes only. Ranking them next to 79-scene rows is the comparison GATES withdrew, so the
+ * leaderboard leaves them out; the matched 70-scene table (`loadSynthPooled`) shows them.
  */
-const CONTROL_LABELS: Record<string, string> = {
-  "countonce-v2-knowncam": "CountOnce v2, true cameras (control)",
-  "countonce-v4-knowncam": "CountOnce v4, true cameras (control)",
-};
+export const CONTROL_METHODS = new Set(["countonce-v2-knowncam", "countonce-v4-knowncam"]);
 
 function sparsecountDir(): string {
   const repo = join(process.cwd(), "..", "bench", "sparsecount", "submissions");
@@ -174,13 +172,13 @@ function sparsecountDir(): string {
 export function loadLeaderboard(dir = sparsecountDir()): Leaderboard | null {
   const scores = read(dir, "scores.csv");
   const index = new Map(read(dir, "index.csv").map((r) => [r.method ?? "", r]));
-  const all = scores.filter((r) => r.domain === "ALL");
+  const all = scores.filter((r) => r.domain === "ALL" && !CONTROL_METHODS.has(r.method ?? ""));
   if (all.length === 0) return null;
   const rows = all.map((r): LeaderboardRow => {
     const meta = index.get(r.method ?? "");
     return {
       method: r.method ?? "",
-      label: meta?.label || CONTROL_LABELS[r.method ?? ""] || (r.method ?? ""),
+      label: meta?.label || (r.method ?? ""),
       date: meta?.date ?? "",
       codeUrl: meta?.code_url ?? "",
       k: num(r.k, "k"),

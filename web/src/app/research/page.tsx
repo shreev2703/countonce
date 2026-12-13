@@ -161,7 +161,7 @@ export default function ResearchOverview() {
           </h2>
           <p className="mt-3 max-w-2xl text-muted-foreground">
             In simulation only (147 SparseCount-Synth scenes, oracle association, protocol frozen before the run), picking the
-            next photo by expected uncertainty reduction beats a random next photo by 0.7 points at 5 photos (1.5% against
+            next photo by expected uncertainty reduction has lower error than a random next photo by 0.7 points at 5 photos (1.5% against
             2.2%), but the paired 95% interval, [-1.36, +0.03] points, just reaches zero, so the benefit is not demonstrated. It is
             ahead at 4 photos (-1.1 points) and level by 8. Not yet tried on real photos or with people following the
             instruction.

@@ -29,7 +29,7 @@ export function MatchedSynth({ pooled, compact = false, className = "" }: { pool
   return (
     <section aria-labelledby="matched" className={className} data-testid="matched-synth">
       <h2 id="matched" className={compact ? "font-display text-3xl font-semibold" : "text-2xl font-semibold"}>
-        Beyond fruit: the same {n} synthetic scenes
+        Seven synthetic domains: the same {n} scenes
       </h2>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
         SparseCount-Synth test split, 5 photos per scene, six non-fruit domains plus a synthetic fruit tree. True cameras and
