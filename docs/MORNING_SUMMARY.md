@@ -1,3 +1,55 @@
+# Morning summary (2026-12-12, Z-MORNING-6: web merged, numbers synced, Sections 4-5)
+
+Branch `overnight/20261211`, committed locally, **nothing pushed or deployed**. `tmux v5run` was never touched and
+no GPU job was started. Supersedes the "Web (deferred)" section of Z-MORNING-5 below.
+
+## Gates (unchanged)
+| Gate | Status | Evidence |
+|---|---|---|
+| **G-A part 1** | **NOT met** | v4 47.5% at k=10, 72.9% at k=20. v5: the LOSO grid finished and `select` filled `configs/pivot_a_v5.yaml` (20:10); the Pivot A step is running. P1-P3 not evaluated. |
+| **G-A part 2** | **NOT met** | Same 70 Synth scenes (`bench/sparsecount/submissions/synth_only_pooled.csv`): v4 140.1%, with true cameras 125.6%, Max 97.3%, Median 79.5% (both under-count). |
+| **G-B / G-C** | **NOT measured** | no hosted instance; no own captures. |
+
+## Done in this session
+| Commit | What |
+|---|---|
+| `f87b32f` | Merge `polish/top1-ui` (cinema hero film, dark proof workbench). WebP hero frames committed; `web/public/hero/hero.mp4` stays gitignored. Only conflict: `.gitignore` (kept both sides). |
+| `b33b35a` | Web numbers synced to the corrected committed scores. `/benchmark` and `/research` have a matched 70-scene table (v4 140.1% to 125.6% with true cameras, v2 224.5% to 129.8%, Max 97.3%, Median 79.5%, detector P 0.33 / R 0.32, G-A part 2 not met), the same text as REPORT E4, the GATES G2 correction and paper section 8. The limits card adds G-A part 2. The `/research` next-best-view section said "not run"; it now reports the A7 simulation result (0.7 points at k=5, CI [-1.36, +0.03], not demonstrated). `web/content/sparsecount/` had been a day stale (no k=5 test rows); `sync-results.mjs` now also copies `synth_only_pooled.csv`. A unit test pins the four quoted numbers. |
+| `09aa3bb` | Reduced motion: the calm still stays the default, plus a small "Play hero motion" pill (shown by CSS only under `prefers-reduced-motion`, so no layout shift) that turns on the scroll film for the tab (sessionStorage) and back to "Show still image". |
+| `4d4e4b3` | `/` scope bento: the three tall placeholder cards are now one "Measured, simulation only" card (six domains plus matched MAPE bars) and two compact cards (not measured: real photos beyond fruit; requirement: static scenes). The tree still now puts each photo on its frustum, shades the cloud by depth and haloes the merged apples. |
+| `ae38469` | Console: the `/figures/k20_diagnosis.png` "preloaded but not used" warning on `/` came from Next prefetching `/research`, whose eager `<img>` became a preload hint. The figure is now lazy. The same thing happened on `/research` with the 12 `/how-it-works` thumbnails, also fixed. |
+| `d058980` | **Section 5, item 1:** `scripts/audit_claims.py` (and `tests/test_claims_audit.py`) fails when `web/content/sparsecount/*` differs from `bench/sparsecount/submissions/*`. A Vercel build rooted at `web/` reads only those copies, and that drift is how the site fell behind the report. |
+| `22ddf64` | Review fixes: true-camera controls (70 scenes) are kept out of the leaderboard ranking, where they sat just above v4 (79 scenes), the comparison GATES withdrew. NBV wording "lower error", not "beats". |
+| `031eb74` | e2e: 8 leaderboard rows, matched numbers, scope bars, motion opt-in round trip, no unused prefetch preloads. |
+| `4cd4afa` | Scope bars as a list (axe flagged the nested `<dl>`). |
+| `82e677a` | WebGL label-overlap e2e test gets 90 s (it ran out of time on phone, it was not failing). |
+
+Section 5 item 2 was skipped: nothing else lifted the project enough to justify a commit.
+
+## Verification (final state)
+- `cd web && npm run lint && npm run typecheck && npm test && npm run build`: lint and typecheck clean, 15 files / 106 unit tests passed, build ok (`check-no-todo` clean).
+- Full Playwright suite (desktop + phone projects): **205 passed, 0 failed, 7 skipped** (19.9 min, final commit `82e677a`). The skips are per-project by design (desktop-only or phone-only tests, plus the once-only preload check). The run before that found 7 failures: 6 were an axe `definition-list` violation in the new scope bars (fixed in `4cd4afa`), and 1 was the WebGL label-overlap test overrunning 30 s on the phone profile while every assertion passed (given 90 s in `82e677a`).
+- `python scripts/audit_claims.py`: ok. `pytest -m "not slow and not gpu" tests/test_paper_citations.py tests/test_claims_audit.py`: 5 passed.
+- Read-only review subagent on the merged state: no wrong numbers. All web SparseCount, NBV and G-A figures match the CSVs, REPORT, GATES and the paper, and the web copies are byte-identical. Its leaderboard-ranking finding and wording nits were fixed in `22ddf64`. Open items are below.
+
+## Left open (your call)
+1. **`configs/pivot_a_v5.yaml` lost its pre-registration comment header** when the v5 chain's `bench.v4_loso select` rewrote it with `folds:` (uncommitted, owned by `v5run`). When you commit the v5 files after `V5_PIPELINE_DONE`, put the header back from `git show HEAD:configs/pivot_a_v5.yaml` above the new `folds:` block, so the registration stays readable.
+2. About 18 MB of QA PNGs came in with the merge (`docs/design-refs/cinema-2026-12-12/`). Keep them, move them to LFS, or drop them in a follow-up commit. Removing them from history would mean a rewrite, so ask first.
+3. A reduced-motion visitor who opted in and reloads sees the still for one frame before the runway grows (the server always renders the still). Accepted for this rare path; a `<head>` inline script would remove it.
+4. `web/package.json` has `"engines": {"node": ">=20"}`. Vercel picks the newest matching major (26.x), so deploys do not fail, but the major floats. Pin `"24.x"` or `"26.x"` if you want reproducible builds. Local Node is 20.20, which Vercel no longer offers.
+5. `web/AGENTS.md` is generated by `next dev` (Next 16.4) and left untracked, as in `~/countonce-ui`.
+
+## Deploy (owner, when ready; nothing is pushed)
+```
+cd web && npm ci && npm run lint && npm run typecheck && npm test && npm run build
+npx vercel@latest link
+npx vercel@latest deploy
+npx vercel@latest deploy --prod
+```
+Vercel project root: `web/`. Before deploying after any new scores land, run `npm run sync:results` in `web/`; `python scripts/audit_claims.py` fails if you forget.
+
+---
+
 # Morning summary (2026-12-12, Z-MORNING-5: top-1% pass, CPU only while v5 runs)
 
 Branch `overnight/20261211`, committed locally, **nothing pushed or deployed**. `tmux v5run` was never touched;
