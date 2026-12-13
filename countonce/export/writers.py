@@ -9,6 +9,7 @@ from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
 
+from countonce.io_atomic import atomic_open, atomic_write_text
 from countonce.schemas import CURRENT_VERSION, MarkersV1, ResultV11, ResultV12
 from countonce.types import CountResult, Detection, Frame
 
@@ -51,8 +52,8 @@ def to_markers(result: AnyResult, scene_scale: float | None = None) -> MarkersV1
 
 
 def _write_json(path: Path, model: ResultV11 | MarkersV1) -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(model.model_dump(mode="json"), indent=2) + "\n", encoding="utf-8")
+    # atomic: a run killed mid-write must not leave a truncated result.json for the readers
+    atomic_write_text(path, json.dumps(model.model_dump(mode="json"), indent=2) + "\n")
     return path
 
 
@@ -71,12 +72,11 @@ def write_counts_csv(result: AnyResult, path: Path) -> Path:
     exactly one frame: the one holding its ``new`` detection).
     """
     path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
     per_frame: dict[int, Counter[str]] = {int(fid): Counter() for fid in result.per_frame_counts}
     for det_id, status in result.detection_status.items():
         per_frame.setdefault(int(det_id.split(":")[0]), Counter())[status] += 1
     cols = ("new", "duplicate", "rejected")
-    with path.open("w", newline="", encoding="utf-8") as fh:
+    with atomic_open(path, "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["frame_id", "detections", *cols])
         totals: Counter[str] = Counter()

@@ -5,12 +5,14 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import os
 import time
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from countonce.io_atomic import exclusive_writer
 from countonce.provenance import run_metadata
 
 DEFAULT_CSV = Path("results/bench.csv")
@@ -141,6 +143,18 @@ def run_jobs(
     """
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
+    # One writer per CSV: a second sweep on the same file fails here instead of re-running the
+    # same jobs and interleaving rows (countonce.io_atomic.exclusive_writer).
+    with exclusive_writer(p):
+        return _run_jobs_locked(jobs, fn, p, run_config)
+
+
+def _run_jobs_locked(
+    jobs: Iterable[Job],
+    fn: Callable[[Job], RunOutput],
+    p: Path,
+    run_config: dict[str, Any] | None,
+) -> tuple[int, int, int]:
     done = completed_keys(p)
     read_rows(p)  # validates header of an existing file
     if p.exists() and p.stat().st_size > 0:
@@ -206,6 +220,7 @@ def run_jobs(
             }
             w.writerow(row)
             f.flush()
+            os.fsync(f.fileno())  # a finished run survives a crash of the next one
             if out is not None:
                 ran += 1
     return ran, skipped, errored

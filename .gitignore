@@ -135,3 +135,6 @@ scratch/
 # Local job stores (sqlite)
 *.db
 !results/v4_k20_diagnosis/
+
+# single-writer locks next to sweep CSVs (countonce.io_atomic.exclusive_writer)
+*.csv.lock
