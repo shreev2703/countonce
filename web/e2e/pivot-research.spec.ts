@@ -9,7 +9,8 @@ test("home shows the verified finding sentence, a real tree poster and the limit
   await page.goto("/");
   // The landing page (B13) shows only the first sentence of finding.json; /research shows all of it.
   await expect(page.getByText(finding.split(". ")[0]!, { exact: false }).first()).toBeVisible();
-  await expect(page.locator('section[aria-labelledby="demo"] img')).toHaveAttribute("src", /fruitnerf-tree-\d+(%2F|\/)poster\.png/); // next/image (B16) URL-encodes the path
+  // The hero is a real tree run; its still frame and canvas replaced the old poster card.
+  await expect(page.getByTestId("hero").getByRole("img", { name: /FruitNeRF apple tree/ })).toBeAttached();
   const box = page.getByTestId("limits-box");
   await expect(box.getByRole("heading", { name: "What CountOnce can't do yet" })).toBeVisible();
   for (const t of ["Static scenes only", "above about 300 objects", "mango and plum", "More than 10 photos", "gate G-A: not yet met"]) {

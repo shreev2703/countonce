@@ -77,26 +77,28 @@ export function PivotTracking({ className = "" }: { className?: string }) {
       <Cite files="results/pivot_a_v4/sweep.csv" />
       {(["real", "synthetic"] as const).map((dom) => (
         <div key={dom} className="relative mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label={`Signed error by method, ${dom} trees`} data-testid={`tracking-${dom}`}>
-          <table className="tabular w-full max-w-3xl text-sm">
+          <table className="tabular w-full max-w-3xl text-xs sm:text-sm">
             <caption className="pb-1 text-left font-medium capitalize">{dom} trees ({trackingCell(dom, "max", "all")?.n_scenes} scenes): signed / MAPE</caption>
             <thead>
               <tr className="border-b border-border text-left">
-                <th scope="col" className="sticky left-0 bg-background py-2 pr-4">Method</th>
+                <th scope="col" className="sticky left-0 bg-background py-2 pr-2 sm:pr-4">Method</th>
                 {TRACKING_KS.map((k) => (
-                  <th key={k} scope="col" className="whitespace-nowrap py-2 pr-4">{k === "all" ? "Pooled" : `k=${k}`}</th>
+                  <th key={k} scope="col" className="whitespace-nowrap py-2 pr-1.5 sm:pr-4">{k === "all" ? "Pooled" : `k=${k}`}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {TRACKING_METHODS.map((m) => (
                 <tr key={m} className="border-b border-border">
-                  <th scope="row" className="sticky left-0 whitespace-nowrap bg-background py-2 pr-4 text-left font-medium">{trackingTable.labels[m]}</th>
+                  <th scope="row" className="sticky left-0 bg-background py-2 pr-2 text-left font-medium sm:whitespace-nowrap sm:pr-4">{trackingTable.labels[m]}</th>
                   {TRACKING_KS.map((k) => {
                     const c = trackingCell(dom, m, k)!;
                     const best = TRACKING_METHODS.every((o) => trackingCell(dom, o, k)!.mape >= c.mape);
                     return (
-                      <td key={k} className={`whitespace-nowrap py-2 pr-4 ${best ? "font-semibold" : ""}`}>
-                        {signedPct(c.signed)} / {pct(c.mape)}
+                      <td key={k} className={`whitespace-nowrap py-2 pr-1.5 sm:pr-4 ${best ? "font-semibold" : ""}`}>
+                        <span className="block sm:inline">{signedPct(c.signed)}</span>
+                        <span className="hidden sm:inline"> / </span>
+                        <span className="block text-muted-foreground sm:inline sm:text-inherit">{pct(c.mape)}</span>
                       </td>
                     );
                   })}
