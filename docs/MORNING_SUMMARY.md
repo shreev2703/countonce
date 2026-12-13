@@ -1,4 +1,4 @@
-# Morning summary (2026-12-12, Z-MORNING-6: web merged, numbers synced, Sections 4-5)
+# Morning summary (2026-12-12, Z-MORNING-6: web merged, numbers synced, Sections 4-5, G6/G7 closed)
 
 Branch `overnight/20261211`, committed locally, **nothing pushed or deployed**. `tmux v5run` was never touched and
 no GPU job was started. Supersedes the "Web (deferred)" section of Z-MORNING-5 below.
@@ -6,9 +6,16 @@ no GPU job was started. Supersedes the "Web (deferred)" section of Z-MORNING-5 b
 ## Gates (unchanged)
 | Gate | Status | Evidence |
 |---|---|---|
-| **G-A part 1** | **NOT met** | v4 47.5% at k=10, 72.9% at k=20. v5: the chain finished (`V5_PIPELINE_DONE` in `logs/v5_run.log`), and the G7 failure-source run then exited 0 (23:36, `logs/g7_failure_sources.log`). Results are uncommitted and P1-P3 are **not evaluated yet**: next, follow the G6 entry in GATES. |
+| **G-A part 1** | **NOT met** | v5 ran and **failed P1** (apple 17.0% at k=10, 101.0% at k=20; bound 27.0%). P2 met (k=20 mean 72.9% to 60.0%), P3 met. Negative result, v5 not adopted; k=20 is still above k=10 (60.0% vs 46.8%). See "G6 and G7 closed" below. |
 | **G-A part 2** | **NOT met** | Same 70 Synth scenes (`bench/sparsecount/submissions/synth_only_pooled.csv`): v4 140.1%, with true cameras 125.6%, Max 97.3%, Median 79.5% (both under-count). |
 | **G-B / G-C** | **NOT measured** | no hosted instance; no own captures. |
+
+## G6 and G7 closed (commits `38903c8`, `cee1903`, `9061a37`)
+- **v5 verdict, by the pre-registered rule:** P1 **failed** (apple 17.0% at k=10 vs 101.0% at k=20, bound 27.0%); P2 met (9-scene k=20 mean 60.0% <= 62.9%); P3 met (64.7 / 57.8 / 46.8 <= 68.1 / 60.6 / 50.5). Success needed all three: **negative result, v5 not adopted**, no second candidate under this registration. Every v4-associator run used `trim_frac 0.25` (144/144 sweep runs, 648/648 grid rows), and the baselines match the v4 sweep exactly.
+- **G-A part 1: NOT met.** Beyond P1: k=20 (60.0%) is still above k=10 (46.8%). v5 does not beat Sum at k=5 (-4.3 points, CI [-13.0, +5.7]) or k=10 (CI includes 0). Against Max at k=20 the CI [-32.3, +48.4] includes 0. Accepting this outcome is yours.
+- **G7 (SparseCount-Synth val, 77 scenes x k 3/5/6, test untouched):** for v4, oracle detections remove 21.9 of 33.1 MAE (66%) and perturbed-oracle geometry 7.3 (22%); for v2, 28.2 and 17.3 of 45.0. Detection is the larger error source. Geometry error shows up as duplicates (13.7 per cell with estimated geometry vs 1.8 with oracle, given oracle detections). The geometry arm is a fixed perturbation, not VGGT.
+- **Housekeeping:** the v5 config header is restored verbatim above the selected folds; the pre-registration test accepts selected folds; v5 `before_after.csv`/`cost.csv` and the G7 outputs are whitelisted and committed. REPORT ("Pivot A v5", "Failure analysis / SparseCount-Synth validation split"), paper sections 8 and 15, GATES and STATUS are updated. On the web only the `/research` Next line changed; no displayed metric changes because the engine stays on v4. `audit_claims` ok, paper citations and related tests: 39 passed, 1 strict xfail (v4 apple, unchanged); web gate green; research and info-page e2e: 78 passed.
+- **Not committed on purpose:** `docs/assets/pivot_a_v5_where_3d_beats_max.png`. The figure generator labels the v5 panel "CountOnce v4 (LOSO)" and its colour bar covers the k=20 column. The same data is in `results/pivot_a_v5/per_tree.csv`.
 
 ## Done in this session
 | Commit | What |
@@ -33,11 +40,18 @@ Section 5 item 2 was skipped: nothing else lifted the project enough to justify 
 - Read-only review subagent on the merged state: no wrong numbers. All web SparseCount, NBV and G-A figures match the CSVs, REPORT, GATES and the paper, and the web copies are byte-identical. Its leaderboard-ranking finding and wording nits were fixed in `22ddf64`. Open items are below.
 
 ## Left open (your call)
-1. **`configs/pivot_a_v5.yaml` lost its pre-registration comment header** when the v5 chain's `bench.v4_loso select` rewrote it with `folds:` (uncommitted, owned by `v5run`). When you commit the v5 files after `V5_PIPELINE_DONE`, put the header back from `git show HEAD:configs/pivot_a_v5.yaml` above the new `folds:` block, so the registration stays readable.
+1. ~~v5 config header~~: restored and committed (`38903c8`).
 2. About 18 MB of QA PNGs came in with the merge (`docs/design-refs/cinema-2026-12-12/`). Keep them, move them to LFS, or drop them in a follow-up commit. Removing them from history would mean a rewrite, so ask first.
 3. A reduced-motion visitor who opted in and reloads sees the still for one frame before the runway grows (the server always renders the still). Accepted for this rare path; a `<head>` inline script would remove it.
 4. `web/package.json` has `"engines": {"node": ">=20"}`. Vercel picks the newest matching major (26.x), so deploys do not fail, but the major floats. Pin `"24.x"` or `"26.x"` if you want reproducible builds. Local Node is 20.20, which Vercel no longer offers.
 5. `web/AGENTS.md` is generated by `next dev` (Next 16.4) and left untracked, as in `~/countonce-ui`.
+
+## Overnight GPU queue (ready: GPU idle, lock free, `.venv-sota` present, v5run/g7run gone)
+```
+tmux new-session -d -s gpuq 'bash scripts/queue_gpu_ablations.sh'
+tail -f logs/gpu_ablations.log
+```
+It waits 5 minutes (a leftover from the g7run hand-off), then runs: SOTA smoke, v6 full LOSO (about 20 h), CountGD++ val, MapAnything, single-switch v6 arms. The v6 arms run `select` on a copy of each config, so the pre-registrations stay byte-identical. Given G7, CountGD++ is the better-supported lever.
 
 ## Deploy (owner, when ready; nothing is pushed)
 ```
