@@ -201,12 +201,17 @@ def _build_base_detector(config: Config) -> Detector:
         from countonce.detect.owlv2 import Owlv2Detector
 
         return Owlv2Detector(**config.detector_options)  # type: ignore[return-value]
-    if config.detector in ("countgd", "countgdpp"):
+    if config.detector == "countgdpp":
+        # CountGD++ (MIT, HF nikigoli/CountGDPlusPlus): native negative text + visual exemplars.
+        from countonce.detect.countgdpp import CountGDPPDetector
+
+        return CountGDPPDetector(**config.detector_options)  # type: ignore[return-value]
+    if config.detector == "countgd":
         from countonce.errors import PlannedComponentError
 
         raise PlannedComponentError(
-            f"detector {config.detector!r} is planned, not implemented (weights are gated and the "
-            "forward pass is a stub); use 'gdino' (the default). See docs/STATUS.md."
+            "detector 'countgd' is planned, not implemented (the forward pass is a stub); use "
+            "'countgdpp' (CountGD++) or 'gdino' (the default). See docs/STATUS.md."
         )
     if config.detector == "color_blob":  # test backend only (docs/DEVIATIONS.md)
         from countonce.detect.color_blob import ColorBlobDetector
@@ -216,7 +221,7 @@ def _build_base_detector(config: Config) -> Detector:
 
 
 def build_reconstructor(config: Config) -> Reconstructor:
-    if config.backbone in ("vggt", "colmap"):
+    if config.backbone in ("vggt", "colmap", "mapanything"):
         from countonce.recon.adapter import load_method
 
         return load_method(config.backbone, **config.backbone_options)

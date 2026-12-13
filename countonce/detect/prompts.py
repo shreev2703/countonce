@@ -111,6 +111,14 @@ def negatives_supported(detector: Any) -> bool:
     return bool(getattr(detector, "supports_negatives", False))
 
 
+def _unwrap(detector: Any) -> Any:
+    """The innermost detector under cache/tiling wrappers (they expose ``inner``)."""
+    seen = 0
+    while hasattr(detector, "inner") and seen < 8:
+        detector, seen = detector.inner, seen + 1
+    return detector
+
+
 def detect_with_negatives(
     detector: Any,
     frames: Sequence[Frame],
@@ -118,7 +126,15 @@ def detect_with_negatives(
     margin: float,
     exemplars: Sequence[Any] | None = None,
 ) -> list[Detection]:
-    """Detect the positive phrases, then suppress boxes better explained by a negative phrase."""
+    """Detect the positive phrases, then suppress boxes better explained by a negative phrase.
+
+    A detector with ``native_negatives`` (CountGD++) gets the whole prompt and applies the
+    negatives inside the model; the cache keys on that prompt, so negatives stay in the key.
+    """
+    if getattr(_unwrap(detector), "native_negatives", False):
+        if exemplars:
+            return list(detector.detect(frames, parsed.raw, exemplars))
+        return list(detector.detect(frames, parsed.raw))
     pos = (
         detector.detect(frames, parsed.positive_prompt, exemplars)
         if exemplars

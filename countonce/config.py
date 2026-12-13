@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from countonce.warnings import WarningThresholds
 
 DetectorName = Literal["countgd", "gdino", "groundingdino", "countgdpp", "color_blob", "owlv2"]
-BackboneName = Literal["vggt", "vggt_omega", "vggt_t3", "colmap", "fixture"]
+BackboneName = Literal["vggt", "vggt_omega", "vggt_t3", "colmap", "fixture", "mapanything"]
 AssocName = Literal["v1", "v2", "v3", "v4", "v6", "sync", "cdog"]
 HallucinationMode = Literal["off", "downweight", "drop"]
 LiftRegion = Literal["mask", "box"]

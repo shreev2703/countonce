@@ -17,7 +17,7 @@ from countonce.recon.result import Recon as SparseRecon
 from countonce.types import Frame
 from countonce.types import Recon as DenseRecon
 
-BACKBONES = ("vggt", "colmap")
+BACKBONES = ("vggt", "colmap", "mapanything")
 
 
 class ReconAdaptError(ValueError):
@@ -210,4 +210,8 @@ def load_method(backbone: str, **kwargs: Any) -> MethodReconstructor:
         from countonce.recon.colmap import ColmapMethod
 
         return MethodReconstructor(ColmapMethod(**kwargs), "colmap")
+    if backbone == "mapanything":
+        from countonce.recon.mapanything import MapAnythingMethod
+
+        return MethodReconstructor(MapAnythingMethod(**kwargs), "mapanything")
     raise ValueError(f"unknown backbone {backbone!r}; expected one of {BACKBONES}")
