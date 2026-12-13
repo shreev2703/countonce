@@ -118,6 +118,8 @@ export default function ResearchOverview() {
                 alt="Three panels. A: reprojection residuals of true matches against non-matches, with the v2 gate at 0.5. B: the over-count ratio rises from about 1.5 at 3 views to about 5.4 at 20 views with VGGT depth, and only to 3.3 with proxy true depth. C: the share of true matches v2 can accept is about 10% with VGGT depth and 89% with proxy depth."
                 width={2400}
                 height={700}
+                loading="lazy"
+                decoding="async"
                 className="w-full rounded-[22px] border border-border bg-white p-2"
               />
             </a>

@@ -42,7 +42,7 @@ function stagesFor(scene: DemoCard) {
               <li key={frame}>
                 <figure>
                   {/* eslint-disable-next-line @next/next/no-img-element -- tiny static thumbnail */}
-                  <img src={`/demo/${scene.id}/thumbs/${frame}.jpg`} alt={`Photo ${n + 1} with detections drawn on it`} width={160} height={120} className="w-full rounded-md border border-border" />
+                  <img src={`/demo/${scene.id}/thumbs/${frame}.jpg`} alt={`Photo ${n + 1} with detections drawn on it`} width={160} height={120} loading="lazy" decoding="async" className="w-full rounded-md border border-border" />
                   <figcaption className="text-sm text-muted-foreground">
                     Photo {n + 1}: {result.per_frame_counts[String(n)] ?? 0} found
                   </figcaption>
