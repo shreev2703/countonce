@@ -32,6 +32,7 @@ import { ExportMenu } from "./export-menu";
 import { ProofDrawer } from "./proof-drawer";
 import { Workbench } from "./workbench";
 import { Legend } from "./legend";
+import { PhotoCrop } from "./photo-crop";
 import { PhotoTile } from "./photo-tile";
 import { ExplainTab, PhotosTab, TechnicalDetails, WarningsTab, type PanelCtx } from "./panels";
 import type { ViewCommand } from "./viewer";
@@ -117,6 +118,15 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
   const showCameras = camerasOverride ?? cameras.length <= 24;
   const detections = useMemo(() => buildDetections(scene.result), [scene]);
   const sightings = useMemo(() => detections.filter((d) => d.objectId !== null), [detections]);
+  const uvById = useMemo(() => new Map(detections.map((d) => [d.id, d.uv])), [detections]);
+  /** The sharpest photo the scene ships for a view: 1024 px when exported, else the thumb. */
+  const photoSrc = useCallback(
+    (view: number) => {
+      const f = scene.manifest.frames[view];
+      return scene.photoBase ? `${scene.photoBase}/${f}.webp` : `${scene.base}/thumbs/${f}.jpg`;
+    },
+    [scene],
+  );
   const reducedMotion = useMedia("(prefers-reduced-motion: reduce)");
   const chooseMode = useCallback(
     (next: ViewMode) => {
@@ -359,7 +369,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                       onHoverObject={setHoverObject}
                       onSelectCamera={selectCamera}
                       onReady={onReady}
-                      photoUrl={(view) => (scene.manifest.frames[view] ? `${scene.base}/thumbs/${scene.manifest.frames[view]}.jpg` : null)}
+                      photoUrl={(view) => (scene.manifest.frames[view] ? photoSrc(view) : null)}
                     />
                   </ViewerBoundary>
                 )}
@@ -478,6 +488,42 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
               </div>
               </div>
 
+              {rays && selectedProof && photoMode === null && (
+                <div
+                  data-testid="stage-crop-dock"
+                  className="glass pointer-events-auto absolute left-3 top-[4.25rem] z-10 hidden max-w-[calc(100%-26rem)] rounded-2xl p-2.5 lg:block"
+                >
+                  <p className="tabular px-0.5 text-[0.6875rem] text-ink-2">
+                    <span className="text-ink">{objectLabel(selectedProof.id)}</span> · what each photo saw
+                  </p>
+                  <ul className="mt-2 flex gap-2">
+                    {[
+                      ...selectedProof.observations.map((o) => ({ det: o.det, view: o.view, tone: "kept" as const, note: o.errorPx === null ? "kept" : `${o.errorPx.toFixed(1)} px` })),
+                      ...selectedProof.refusals.slice(0, 2).map((r) => ({ det: r.other, view: r.otherView, tone: "refused" as const, note: `refused ${r.reprojectionPx.toFixed(0)} px` })),
+                    ].map((c) => {
+                      const uv = uvById.get(c.det);
+                      const cam = cameras.find((x) => x.view === c.view);
+                      if (!uv || !cam) return null;
+                      return (
+                        <li key={`${c.tone}-${c.det}`} className="w-[5.5rem]">
+                          <button
+                            type="button"
+                            onClick={() => selectCamera(c.view)}
+                            aria-label={`Photo ${c.view + 1}, ${c.tone} sighting, ${c.note}. Stand where it was taken.`}
+                            className={cn("block w-full overflow-hidden rounded-lg ring-1 transition-shadow", c.tone === "kept" ? "ring-emerald/50 hover:ring-emerald" : "ring-coral/45 hover:ring-coral")}
+                          >
+                            <PhotoCrop src={photoSrc(c.view)} uv={uv} width={cam.width} height={cam.height} tone={c.tone} />
+                            <span className="flex justify-between gap-1 bg-surface-1 px-1.5 py-0.5 text-[0.625rem]">
+                              <span className="tabular text-ink">P{String(c.view + 1).padStart(2, "0")}</span>
+                              <span className={cn("tabular truncate", c.tone === "kept" ? "text-emerald" : "text-coral")}>{c.note}</span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
               <Legend hasOutliers={outliers.size > 0} rays={rays && selectedProof !== null} ghost={ghost} compact={narrow} />
               {highlightObject !== null && outliers.has(highlightObject) && (
                 <p
@@ -557,6 +603,9 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                   selectObject(id);
                 }}
                 onClose={() => setSelectedObject(null)}
+                photoSrc={photoSrc}
+                uvOf={(det) => uvById.get(det) ?? null}
+                cameras={cameras}
               />
             )}
 

@@ -35,6 +35,18 @@ import {
   SIGHTING_COLOR,
 } from "@/lib/result-view/palette";
 
+/**
+ * @react-three/fiber 9.8 still builds its frame clock from THREE.Clock, which three r183+ flags as
+ * deprecated on every canvas. That notice is about the library, not this page, so it alone is
+ * dropped; every other three.js message goes to the console unchanged.
+ */
+if (!THREE.getConsoleFunction()) {
+  THREE.setConsoleFunction((level: string, message: string, ...params: unknown[]) => {
+    if (level === "warn" && typeof message === "string" && message.includes("Clock: This module has been deprecated")) return;
+    (console[level as "log" | "warn" | "error"] ?? console.log)(message, ...params);
+  });
+}
+
 export type ViewCommand = { kind: "reset" | "top" | "camera" | "object" | "ghost"; id?: number; n: number };
 
 export interface ViewerProps {
@@ -72,6 +84,12 @@ export interface ViewerProps {
   onHoverObject: (id: number | null) => void;
   onSelectCamera: (view: number) => void;
   onReady: (gl: THREE.WebGLRenderer) => void;
+  /** Wheel and pinch zoom; off where the canvas sits inside a scrolling page. Default on. */
+  enableZoom?: boolean;
+  /** Most object numbers drawn at once. Default NEAR_LABELS. */
+  maxLabels?: number;
+  /** Photo planes drawn this many times further from their camera. Default 1. */
+  frustumScale?: number;
 }
 
 /** Default viewpoint offset (in scene radii) in the scene's own upright frame. */
@@ -259,12 +277,14 @@ function MarkerLabels({
   hoverId,
   outliers,
   merge,
+  maxLabels = NEAR_LABELS,
 }: {
   markers: MarkersDoc["markers"];
   selectedId: number | null;
   hoverId: number | null;
   outliers: Set<number>;
   merge: MergeProgress;
+  maxLabels?: number;
 }) {
   const groups = useRef<(THREE.Group | null)[]>([]);
   const chips = useRef<(THREE.Group | null)[]>([]);
@@ -296,9 +316,9 @@ function MarkerLabels({
       if (candidates.some((c) => c.i === i)) continue;
       const r = onScreen(i);
       if (r) candidates.push(r);
-      if (candidates.length >= NEAR_LABELS * 4 + 2) break;
+      if (candidates.length >= maxLabels * 4 + 2) break;
     }
-    const kept = merge.value > 0.6 ? pickLabels(candidates, NEAR_LABELS + order.length) : [];
+    const kept = merge.value > 0.6 ? pickLabels(candidates, maxLabels + order.length) : [];
     const shown = new Set(kept.map((r) => r.i));
     const tanHalf = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2);
     let maxPx = 0;
@@ -394,7 +414,7 @@ function PhotoPlane({ corners, url, lit }: { corners: Vec3[]; url: string; lit: 
   if (!tex) return null;
   return (
     <mesh geometry={geometry} renderOrder={2}>
-      <meshBasicMaterial map={tex} transparent opacity={lit ? 0.96 : 0.6} side={THREE.DoubleSide} depthWrite={false} toneMapped={false} />
+      <meshBasicMaterial map={tex} transparent opacity={lit ? 0.97 : 0.72} side={THREE.DoubleSide} depthWrite={false} toneMapped={false} />
     </mesh>
   );
 }
@@ -408,9 +428,12 @@ function Frustum({
   selected,
   photo,
   onSelect,
+  dot,
 }: {
   cam: CameraPose;
   depth: number;
+  /** Radius of the camera-centre dot. */
+  dot: number;
   selected: boolean;
   photo: string | null;
   onSelect: () => void;
@@ -448,7 +471,7 @@ function Frustum({
         </group>
       )}
       <mesh position={cam.center} {...pick}>
-        <sphereGeometry args={[depth * 0.06, 12, 8]} />
+        <sphereGeometry args={[dot, 12, 8]} />
         <meshBasicMaterial color={color} toneMapped={false} />
       </mesh>
     </group>
@@ -674,7 +697,7 @@ export default function Viewer(props: ViewerProps) {
   );
   const frame = useMemo(() => sceneFrame(cameras), [cameras]);
   // radius is half the scene diagonal, so 0.06 * radius is about 3% of the scene size.
-  const frustumDepth = radius * 0.1;
+  const frustumDepth = radius * 0.1 * (props.frustumScale ?? 1);
   const lineObject = highlightObject ?? selectedObject;
   const lineMarker = markers.find((m) => m.id === lineObject);
   const lineViews = useMemo(
@@ -715,7 +738,7 @@ export default function Viewer(props: ViewerProps) {
       ))}
       <Sightings key={shownSightings.length} detections={shownSightings} markers={markers} merge={props.merge} />
       {/* Keyed by count: the label pass keeps refs by index. */}
-      <MarkerLabels key={`labels-${shownMarkers.length}`} markers={shownMarkers} selectedId={selectedObject} hoverId={props.hoverObject} outliers={props.outliers} merge={props.merge} />
+      <MarkerLabels key={`labels-${shownMarkers.length}`} markers={shownMarkers} selectedId={selectedObject} hoverId={props.hoverObject} outliers={props.outliers} merge={props.merge} maxLabels={props.maxLabels} />
       {showRejected &&
         rejected
           .filter((d) => d.xyz)
@@ -732,6 +755,7 @@ export default function Viewer(props: ViewerProps) {
           key={c.view}
           cam={c}
           depth={frustumDepth}
+          dot={radius * 0.006}
           photo={props.photoUrl?.(c.view) ?? null}
           selected={c.view === selectedCamera || (proof?.views.includes(c.view) ?? false)}
           onSelect={() => props.onSelectCamera(c.view)}
@@ -747,7 +771,7 @@ export default function Viewer(props: ViewerProps) {
             <Line key={v} points={[lineMarker.xyz as Vec3, cam.center]} color={INLIER_COLOR} lineWidth={1.5} dashed dashSize={0.1} gapSize={0.06} />
           ) : null;
         })}
-      <OrbitControls makeDefault enablePan={false} target={view.center} />
+      <OrbitControls makeDefault enablePan={false} enableZoom={props.enableZoom ?? true} target={view.center} />
       <CameraRig
         command={props.command}
         cameras={cameras}

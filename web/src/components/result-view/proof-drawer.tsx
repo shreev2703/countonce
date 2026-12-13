@@ -2,7 +2,9 @@
 
 import { m } from "framer-motion";
 
-import { objectLabel } from "@/lib/result-view/model";
+import { objectLabel, type CameraPose } from "@/lib/result-view/model";
+
+import { PhotoCrop } from "./photo-crop";
 import { MAX_REFUSALS_SHOWN, type ObjectProof } from "@/lib/result-view/proof";
 
 const px = (v: number | null) => (v === null ? "n/a" : `${v.toFixed(1)} px`);
@@ -14,17 +16,28 @@ export function ProofDrawer({
   frames,
   onSelect,
   onClose,
+  photoSrc,
+  uvOf,
+  cameras,
 }: {
   proof: ObjectProof;
   base: string;
   frames: string[];
+  /** Sharper photo for a view, when the scene has one; crops fall back to the thumbs. */
+  photoSrc: (view: number) => string;
+  /** Detection centre in image pixels. */
+  uvOf: (det: string) => [number, number] | null;
+  cameras: CameraPose[];
   onSelect: (id: number) => void;
   onClose: () => void;
 }) {
-  const thumb = (view: number) => (
+  const thumb = (view: number, det: string, tone: "kept" | "refused") => {
+    const uv = uvOf(det);
+    const cam = cameras.find((c) => c.view === view);
+    if (uv && cam) return <PhotoCrop src={photoSrc(view)} uv={uv} width={cam.width} height={cam.height} tone={tone} className="size-14 shrink-0 rounded-lg" />;
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={`${base}/thumbs/${frames[view]}.jpg`} alt="" width={56} height={38} className="h-[38px] w-14 shrink-0 rounded-md object-cover" />
-  );
+    return <img src={`${base}/thumbs/${frames[view]}.jpg`} alt="" width={56} height={38} className="h-[38px] w-14 shrink-0 rounded-md object-cover" />;
+  };
   const refused = proof.refusals.slice(0, MAX_REFUSALS_SHOWN);
   return (
     <m.section
@@ -55,7 +68,7 @@ export function ProofDrawer({
       <ul className="mt-2 grid gap-2 @md:grid-cols-2" data-testid="proof-inliers">
         {proof.observations.map((o) => (
           <li key={o.det} className="flex items-center gap-3 rounded-xl border border-emerald/20 bg-emerald/[0.04] p-2 text-sm">
-            {thumb(o.view)}
+            {thumb(o.view, o.det, "kept")}
             <span>
               Photo {o.view + 1}
               <span className="block tabular-nums text-muted-foreground">{px(o.errorPx)}</span>
@@ -71,7 +84,7 @@ export function ProofDrawer({
         <ul className="mt-2 grid gap-2 @md:grid-cols-2" data-testid="proof-refused">
           {refused.map((r) => (
             <li key={r.other} className="flex items-center gap-3 rounded-xl border border-dashed border-coral/30 bg-coral/[0.04] p-2 text-sm">
-              {thumb(r.otherView)}
+              {thumb(r.otherView, r.other, "refused")}
               <span>
                 Photo {r.otherView + 1} · <span className="tabular-nums">{r.reprojectionPx.toFixed(1)} px</span>
                 <span className="block text-muted-foreground">

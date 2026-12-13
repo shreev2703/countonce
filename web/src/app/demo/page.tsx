@@ -59,9 +59,9 @@ export default async function DemoGallery({
             </nav>
             <h2 className="sr-only">Real scenes</h2>
             <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {scenes.map((s) => (
+              {scenes.map((s, i) => (
                 <li key={s.id}>
-                  <DemoSceneCard scene={s} />
+                  <DemoSceneCard scene={s} eager={i < 3} />
                 </li>
               ))}
             </ul>

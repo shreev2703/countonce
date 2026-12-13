@@ -30,6 +30,7 @@ export function loadDemoSceneServer(scene: string): DemoScene {
     : null;
   return {
     base: `/demo/${encodeURIComponent(scene)}`,
+    photoBase: existsSync(join(dir, "photos")) ? `/demo/${encodeURIComponent(scene)}/photos` : null,
     manifest,
     comparison,
     nextView: suggestNextView(result),

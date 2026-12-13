@@ -3,7 +3,8 @@ import Link from "next/link";
 
 import type { DemoCard } from "@/lib/demo-index";
 
-export function DemoSceneCard({ scene, wide = false }: { scene: DemoCard; wide?: boolean }) {
+/** `eager` for the cards in the first row, which are the gallery's largest paint. */
+export function DemoSceneCard({ scene, wide = false, eager = false }: { scene: DemoCard; wide?: boolean; eager?: boolean }) {
   const img = scene.poster ?? scene.thumb;
   return (
     <article className={`surface group relative flex h-full flex-col overflow-hidden rounded-[22px] transition-colors hover:border-hairline-strong ${wide ? "md:flex-row" : ""}`}>
@@ -13,6 +14,7 @@ export function DemoSceneCard({ scene, wide = false }: { scene: DemoCard; wide?:
             src={img}
             alt={`The ${scene.label}, ${scene.poster ? "as seen in the 3D viewer" : "photo 1"}`}
             fill
+            loading={eager ? "eager" : undefined}
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
             className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
           />

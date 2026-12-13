@@ -111,7 +111,7 @@ export default function ResearchOverview() {
           </ul>
           <Cite files="results/k20_diagnosis/summary.csv" />
           <figure className="mt-6">
-            <a href="/figures/k20_diagnosis.png" className="block" aria-label="Open the diagnosis figure at full size">
+            <a href="/figures/k20_diagnosis.png" className="block overflow-hidden rounded-[22px] border border-border bg-surface-1 p-3" aria-label="Open the diagnosis figure at full size">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/figures/k20_diagnosis.png"
@@ -120,7 +120,8 @@ export default function ResearchOverview() {
                 height={700}
                 loading="lazy"
                 decoding="async"
-                className="w-full rounded-[22px] border border-border bg-white p-2"
+                /* A light matplotlib figure, shown dark: inverted, then hue-rotated so the series keep their colours. */
+                className="w-full rounded-xl bg-white p-2 [filter:invert(0.93)_hue-rotate(180deg)_saturate(1.3)]"
               />
             </a>
             <figcaption className="mt-2 max-w-2xl text-xs text-muted-foreground">

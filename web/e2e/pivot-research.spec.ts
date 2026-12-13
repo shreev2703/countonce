@@ -7,7 +7,7 @@ const finding = JSON.parse(readFileSync(join(process.cwd(), "content", "pivot_a_
 
 test("home shows the verified finding sentence, a real tree poster and the limits box", async ({ page }) => {
   await page.goto("/");
-  // The landing page (B13) shows only the first sentence of finding.json; /research shows all of it.
+  // The landing page shows the first sentence of finding.json under its chart; /research shows all of it.
   await expect(page.getByText(finding.split(". ")[0]!, { exact: false }).first()).toBeVisible();
   // The opening film is labelled as an atmospheric intro, not a result.
   await expect(page.getByTestId("hero-caption")).toContainText("atmospheric intro");

@@ -39,7 +39,7 @@
   --status-duplicate: var(--emerald);
   --status-rejected: var(--coral);
   --shadow-sm: 0 1px 0 rgb(255 255 255 / 0.03) inset;
-  --shadow-md: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 24px 48px -24px rgb(0 0 0 / 0.6);
+  --shadow-md: 0 1px 0 rgb(255 255 255 / 0.07) inset, 0 24px 48px -24px rgb(0 0 0 / 0.6);
   color-scheme: dark;
 }
 
@@ -340,14 +340,15 @@ table.tabular thead th {
 }
 
 /*
- * Cinema hero. A 440vh runway with a sticky full-bleed film. Landscape viewports cover-fit the
+ * Cinema hero. A 400vh runway with a sticky full-bleed film. Landscape viewports cover-fit the
  * 16:9 sequence; portrait viewports draw a centred 10:9 crop, width-led, with its top and bottom
  * edges dissolved into the ground. The poster image uses the same geometry as the canvas so the
- * hand-off at hydration does not jump.
+ * hand-off at hydration does not jump. The HUD (reticles, sightlines) is drawn on the canvas; the
+ * frame marks, telemetry readout and progress rail are DOM layered over it.
  */
 .cinema-track {
   position: relative;
-  height: 440vh;
+  height: 400vh;
 }
 .cinema-sticky {
   position: sticky;
@@ -378,10 +379,13 @@ table.tabular thead th {
 }
 .cinema-canvas {
   opacity: 0;
-  transition: opacity 0.6s ease;
+  visibility: hidden;
+  transition: opacity 0.6s ease, visibility 0s linear 0.6s;
 }
 .cinema-canvas[data-live="true"] {
   opacity: 1;
+  visibility: visible;
+  transition: opacity 0.6s ease, visibility 0s;
 }
 /* Vignette, a top veil for the navigation and a long bottom dissolve into the page. */
 .cinema-veil {
@@ -390,7 +394,7 @@ table.tabular thead th {
   inset: 0;
   background:
     linear-gradient(to bottom, rgb(5 7 13 / 0.7) 0%, rgb(5 7 13 / 0) 16%),
-    linear-gradient(to top, #05070d 0%, rgb(5 7 13 / 0.86) 16%, rgb(5 7 13 / 0.35) 42%, rgb(5 7 13 / 0) 62%),
+    linear-gradient(to top, #05070d 0%, rgb(5 7 13 / 0.86) 14%, rgb(5 7 13 / 0.3) 38%, rgb(5 7 13 / 0) 56%),
     radial-gradient(120% 90% at 50% 42%, rgb(5 7 13 / 0) 52%, rgb(5 7 13 / 0.55) 100%);
 }
 /* Soft scrim behind the copy only: invisible against the ground, there for AA contrast over foliage. */
@@ -398,8 +402,99 @@ table.tabular thead th {
   pointer-events: none;
   position: absolute;
   inset: 0;
-  background: radial-gradient(85% 80% at 0% 100%, rgb(5 7 13 / 0.9) 0%, rgb(5 7 13 / 0.62) 42%, rgb(5 7 13 / 0) 78%);
+  background: radial-gradient(85% 80% at 0% 100%, rgb(5 7 13 / 0.92) 0%, rgb(5 7 13 / 0.64) 42%, rgb(5 7 13 / 0) 78%);
 }
+
+/* Optical corner marks: a viewfinder around the whole stage. */
+.cinema-frame {
+  pointer-events: none;
+  position: absolute;
+  inset: 4.5rem 0.75rem 0.75rem;
+  z-index: 1;
+}
+.cinema-frame > span {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: rgb(255 255 255 / 0.34);
+  border-style: solid;
+  border-width: 0;
+}
+.cinema-frame > [data-c="tl"] { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
+.cinema-frame > [data-c="tr"] { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
+.cinema-frame > [data-c="bl"] { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
+.cinema-frame > [data-c="br"] { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
+
+/* Glass telemetry readout; text is written by the scroll loop. */
+.cinema-telemetry {
+  pointer-events: none;
+  position: absolute;
+  z-index: 3;
+  top: 4.75rem;
+  left: 50%;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 0.625rem;
+  row-gap: 0.125rem;
+  width: max-content;
+  max-width: calc(100vw - 2.5rem);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 14px;
+  background: rgb(11 16 27 / 0.62);
+  padding: 0.5rem 0.875rem 0.5625rem 0.75rem;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.1) inset, 0 18px 40px -18px rgb(0 0 0 / 0.8);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  opacity: 0;
+  transform: translate(-50%, -6px);
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  white-space: nowrap;
+}
+.cinema-telemetry[data-on="true"] {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.cinema-telemetry-dot {
+  grid-row: span 2;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--emerald);
+  box-shadow: 0 0 0 3px rgb(52 211 153 / 0.18), 0 0 12px rgb(52 211 153 / 0.8);
+}
+.cinema-telemetry-label {
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 0.625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.cinema-telemetry-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.cinema-telemetry-delta {
+  border: 1px solid rgb(52 211 153 / 0.4);
+  border-radius: 999px;
+  background: rgb(52 211 153 / 0.1);
+  padding: 0 0.4375rem;
+  font-size: 0.6875rem;
+  color: var(--emerald);
+}
+
+/* Vertical progress rail, right edge (desktop). */
+.cinema-vrail {
+  display: none;
+}
+
 .cinema-copy {
   position: relative;
   z-index: 2;
@@ -407,7 +502,7 @@ table.tabular thead th {
   height: 100%;
   flex-direction: column;
   justify-content: flex-end;
-  gap: 2rem;
+  gap: 1.75rem;
   padding: 5.5rem 1.25rem 1.5rem;
 }
 .cinema-beats {
@@ -416,12 +511,37 @@ table.tabular thead th {
 .cinema-beat {
   grid-area: 1 / 1;
   align-self: end;
-  max-width: 40rem;
+  max-width: 44rem;
   will-change: opacity, transform;
 }
 .cinema-beat:not(:first-child) {
   opacity: 0;
   visibility: hidden;
+}
+.cinema-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: rgb(244 246 250 / 0.72);
+}
+.cinema-eyebrow-rule {
+  display: inline-block;
+  width: 1.5rem;
+  height: 1px;
+  background: rgb(255 255 255 / 0.3);
+}
+/* Monumental, tight-tracked display line with a faint top-lit sheen. */
+.cinema-display {
+  font-family: var(--font-geist), ui-sans-serif, sans-serif;
+  font-size: clamp(3.25rem, 8.4vw, 7.75rem);
+  font-weight: 600;
+  line-height: 0.9;
+  letter-spacing: -0.058em;
+  background: linear-gradient(180deg, #ffffff 25%, rgb(244 246 250 / 0.66) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-bottom: 0.06em;
 }
 .cinema-foot {
   display: flex;
@@ -444,6 +564,11 @@ table.tabular thead th {
   transform-origin: left;
 }
 
+/* Primary CTA with a soft optical bloom. */
+.btn-glow {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.25), 0 10px 34px -8px rgb(142 174 255 / 0.6);
+}
+
 @media (min-width: 768px) {
   .cinema-copy {
     padding: 6rem 3rem 2.25rem;
@@ -453,6 +578,92 @@ table.tabular thead th {
     align-items: center;
     justify-content: space-between;
     gap: 2rem;
+  }
+  .cinema-frame {
+    inset: 5.25rem 1.5rem 1.25rem;
+  }
+  .cinema-telemetry {
+    top: 6.25rem;
+    left: auto;
+    right: 11.5rem;
+    transform: translateY(-6px);
+    padding: 0.625rem 1rem 0.6875rem 0.875rem;
+  }
+  .cinema-telemetry[data-on="true"] {
+    transform: none;
+  }
+  .cinema-telemetry-main {
+    font-size: 0.8125rem;
+  }
+  .cinema-vrail {
+    position: absolute;
+    z-index: 3;
+    top: 50%;
+    right: 2.75rem;
+    display: flex;
+    padding: 1rem 0 1rem 1.5rem;
+    background: radial-gradient(closest-side, rgb(5 7 13 / 0.55), rgb(5 7 13 / 0));
+    flex-direction: column;
+    gap: 1.5rem;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  .cinema-vrail > li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding-right: 1.125rem;
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    font-size: 0.625rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgb(148 163 184 / 0.75);
+    text-shadow: 0 0 6px rgb(5 7 13), 0 0 14px rgb(5 7 13 / 0.9);
+    transition: color 0.3s ease;
+  }
+  .cinema-vrail > li::after {
+    content: "";
+    position: absolute;
+    right: -3px;
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    border: 1px solid rgb(255 255 255 / 0.3);
+    background: var(--ground);
+    transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+  .cinema-vrail > li[data-state="done"] {
+    color: rgb(244 246 250 / 0.55);
+  }
+  .cinema-vrail > li[data-state="done"]::after {
+    background: var(--ink-2);
+    border-color: var(--ink-2);
+  }
+  .cinema-vrail > li[data-state="on"] {
+    color: var(--ink);
+  }
+  .cinema-vrail > li[data-state="on"]::after {
+    background: var(--optic);
+    border-color: var(--optic);
+    box-shadow: 0 0 0 4px rgb(142 174 255 / 0.18);
+  }
+  .cinema-vrail-line {
+    position: absolute;
+    z-index: -1;
+    top: 1.3rem;
+    bottom: 1.3rem;
+    right: 0;
+    width: 1px;
+    background: rgb(255 255 255 / 0.12);
+  }
+  .cinema-vrail-line > span {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, var(--ink-2), var(--optic));
+    transform: scaleY(0);
+    transform-origin: top;
   }
 }
 @media (min-width: 1280px) {
@@ -472,41 +683,68 @@ table.tabular thead th {
     mask-image: linear-gradient(to bottom, transparent 0%, #000 20%, #000 78%, transparent 100%);
   }
   .cinema-scrim {
-    background: linear-gradient(to top, rgb(5 7 13 / 0.9) 0%, rgb(5 7 13 / 0.6) 40%, rgb(5 7 13 / 0) 62%);
+    background: linear-gradient(to top, rgb(5 7 13 / 0.92) 0%, rgb(5 7 13 / 0.62) 40%, rgb(5 7 13 / 0) 62%);
   }
 }
 
 /*
- * Reduced motion: no runway, no canvas, one composed still with the opening line and both CTAs.
- * The pill lets the visitor opt into the film (data-motion="on"), which restores the runway.
+ * Reduced motion: no runway. One screen whose film, HUD and beats follow an instant scrub slider;
+ * the pill opts into the scroll runway (data-motion="on").
  */
-.cinema-motion-toggle {
+.cinema-motion-toggle,
+.cinema-scrub {
   display: none;
-  height: 2rem;
+}
+.cinema-motion-toggle {
+  height: 2.25rem;
   align-items: center;
   gap: 0.5rem;
-  border: 1px solid var(--hairline-strong);
+  border: 1px solid rgb(142 174 255 / 0.45);
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.04);
-  padding: 0 0.875rem 0 0.75rem;
-  font-size: 0.75rem;
+  background: rgb(142 174 255 / 0.12);
+  padding: 0 1rem 0 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 500;
-  letter-spacing: 0.01em;
   color: var(--ink);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 .cinema-motion-toggle:hover {
-  border-color: rgb(255 255 255 / 0.28);
-  background: rgb(255 255 255 / 0.08);
+  border-color: var(--optic);
+  background: rgb(142 174 255 / 0.2);
 }
 .cinema-motion-toggle svg {
   color: var(--optic);
 }
+.cinema-scrub {
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  flex: 1 1 14rem;
+  max-width: 22rem;
+}
+.cinema-scrub-label {
+  flex: none;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.cinema-scrub input {
+  width: 100%;
+  min-width: 0;
+  height: 1.5rem;
+  accent-color: var(--optic);
+  cursor: ew-resize;
+}
 @media (prefers-reduced-motion: reduce) {
   .cinema-motion-toggle {
     display: inline-flex;
+  }
+  .cinema:not([data-motion="on"]) .cinema-scrub {
+    display: flex;
   }
   .cinema:not([data-motion="on"]) .cinema-track {
     height: auto;
@@ -514,9 +752,7 @@ table.tabular thead th {
   .cinema:not([data-motion="on"]) .cinema-sticky {
     position: relative;
   }
-  .cinema:not([data-motion="on"]) .cinema-canvas,
-  .cinema:not([data-motion="on"]) .cinema-steps,
-  .cinema:not([data-motion="on"]) .cinema-beat:not(:first-child) {
+  .cinema:not([data-motion="on"]) .cinema-steps {
     display: none;
   }
 }
@@ -545,4 +781,194 @@ table.tabular thead th {
   .surface {
     box-shadow: none;
   }
+}
+
+/*
+ * Home: the live 3D proof stage. An obsidian glass frame with a specular top hairline, floating on a
+ * soft radial depth glow.
+ */
+.stage-shell {
+  position: relative;
+  isolation: isolate;
+  scroll-margin-top: 4.5rem;
+}
+.stage-glow {
+  pointer-events: none;
+  position: absolute;
+  inset: -6rem 0 -4rem;
+  z-index: -1;
+  background:
+    radial-gradient(45% 50% at 50% 38%, rgb(142 174 255 / 0.13), transparent 70%),
+    radial-gradient(35% 40% at 72% 70%, rgb(52 211 153 / 0.06), transparent 70%);
+  filter: blur(8px);
+}
+.stage-frame {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.09);
+  border-radius: 28px;
+  background: linear-gradient(180deg, rgb(15 21 35 / 0.92), rgb(8 11 19 / 0.96));
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.12) inset,
+    0 0 0 1px rgb(0 0 0 / 0.4),
+    0 60px 120px -50px rgb(0 0 0 / 0.95),
+    0 30px 80px -60px rgb(142 174 255 / 0.35);
+}
+.stage-frame::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0 12% auto;
+  z-index: 2;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.4), transparent);
+}
+.stage-toggle {
+  display: inline-flex;
+  gap: 2px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 999px;
+  background: rgb(5 7 13 / 0.6);
+  padding: 3px;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.05) inset;
+}
+.stage-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 999px;
+  background: rgb(11 16 27 / 0.66);
+  padding: 0.375rem 0.75rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  color: var(--ink);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 10px 24px -14px rgb(0 0 0 / 0.9);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.stage-chip:hover {
+  border-color: rgb(255 255 255 / 0.26);
+}
+.stage-chip-on {
+  border-color: rgb(142 174 255 / 0.6);
+  background: rgb(26 36 62 / 0.78);
+}
+.stage-readout {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 14px;
+  background: rgb(11 16 27 / 0.62);
+  padding: 0.5rem 0.75rem 0.625rem;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.08) inset;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.stage-spinner {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1.5px solid rgb(255 255 255 / 0.12);
+  border-top-color: var(--optic);
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Home: three-step architecture strip. */
+.arch-strip {
+  display: grid;
+  gap: 1rem;
+}
+.arch-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: 22px;
+  background: var(--surface-1);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.08) inset;
+}
+.arch-art {
+  display: flex;
+  height: 13rem;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid var(--hairline);
+  background: radial-gradient(70% 80% at 50% 40%, rgb(142 174 255 / 0.07), transparent 70%), var(--ground);
+  padding: 1rem 1.25rem;
+}
+.arch-body {
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+.arch-body h3 {
+  margin-top: 0.5rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.arch-body p:not(:first-child) {
+  margin-top: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.arch-fan {
+  position: relative;
+  height: 100%;
+  width: 100%;
+}
+.arch-fan img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 30%;
+  max-width: 6.5rem;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16), 0 12px 24px -10px rgb(0 0 0 / 0.9);
+  transform: translate(calc(-50% + var(--i) * 19%), calc(-50% + var(--i) * var(--i) * 2px)) rotate(calc(var(--i) * 5deg));
+  transform-origin: 50% 160%;
+}
+.arch-proof {
+  width: 100%;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 14px;
+  background: rgb(11 16 27 / 0.85);
+  padding: 0.625rem 0.75rem 0.5rem;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.08) inset;
+}
+@media (min-width: 768px) {
+  .arch-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Home: dark benchmark band, a full-bleed slab one step above the ground. */
+.bench-band {
+  position: relative;
+  border-block: 1px solid var(--hairline);
+  background:
+    radial-gradient(60% 50% at 20% 0%, rgb(142 174 255 / 0.06), transparent 70%),
+    linear-gradient(180deg, #070a12, #05070d);
+}
+.bench-band::before {
+  content: "";
+  position: absolute;
+  inset: -1px 15% auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.22), transparent);
+}
+.bench-card {
+  border: 1px solid var(--hairline);
+  border-radius: 22px;
+  background: var(--surface-1);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.08) inset, 0 24px 48px -32px rgb(0 0 0 / 0.8);
 }

@@ -11,27 +11,51 @@ test("home renders and has no serious accessibility violations", async ({ page }
   expect(serious, JSON.stringify(serious, null, 2)).toEqual([]);
 });
 
-test("landing has the purpose sections, the by-k chart and no Fuji numbers", async ({ page }) => {
+test("landing has the proof stage, method strip, benchmark band and no Fuji numbers", async ({ page }) => {
   await page.goto("/");
-  for (const name of ["Count anything you can walk around", "How it works", "For teams", "For developers", "For researchers"]) {
+  for (const name of ["The proof stage", "Three steps, every one checkable", "What we have measured, failures included", "For teams", "For developers", "For researchers"]) {
     await expect(page.getByRole("heading", { name })).toBeVisible();
   }
   await expect(page.getByTestId("by-k-chart")).toBeVisible();
   await expect(page.getByTestId("limits-box")).toHaveCount(1);
+  // The old empty scope cards are gone; the roadmap is one honest footnote.
+  await expect(page.getByText("Not measured", { exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("roadmap-note")).toContainText("not yet measured");
   const body = await page.locator("body").innerText();
   expect(body).not.toMatch(/Fuji|40\.1 apples|68\.2 apples|Numbers so far|Pre-fix/);
-  await page.getByRole("link", { name: "Explore the interactive demo" }).click();
+  await page.getByRole("link", { name: "Launch 3D workbench" }).click();
   await expect(page).toHaveURL(/\/demo\/fruitnerf-tree-01$/);
 });
 
-test("scope bento shows the measured Synth domains with the matched 70-scene numbers", async ({ page }) => {
+test("benchmark band: matched 70-scene Synth numbers, gate G-A and chart read-outs from the committed files", async ({ page }) => {
   await page.goto("/");
-  const synth = page.getByTestId("scope-synth");
-  await synth.scrollIntoViewIfNeeded();
-  await expect(synth).toContainText("simulation only");
-  const bars = synth.getByTestId("scope-synth-bars");
-  for (const v of ["97.3%", "125.6%", "140.1%"]) await expect(bars).toContainText(v);
-  await expect(page.getByRole("heading", { name: "Real photos beyond fruit" })).toBeVisible();
+  const kpis = page.getByTestId("bench-kpis");
+  await kpis.scrollIntoViewIfNeeded();
+  for (const v of ["47.5%", "72.9%", "140.1%", "97.3%", "125.6%", "70 Synth scenes"]) await expect(kpis).toContainText(v);
+  await expect(page.getByTestId("gate-ga")).toContainText("Not met");
+  const chart = page.getByTestId("by-k-chart");
+  await chart.getByRole("button", { name: "k=10" }).click();
+  await expect(chart.getByTestId("k-tooltip")).toContainText("10 photos");
+  await expect(chart.getByTestId("k-tooltip")).toContainText("47.5%");
+});
+
+test("proof stage: curated jumps light up the crop dock, and the toggle rolls 156 back to 171 sightings", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto("/");
+  const stage = page.getByTestId("proof-stage");
+  await stage.scrollIntoViewIfNeeded();
+  await expect(stage.locator("canvas")).toBeVisible({ timeout: 30_000 });
+  await stage.getByTestId("stage-pick-refused").click();
+  await expect(stage.getByTestId("dock-summary")).toContainText("refused at");
+  await expect(stage.getByTestId("dock-crops").locator("li")).not.toHaveCount(0);
+  await stage.getByTestId("stage-pick-merged").click();
+  await expect(stage.getByTestId("dock-summary")).toContainText("Merged");
+  await expect(stage.getByTestId("dock-summary")).toContainText("px");
+  await stage.getByTestId("stage-mode-sightings").click();
+  await expect(stage.getByTestId("stage-count")).toContainText("171");
+  await stage.getByTestId("stage-mode-merged").click();
+  await expect(stage.getByTestId("stage-count")).toContainText("156");
+  await expect(stage.getByTestId("stage-open")).toHaveAttribute("href", /\/demo\/fruitnerf-tree-01\?obj=\d+&rays=1/);
 });
 
 test("research tab links the overview, method and benchmark pages", async ({ page }) => {

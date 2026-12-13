@@ -6,6 +6,8 @@ import type { NextView } from "@/lib/result-view/live";
 
 export interface DemoScene {
   base: string;
+  /** Folder of sharper 1024 px photos (scripts/export-demo-photos.mjs), or null: use the thumbs. */
+  photoBase?: string | null;
   manifest: ReturnType<typeof DemoManifest.parse>;
   result: Result;
   markers: MarkersDoc;
