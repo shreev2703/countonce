@@ -302,6 +302,30 @@ def _make_base_associator(config: Config, k: float) -> Associator:
             ),
             extractor,
         )
+    if config.assoc == "v6":
+        from countonce.merge.v6 import V6Associator, V6Config
+
+        scale = k / config.merge_k  # as v4: larger k merges more
+        return V6Associator(
+            V6Config(
+                epi_thr=config.v4_epi_thr * scale,
+                sim_weight=config.v4_sim_weight,
+                support_weight=config.v4_support_weight,
+                reproj_thr=config.v4_reproj_thr,
+                merge_radius=config.v4_merge_radius * scale,
+                moving_resid=config.v4_moving_resid,
+                cannot_link=config.cannot_link,
+                use_appearance=config.appearance,
+                refine_poses=config.v6_refine_poses,
+                gate_mode=config.v6_gate_mode,
+                alpha=config.v6_alpha,
+                gate_cap=config.v6_gate_cap,
+                robust=config.v6_robust,
+                outlier_frac=config.v6_outlier_frac,
+                attach_ejected=config.v6_attach_ejected,
+            ),
+            extractor,
+        )
     if config.assoc == "sync":
         return SyncAssociator(v2_config=v2cfg, extractor=extractor)
     if config.assoc == "cdog":
@@ -471,7 +495,7 @@ def _run(
     privacy_detector: PrivacyRegionDetector | None,
 ) -> CountResult:
     check_query(prompt, config)
-    if config.assoc not in ("v1", "v2", "v3", "v4", "sync", "cdog"):
+    if config.assoc not in ("v1", "v2", "v3", "v4", "v6", "sync", "cdog"):
         raise NotImplementedError(f"associator {config.assoc!r} is not implemented yet")
     if config.assoc == "v3":
         from countonce.merge.v3 import require_checkpoint

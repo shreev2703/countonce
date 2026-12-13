@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 DetectorName = Literal["countgd", "gdino", "groundingdino", "countgdpp", "color_blob", "owlv2"]
 BackboneName = Literal["vggt", "vggt_omega", "vggt_t3", "colmap", "fixture"]
-AssocName = Literal["v1", "v2", "v3", "v4", "sync", "cdog"]
+AssocName = Literal["v1", "v2", "v3", "v4", "v6", "sync", "cdog"]
 HallucinationMode = Literal["off", "downweight", "drop"]
 LiftRegion = Literal["mask", "box"]
 MasksMode = Literal["none", "box_fill", "sam"]
@@ -124,6 +124,15 @@ class Config(BaseModel):
     # check (configs/pivot_a_v5.yaml); 0 = v4 behaviour.
     v4_trim_frac: float = Field(0.0, ge=0, lt=0.5)
     v4_moving_resid: float = Field(0.3, gt=0)  # A4: flag tracks with reprojection error / size >=
+    # v6 (countonce/merge/v6.py): v4's pair matching plus four switches, each an ablation axis.
+    # All four off = v4's union rule. Defaults are fixed a priori (docs/ABLATIONS_V6.md).
+    v6_refine_poses: bool = True  # robust per-view camera refinement from 3+-view tracks
+    v6_gate_mode: Literal["fixed", "noise"] = "noise"  # per-view gate from the fitted noise
+    v6_alpha: float = Field(0.01, gt=0, lt=1)  # false-refusal rate the calibrated gate allows
+    v6_gate_cap: float = Field(1.0, gt=0)  # box sizes; identifiability cap of the gate
+    v6_robust: Literal["none", "msac"] = "msac"  # consensus track check instead of the max rule
+    v6_outlier_frac: float = Field(0.25, ge=0, lt=0.5)  # most of a merged track ejected
+    v6_attach_ejected: bool = True  # an ejected box left alone is a duplicate, not a new object
     # Static-scene check (A4): "refuse" raises ERR_MOVING_SCENE above
     # ``warnings.moving_refuse_fraction`` flagged objects, "warn" only adds the warning, "off"
     # skips it. Benchmarks that must always produce a count can set "warn".

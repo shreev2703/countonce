@@ -10,6 +10,7 @@ Anything else writing to those directories while the suite runs trips the guard 
 
 from __future__ import annotations
 
+import os
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -24,37 +25,42 @@ _GUARDED = ("results", "docs")
 _IGNORED = ("results/cache",)
 
 
-def _live_subtrees(root: Path) -> list[Path]:
-    """Directories under ``root`` whose ``.running`` marker names a live pid."""
-    return [
-        m.parent
-        for top in _GUARDED
-        for m in (root / top).rglob(MARKER)
-        if (pid := marker_pid(m.parent)) is not None and pid_alive(pid)
-    ]
-
-
-def _ignored(path: Path, root: Path) -> bool:
-    rel = path.relative_to(root).as_posix()
+def _ignored(rel: str) -> bool:
     return any(rel == d or rel.startswith(d + "/") for d in _IGNORED)
 
 
 def _snapshot(root: Path = _ROOT) -> dict[str, tuple[int, int]]:
     """``{repo-relative path: (mtime_ns, size)}`` for every file under the guarded dirs.
 
-    Subtrees with a ``.running`` marker naming a live pid (a detached benchmark) are skipped.
+    One ``os.scandir`` walk that prunes the shared caches and every subtree whose ``.running``
+    marker names a live pid (a detached benchmark owns everything below its marker): ``results/``
+    holds 100+ GB, and the old rglob-then-filter walk took about 40 s per session.
     """
     snap: dict[str, tuple[int, int]] = {}
-    live = _live_subtrees(root)
-    for top in _GUARDED:
-        for path in (root / top).rglob("*"):
-            if (
-                path.is_file()
-                and not any(d in path.parents for d in live)
-                and not _ignored(path, root)
-            ):
-                st = path.stat()
-                snap[path.relative_to(root).as_posix()] = (st.st_mtime_ns, st.st_size)
+    base = str(root)
+    stack = [str(root / top) for top in _GUARDED]
+    while stack:
+        d = stack.pop()
+        rel_d = os.path.relpath(d, base).replace(os.sep, "/")
+        if _ignored(rel_d):
+            continue
+        try:
+            entries = list(os.scandir(d))
+        except OSError:
+            continue
+        if any(e.name == MARKER for e in entries):
+            pid = marker_pid(Path(d))
+            if pid is not None and pid_alive(pid):
+                continue
+        for e in entries:
+            try:
+                if e.is_dir(follow_symlinks=False):
+                    stack.append(e.path)
+                elif e.is_file(follow_symlinks=False):
+                    st = e.stat(follow_symlinks=False)
+                    snap[f"{rel_d}/{e.name}"] = (st.st_mtime_ns, st.st_size)
+            except OSError:  # removed between listing and stat
+                continue
     return snap
 
 
