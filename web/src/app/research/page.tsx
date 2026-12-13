@@ -56,7 +56,7 @@ const METHODS: [string, string][] = [
 ];
 
 const NEXT = [
-  "Find out why v4 error rises again from 10 to 20 photos; a follow-up (v5) is pre-registered and has no published result.",
+  "Stop v4 error rising from 10 to 20 photos. The pre-registered v5 (trim each track's worst boxes) cut the 20-photo error from 72.9% to 60.0% but still failed its apple test (17.0% at 10 photos, 101.0% at 20), so it is not adopted; closed-loop association (v6) is pre-registered and not yet run.",
   "Next-best-view on real captures: the simulation gain is small, so test whether people following the guide beat a random next photo.",
   "20 to 30 hand-counted captures, including scenes with none of the target.",
   "Real-photo demo scenes beyond the three FruitNeRF trees, and an upload flow so anyone can count their own photos.",
@@ -177,6 +177,7 @@ export default function ResearchOverview() {
 
         <section aria-label="Next steps" className="mt-20">
           <h2 className="font-display text-3xl font-semibold">Next</h2>
+          <Cite files="results/pivot_a_v5/before_after.csv, results/pivot_a_v5/per_tree.csv, configs/pivot_a_v5.yaml" />
           <ul className="mt-6 grid gap-4 md:grid-cols-2">
             {NEXT.map((l) => (
               <li key={l} className="border-l-2 border-cobalt/60 pl-4">
