@@ -5,7 +5,6 @@ import { useState } from "react";
 import {
   GHOST_COLOR,
   INLIER_COLOR,
-  LOW_CONFIDENCE_COLOR,
   MERGED_COLOR,
   OUTLIER_COLOR,
   REJECTED_COLOR,
@@ -52,10 +51,6 @@ export function Legend({ hasOutliers, rays = false, ghost = false, compact = fal
       <span className={item}>
         <span aria-hidden className={dot} style={{ background: SEEN_ONCE_COLOR }} />
         Seen once
-      </span>
-      <span className={item}>
-        <span aria-hidden className={dot} style={{ background: LOW_CONFIDENCE_COLOR }} />
-        Low confidence
       </span>
       <span className={item}>
         <span aria-hidden className={dot} style={{ background: REJECTED_COLOR, opacity: 0.6 }} />

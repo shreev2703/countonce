@@ -303,7 +303,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
 
         <div className="relative">
           <section aria-label="3D viewer" className="flex min-w-0 flex-col gap-3">
-            <div ref={frameRef} className="relative h-[64svh] min-h-96 w-full overflow-hidden rounded-[22px] border border-border bg-ground shadow-[0_40px_80px_-40px_rgb(0_0_0/0.8)] lg:h-[calc(100svh-10.5rem)] lg:min-h-[38rem]">
+            <div ref={frameRef} className="relative h-[64svh] min-h-96 w-full overflow-hidden rounded-[22px] border border-border bg-ground shadow-[0_40px_80px_-40px_rgb(0_0_0/0.8)] lg:h-[calc(100svh-14.75rem)] lg:min-h-[38rem]">
               <div
                 tabIndex={0}
                 role="application"

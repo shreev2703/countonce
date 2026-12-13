@@ -485,7 +485,7 @@ table.tabular thead th {
     position: relative;
   }
   .cinema-canvas,
-  .cinema-rail,
+  .cinema-steps,
   .cinema-beat:not(:first-child) {
     display: none;
   }

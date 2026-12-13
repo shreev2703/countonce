@@ -202,6 +202,31 @@ export function sceneBounds(points: Float32Array, markers: MarkersDoc["markers"]
 }
 
 /**
+ * Bounds used to frame the default view: the 2nd to 98th percentile of the point cloud on each axis,
+ * so a few stray points or far "wrong place" objects do not shrink the scene on screen. Falls back to
+ * `sceneBounds` when the cloud is too small to trim. Fog, far plane and frustum size keep the full
+ * bounds.
+ */
+export function framingBounds(points: Float32Array, markers: MarkersDoc["markers"]): { center: Vec3; radius: number } {
+  const n = Math.floor(points.length / 3);
+  if (n < 50) return sceneBounds(points, markers);
+  const stride = Math.max(1, Math.floor(n / 20000));
+  const lo: number[] = [];
+  const hi: number[] = [];
+  for (let k = 0; k < 3; k++) {
+    const axis: number[] = [];
+    for (let i = 0; i < n; i += stride) axis.push(points[i * 3 + k]!);
+    axis.sort((a, b) => a - b);
+    lo.push(axis[Math.floor(axis.length * 0.02)]!);
+    hi.push(axis[Math.min(axis.length - 1, Math.floor(axis.length * 0.98))]!);
+  }
+  const full = sceneBounds(points, markers);
+  const center = v3(lo.map((l, k) => (l + hi[k]!) / 2));
+  const radius = Math.max(full.radius * 0.2, Math.hypot(hi[0]! - lo[0]!, hi[1]! - lo[1]!, hi[2]! - lo[2]!) / 2);
+  return { center, radius };
+}
+
+/**
  * Upright frame for the 3D scene. Reconstruction world axes are arbitrary, so "up" is taken from
  * the mean camera up-vector (phones are held roughly upright). Returns a unit `up` and the
  * unit `side` / `back` offsets used to place the default viewpoint; falls back to +Z.

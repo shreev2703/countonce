@@ -10,11 +10,11 @@ import {
   cameraFovDeg,
   frustumCorners,
   lodStride,
-  CONFIDENT_COLOR,
   markerStatusColor,
   pickLabels,
   type LabelRect,
   objectLabel,
+  framingBounds,
   sceneBounds,
   sceneFrame,
   type CameraPose,
@@ -228,11 +228,12 @@ function Marker({
 const SELECTED_COLOR = "#ffffff";
 const ACTIVE_COLOR = "#8eaeff";
 
-/** Resting colour of an object: wrong place > moving / low confidence > merged (emerald) > seen once (slate). */
+/** Resting colour of an object: wrong place > possibly moving > merged (emerald) > seen once (slate). */
 function baseColor(m: MarkersDoc["markers"][number], outlier: boolean): string {
   if (outlier) return OUTLIER_COLOR;
-  const c = markerStatusColor(m);
-  if (c !== CONFIDENT_COLOR) return c;
+  // Possibly moving keeps its colour. Low detector confidence does not: on the FruitNeRF trees every
+  // object scores under the cut, so it would paint the whole scene one colour and hide merged vs once.
+  if (m.possibly_moving) return markerStatusColor(m);
   return m.members.length === 1 ? SEEN_ONCE_COLOR : MERGED_COLOR;
 }
 
@@ -658,7 +659,8 @@ function Ready({ onReady }: { onReady: (gl: THREE.WebGLRenderer) => void }) {
 
 export default function Viewer(props: ViewerProps) {
   const { xyz, markers, cameras, rejected, showRejected, selectedObject, highlightObject, selectedCamera, showCameras } = props;
-  const { center, radius } = useMemo(() => sceneBounds(xyz, markers), [xyz, markers]);
+  const { radius } = useMemo(() => sceneBounds(xyz, markers), [xyz, markers]);
+  const view = useMemo(() => framingBounds(xyz, markers), [xyz, markers]);
   const { visible, photos, proof, ghost } = props;
   const shownMarkers = useMemo(() => (visible ? markers.filter((m) => visible.has(m.id)) : markers), [markers, visible]);
   const shownSightings = useMemo(
@@ -680,8 +682,8 @@ export default function Viewer(props: ViewerProps) {
     [lineMarker],
   );
   const start = useMemo(
-    () => new THREE.Vector3(...center).add(viewOffset(frame, 1.4, 1.6, 1.1).multiplyScalar(radius)).toArray(),
-    [center, radius, frame],
+    () => new THREE.Vector3(...view.center).add(viewOffset(frame, 1.4, 1.6, 1.1).multiplyScalar(view.radius)).toArray(),
+    [view, frame],
   );
 
   return (
@@ -745,13 +747,13 @@ export default function Viewer(props: ViewerProps) {
             <Line key={v} points={[lineMarker.xyz as Vec3, cam.center]} color={INLIER_COLOR} lineWidth={1.5} dashed dashSize={0.1} gapSize={0.06} />
           ) : null;
         })}
-      <OrbitControls makeDefault enablePan={false} />
+      <OrbitControls makeDefault enablePan={false} target={view.center} />
       <CameraRig
         command={props.command}
         cameras={cameras}
         markers={markers}
-        center={center}
-        radius={radius}
+        center={view.center}
+        radius={view.radius}
         frame={frame}
         reducedMotion={props.reducedMotion}
         ghost={ghost}

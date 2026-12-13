@@ -128,6 +128,10 @@ export function CinemaHero({ facts, demoHref, inspectHref }: { facts: CinemaFact
     let H = 0;
     let target = 0;
     let current = 0;
+    // The film has its own playhead in frame units. It eases toward the nearest whole frame, so it
+    // cross-fades while moving but always comes to rest on one crisp frame, never a double exposure.
+    let film = 0;
+    let filmTarget = 0;
     let raf = 0;
     let last = 0;
     let drawn = -1;
@@ -147,8 +151,9 @@ export function CinemaHero({ facts, demoHref, inspectHref }: { facts: CinemaFact
       return -1;
     };
 
-    const paint = (p: number) => {
-      const pos = clamp01(p / FILM_SHARE) * (seq.count - 1);
+    const framePos = (p: number) => Math.round(clamp01(p / FILM_SHARE) * (seq.count - 1));
+
+    const paint = (pos: number) => {
       const i0 = Math.floor(pos);
       const a = nearest(i0);
       if (a < 0) return;
@@ -203,11 +208,14 @@ export function CinemaHero({ facts, demoHref, inspectHref }: { facts: CinemaFact
     const tick = (now: number) => {
       const dt = last ? Math.min(64, now - last) / (1000 / 60) : 1;
       last = now;
-      current += (target - current) * (1 - Math.pow(1 - EASE, dt));
+      const k = 1 - Math.pow(1 - EASE, dt);
+      current += (target - current) * k;
       if (Math.abs(target - current) < 0.0004) current = target;
-      paint(current);
+      film += (filmTarget - film) * k;
+      if (Math.abs(filmTarget - film) < 0.01) film = filmTarget;
+      paint(film);
       choreograph(current);
-      raf = current !== target ? requestAnimationFrame(tick) : 0;
+      raf = current !== target || film !== filmTarget ? requestAnimationFrame(tick) : 0;
       if (!raf) last = 0;
     };
     const wake = () => {
@@ -215,6 +223,7 @@ export function CinemaHero({ facts, demoHref, inspectHref }: { facts: CinemaFact
     };
     const onScroll = () => {
       target = progress();
+      filmTarget = framePos(target);
       wake();
     };
 
@@ -225,7 +234,7 @@ export function CinemaHero({ facts, demoHref, inspectHref }: { facts: CinemaFact
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       el.width = Math.round(W * dpr);
       el.height = Math.round(H * dpr);
-      paint(current);
+      paint(film);
     };
 
     const load = () => {
@@ -244,8 +253,7 @@ export function CinemaHero({ facts, demoHref, inspectHref }: { facts: CinemaFact
             if (!alive || gen !== generation) return;
             frames[i] = img;
             // Repaint when the new frame is nearer the playhead than the one on screen.
-            const pos = clamp01(current / FILM_SHARE) * (seq.count - 1);
-            if (drawn < 0 || Math.abs(i - pos) < Math.abs(nearest(Math.floor(pos)) - pos) + 1) paint(current);
+            if (drawn < 0 || Math.abs(i - film) < Math.abs(nearest(Math.floor(film)) - film) + 1) paint(film);
           })
           .catch(() => undefined)
           .then(next);
@@ -258,11 +266,13 @@ export function CinemaHero({ facts, demoHref, inspectHref }: { facts: CinemaFact
       seq = portrait ? manifest.mobile : manifest.desktop;
       el.dataset.live = "false";
       drawn = -1;
+      film = filmTarget = framePos(target);
       load();
       resize();
     };
 
     target = current = progress();
+    film = filmTarget = framePos(target);
     choreograph(current);
     resize();
     load();
@@ -355,7 +365,7 @@ export function CinemaHero({ facts, demoHref, inspectHref }: { facts: CinemaFact
             </div>
 
             <div className="cinema-foot">
-              <div className="flex items-center gap-4" aria-hidden>
+              <div className="cinema-steps flex items-center gap-4" aria-hidden>
                 <span className="tabular text-xs text-ink">
                   <span ref={counter}>01</span>
                   <span className="text-ink-2"> / 0{BEATS}</span>
@@ -364,7 +374,7 @@ export function CinemaHero({ facts, demoHref, inspectHref }: { facts: CinemaFact
                   <span ref={rail} />
                 </span>
               </div>
-              <p className="max-w-[26rem] text-xs leading-relaxed text-ink-2 md:text-right" data-testid="hero-caption">
+              <p className="max-w-[26rem] text-xs leading-relaxed text-ink-2 md:ml-auto md:text-right" data-testid="hero-caption">
                 The opening film is an atmospheric intro. Every 3D view and number below comes from real pipeline runs.
               </p>
             </div>
