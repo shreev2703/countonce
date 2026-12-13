@@ -20,7 +20,30 @@ if (existsSync(join(pa, "sweep.csv"))) {
   mkdirSync(out, { recursive: true });
   for (const f of ["finding.json", "per_tree.csv"]) copyFileSync(join(pa, f), join(out, f));
   writeFileSync(join(out, "tracking_table.json"), JSON.stringify(trackingTable(readFileSync(join(pa, "sweep.csv"), "utf8")), null, 1) + "\n");
+  writeFileSync(join(out, "real_tree_reruns.json"), JSON.stringify(realTreeReruns(readFileSync(join(pa, "sweep.csv"), "utf8")), null, 1) + "\n");
   console.log("sync-results: updated content/pivot_a_v4");
+}
+
+/** Lowest and highest CountOnce v4 count over the view samples, per real tree and photo count. */
+function realTreeReruns(csv) {
+  const [head, ...lines] = csv.trim().split(/\r?\n/);
+  const cols = head.split(",");
+  const by = new Map();
+  for (const line of lines) {
+    const v = line.split(",");
+    const get = (n) => v[cols.indexOf(n)];
+    const m = get("scene_id").match(/^fruitnerf_real_tree_(\d+)$/);
+    if (!m || get("status") !== "ok" || get("method") !== "co_v4_vggt") continue;
+    const key = `fruitnerf-tree-${m[1]}|${get("n_views")}`;
+    by.set(key, [...(by.get(key) ?? []), Number(get("pred"))]);
+  }
+  const scenes = {};
+  for (const [key, preds] of by) {
+    const [scene, k] = key.split("|");
+    (scenes[scene] ??= []).push({ k: Number(k), low: Math.min(...preds), high: Math.max(...preds), samples: preds.length });
+  }
+  for (const rows of Object.values(scenes)) rows.sort((a, b) => a.k - b.k);
+  return { source: "results/pivot_a_v4/sweep.csv", method: "co_v4_vggt", scenes };
 }
 
 /** Same aggregation as bench/tracking_table.py: mean over view samples per scene, then over scenes. */
@@ -68,4 +91,12 @@ for (const f of ["scores.csv", "index.csv"]) {
     copyFileSync(join(sc, f), join(root, "content", "sparsecount", f));
     console.log(`sync-results: updated content/sparsecount/${f}`);
   }
+}
+
+// The recorded MCP stdio session replayed on /developers (fake worker: shape and wiring only).
+const transcript = join(root, "..", "docs", "assets", "mcp_demo_transcript.json");
+if (existsSync(transcript)) {
+  mkdirSync(join(root, "content", "mcp"), { recursive: true });
+  copyFileSync(transcript, join(root, "content", "mcp", "mcp_demo_transcript.json"));
+  console.log("sync-results: updated content/mcp/mcp_demo_transcript.json");
 }

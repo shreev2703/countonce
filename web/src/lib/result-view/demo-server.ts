@@ -6,6 +6,7 @@ import { ComparisonFile, DemoManifest, EvidenceFile } from "@/lib/schemas/demo";
 import { parseMarkers, parseResult } from "@/lib/schemas/result";
 
 import type { DemoScene } from "./demo";
+import { suggestNextView } from "./live";
 
 export function loadDemoSceneServer(scene: string): DemoScene {
   const dir = join(process.cwd(), "public", "demo", scene);
@@ -21,11 +22,19 @@ export function loadDemoSceneServer(scene: string): DemoScene {
       comparison = c;
     }
   }
+  const result = parseResult(json("result.json"));
+  // Written by scripts/sync-results.mjs from results/pivot_a_v4/sweep.csv.
+  const rerunPath = join(process.cwd(), "content", "pivot_a_v4", "real_tree_reruns.json");
+  const reruns = existsSync(rerunPath)
+    ? ((JSON.parse(readFileSync(rerunPath, "utf8")) as { scenes: Record<string, NonNullable<DemoScene["reruns"]>> }).scenes[scene] ?? null)
+    : null;
   return {
     base: `/demo/${encodeURIComponent(scene)}`,
     manifest,
     comparison,
-    result: parseResult(json("result.json")),
+    nextView: suggestNextView(result),
+    reruns,
+    result,
     markers: parseMarkers(json("markers.json")),
     provenance: {
       synthetic: Boolean(prov.synthetic),

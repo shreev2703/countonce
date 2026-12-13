@@ -2,6 +2,7 @@
 import { parsePoints } from "@/lib/schemas/points";
 import type { Comparison, DemoManifest } from "@/lib/schemas/demo";
 import type { MarkersDoc, Result } from "@/lib/schemas/result";
+import type { NextView } from "@/lib/result-view/live";
 
 export interface DemoScene {
   base: string;
@@ -10,6 +11,10 @@ export interface DemoScene {
   markers: MarkersDoc;
   /** Same-photo baselines; absent on scenes without comparison data. */
   comparison: Comparison | null;
+  /** Next-best-view suggestion, computed at build from result.json (mirrors countonce/nbv.py). */
+  nextView: NextView | null;
+  /** Spread of real reruns at other photo counts, from results/pivot_a_v4/sweep.csv. */
+  reruns: { k: number; low: number; high: number; samples: number }[] | null;
   provenance: { synthetic: boolean; commit: string; timestamp: string; fruitnerf: boolean };
 }
 
