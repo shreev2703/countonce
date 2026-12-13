@@ -156,6 +156,188 @@ body {
   animation: rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/*
+ * Home hero. One DOM, two layouts: a sticky scroll story, and (reduced motion) a plain static
+ * page where the captions stack in flow, the frame is the SVG still and nothing overlaps.
+ */
+.hero-track {
+  height: 440vh;
+}
+.hero-sticky {
+  position: sticky;
+  top: 6rem;
+  height: calc(100svh - 6rem);
+  overflow: hidden;
+}
+.hero-grid {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  height: 100%;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+.hero-copy {
+  display: flex;
+  min-height: 15rem;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.hero-beats {
+  display: grid;
+}
+.hero-beat {
+  grid-area: 1 / 1;
+}
+.hero-beat:not(:first-child) {
+  opacity: 0;
+  visibility: hidden;
+}
+.hero-stage {
+  position: relative;
+  min-height: 0;
+  flex: 1 1 0;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #0e1424;
+}
+.hero-photos {
+  display: none;
+}
+/* Before the 3D scene is ready: the hand of photos it opens with. The drawn frame waits behind. */
+.hero-still,
+.hero-deck {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.7s;
+}
+.hero-still {
+  opacity: 0;
+}
+.hero-deck {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-content: center;
+  padding: 6% 9% 6% 6%;
+}
+.hero-deck img {
+  width: 118%;
+  max-width: none;
+  border: 1px solid #c3cbe0;
+  margin-block: -3%;
+}
+.hero-bar {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 3px;
+  transform: scaleX(0);
+  transform-origin: left;
+  background: #7c93ff;
+}
+.hero-hint {
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 0;
+  bottom: 14px;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: #c3cbe0;
+}
+@media (min-width: 640px) {
+  .hero-sticky {
+    top: 4rem;
+    height: calc(100svh - 4rem);
+  }
+}
+@media (min-width: 1024px) {
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 25rem) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 2.5rem;
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+  }
+  .hero-copy {
+    justify-content: center;
+    gap: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-track {
+    height: auto;
+  }
+  .hero-sticky {
+    position: static;
+    height: auto;
+    overflow: visible;
+  }
+  .hero-grid {
+    height: auto;
+    padding-top: 2.5rem;
+  }
+  .hero-beats {
+    gap: 1.5rem;
+  }
+  .hero-beat,
+  .hero-beat:not(:first-child) {
+    grid-area: auto;
+    opacity: 1;
+    visibility: visible;
+  }
+  .hero-stage {
+    flex: none;
+    aspect-ratio: 5 / 4;
+    width: 100%;
+  }
+  .hero-photos {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
+    grid-column: 1 / -1;
+  }
+  .hero-still {
+    opacity: 1;
+  }
+  .hero-deck,
+  .hero-bar,
+  .hero-hint,
+  [data-hero-canvas] {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 1023px) {
+  .hero-grid {
+    flex-direction: column;
+  }
+}
+@media (prefers-reduced-motion: reduce) and (min-width: 1024px) {
+  .hero-grid {
+    grid-template-rows: auto auto;
+  }
+  .hero-stage {
+    aspect-ratio: auto;
+    align-self: stretch;
+  }
+  .hero-photos {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+
+/* Sections lift into place as they enter the viewport. Transform only, so text is never faded out. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
 @media print {
   body {
     background: #fff;

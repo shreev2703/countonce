@@ -1,16 +1,17 @@
-import Image from "next/image";
 import Link from "next/link";
 
 import { Cite } from "@/components/cite";
 import { PageShell } from "@/components/chrome/site-chrome";
-import { CountScroll } from "@/components/landing/count-scroll";
+import { FruitNerfAttribution } from "@/components/attribution";
+import { HeroStill } from "@/components/landing/hero-still";
+import { HeroStory } from "@/components/landing/hero-story";
 import { LimitsBox } from "@/components/research/limits-box";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { ByKChart } from "@/components/research/by-k-chart";
 import { countingAvailable } from "@/lib/counting-available";
 import { listDemoScenes } from "@/lib/demo-index";
+import { loadHeroData, loadHeroPoints } from "@/lib/hero/data";
 import { pivotA } from "@/lib/pivot-a";
-
 
 const STEPS = [
   {
@@ -45,13 +46,17 @@ export default function Home() {
   // Prefer a real FruitNeRF tree for the poster; fall back to any scene.
   const hero = scenes.find((s) => s.fruitnerf && !s.synthetic && s.poster) ?? scenes.find((s) => s.poster) ?? scenes[0];
   const demoHref = hero ? `/demo/${hero.id}` : "/demo";
+  const story = loadHeroData();
 
   return (
     <PageShell>
       <MotionProvider>
-        <CountScroll demoHref={demoHref} />
+        <HeroStory data={story} demoHref={demoHref} still={<HeroStill data={story} points={loadHeroPoints(1800)} />} />
+        <div className="mx-auto max-w-6xl px-5 pt-3">
+          <FruitNerfAttribution />
+        </div>
 
-        <section aria-labelledby="domains" className="mx-auto max-w-6xl px-5 pt-24">
+        <section aria-labelledby="domains" className="reveal mx-auto max-w-6xl px-5 pt-24">
           <h2 id="domains" className="font-display text-4xl font-semibold sm:text-5xl">
             Count anything you can walk around
           </h2>
@@ -65,7 +70,7 @@ export default function Home() {
           </ul>
         </section>
 
-        <section aria-labelledby="how" className="mx-auto max-w-6xl px-5 pt-24">
+        <section aria-labelledby="how" className="reveal mx-auto max-w-6xl px-5 pt-24">
           <h2 id="how" className="font-display text-4xl font-semibold sm:text-5xl">
             How it works
           </h2>
@@ -81,53 +86,7 @@ export default function Home() {
           </ol>
         </section>
 
-        {hero && (
-          <section aria-labelledby="demo" className="mx-auto max-w-6xl px-5 pt-28">
-            <Link
-              href={demoHref}
-              className="group relative grid overflow-hidden rounded-[28px] bg-ink text-white md:grid-cols-[1fr_1.25fr]"
-            >
-              <div className="relative z-10 flex flex-col justify-between gap-10 p-8 sm:p-10">
-                <div>
-                  <h2 id="demo" className="font-display text-3xl font-semibold sm:text-4xl">
-                    Orbit a run in 3D
-                  </h2>
-                  <p className="mt-3 max-w-sm text-white/70">
-                    Fly to any object, stand where each photo was taken, and see exactly which sightings were merged
-                    and why.
-                  </p>
-                </div>
-                <div>
-                  <p className="tabular font-display text-5xl font-semibold">
-                    {hero.count}
-                    <span className="ml-3 align-middle font-sans text-base font-normal tracking-normal text-white/60">
-                      {hero.prompt}s from {hero.nFrames} photos
-                    </span>
-                  </p>
-                  <p className="mt-6 inline-flex items-center rounded-full bg-white px-5 py-2.5 text-sm font-medium text-ink transition-transform group-hover:translate-x-1">
-                    Open the demo
-                  </p>
-                </div>
-              </div>
-              <div className="relative m-2 min-h-72 overflow-hidden rounded-[22px] bg-[#f3f5fa] md:min-h-[26rem]">
-                <Image
-                  src={hero.poster ?? hero.thumb ?? ""}
-                  alt=""
-                  fill
-                  sizes="(min-width: 1024px) 50vw, 100vw"
-                  className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-                />
-              </div>
-            </Link>
-            {hero.synthetic && (
-              <p className="mt-3 text-sm text-muted-foreground">
-                This demo is a synthetic test scene. Real-photo scenes are added once they have been run and checked.
-              </p>
-            )}
-          </section>
-        )}
-
-        <section aria-labelledby="proof" className="mx-auto max-w-6xl px-5 pt-28">
+        <section aria-labelledby="proof" className="reveal mx-auto max-w-6xl px-5 pt-28">
           <h2 id="proof" className="font-display text-4xl font-semibold sm:text-5xl">
             What we have measured
           </h2>
@@ -139,7 +98,7 @@ export default function Home() {
           </Link>
         </section>
 
-        <section aria-label="Who it is for" className="mx-auto max-w-6xl px-5 pt-28">
+        <section aria-label="Who it is for" className="reveal mx-auto max-w-6xl px-5 pt-28">
           <div className="grid gap-6 md:grid-cols-3">
             {AUDIENCES.map((a) => (
               <div key={a.id} id={a.id} className="border-t border-border pt-6">
@@ -156,7 +115,7 @@ export default function Home() {
           </div>
         </section>
 
-        <div className="mx-auto max-w-6xl px-5 pt-28">
+        <div className="reveal mx-auto max-w-6xl px-5 pt-28">
           <LimitsBox />
         </div>
       </MotionProvider>
