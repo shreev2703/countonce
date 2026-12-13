@@ -44,6 +44,9 @@ const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y
 
 test.describe("viewer polish", () => {
   test("label rects never overlap and the legend is visible", async ({ page }) => {
+    // WebGL load (up to 20 s), the label poll and three zoom passes do not fit the default 30 s on
+    // the software-rendered phone profile; every step passes, the budget simply ran out.
+    test.setTimeout(90_000);
     await page.goto("/demo/fruitnerf-tree-01");
     const load = page.getByRole("button", { name: "Load 3D view" });
     if (await load.isVisible()) await load.click();
