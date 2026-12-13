@@ -1,0 +1,10 @@
+scene_id,chosen_cell,train_mape,heldout_mape
+fruitnerf_real_tree_01,e0.25_s1,0.5833,0.4113
+fruitnerf_real_tree_02,e0.25_s1,0.5451,0.7168
+fruitnerf_real_tree_03,e0.25_s1,0.5843,0.4029
+fruitnerf_synth_apple,e0.25_s1,0.5806,0.4329
+fruitnerf_synth_lemon,e0.25_s1,0.5838,0.4068
+fruitnerf_synth_mango,e0.25_s1,0.5101,0.9965
+fruitnerf_synth_peach,e0.25_s1,0.5788,0.4474
+fruitnerf_synth_pear,e0.25_s1,0.5906,0.3525
+fruitnerf_synth_plum,e0.25_s1,0.5209,0.9104

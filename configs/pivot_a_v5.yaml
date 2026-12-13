@@ -71,4 +71,69 @@ grid:
 - name: e1_s1
   v4_epi_thr: 1.0
   v4_sim_weight: 1.0
-folds: {}
+# Filled after the run by `python -m bench.v4_loso select` (2026-12-12): per held-out scene, the cell with
+# the lowest mean MAPE over the other eight scenes. Pre-registered header above restored verbatim.
+folds:
+  fruitnerf_real_tree_01:
+    cell: e0.25_s1
+    settings:
+      v4_epi_thr: 0.25
+      v4_sim_weight: 1.0
+    train_mape: 0.5833
+    heldout_mape: 0.4113
+  fruitnerf_real_tree_02:
+    cell: e0.25_s1
+    settings:
+      v4_epi_thr: 0.25
+      v4_sim_weight: 1.0
+    train_mape: 0.5451
+    heldout_mape: 0.7168
+  fruitnerf_real_tree_03:
+    cell: e0.25_s1
+    settings:
+      v4_epi_thr: 0.25
+      v4_sim_weight: 1.0
+    train_mape: 0.5843
+    heldout_mape: 0.4029
+  fruitnerf_synth_apple:
+    cell: e0.25_s1
+    settings:
+      v4_epi_thr: 0.25
+      v4_sim_weight: 1.0
+    train_mape: 0.5806
+    heldout_mape: 0.4329
+  fruitnerf_synth_lemon:
+    cell: e0.25_s1
+    settings:
+      v4_epi_thr: 0.25
+      v4_sim_weight: 1.0
+    train_mape: 0.5838
+    heldout_mape: 0.4068
+  fruitnerf_synth_mango:
+    cell: e0.25_s1
+    settings:
+      v4_epi_thr: 0.25
+      v4_sim_weight: 1.0
+    train_mape: 0.5101
+    heldout_mape: 0.9965
+  fruitnerf_synth_peach:
+    cell: e0.25_s1
+    settings:
+      v4_epi_thr: 0.25
+      v4_sim_weight: 1.0
+    train_mape: 0.5788
+    heldout_mape: 0.4474
+  fruitnerf_synth_pear:
+    cell: e0.25_s1
+    settings:
+      v4_epi_thr: 0.25
+      v4_sim_weight: 1.0
+    train_mape: 0.5906
+    heldout_mape: 0.3525
+  fruitnerf_synth_plum:
+    cell: e0.25_s1
+    settings:
+      v4_epi_thr: 0.25
+      v4_sim_weight: 1.0
+    train_mape: 0.5209
+    heldout_mape: 0.9104

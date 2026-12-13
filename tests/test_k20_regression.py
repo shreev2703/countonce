@@ -56,14 +56,18 @@ def test_config_declares_grid_before_folds():
 
 
 def test_v5_preregistration_is_fixed_before_any_run():
-    """configs/pivot_a_v5.yaml (E6): same grid as v4, trim fraction fixed (not a grid axis), no
-    folds selected, and the decision rule written into the file."""
+    """configs/pivot_a_v5.yaml (E6): same grid as v4, trim fraction fixed (not a grid axis), the
+    decision rule written into the file, and folds either unselected (before the run) or, after
+    `bench.v4_loso select` (G6), one per held-out scene, each a grid cell with that cell's settings."""
     v5 = yaml.safe_load((ROOT / "configs" / "pivot_a_v5.yaml").read_text())
     v4 = yaml.safe_load((ROOT / "configs" / "v4.yaml").read_text())
     assert v5["grid"] == v4["grid"] and v5["views"] == v4["views"]
     assert v5["fixed"]["v4_trim_frac"] == 0.25
     assert not any("trim" in k for c in v5["grid"] for k in c)
-    assert v5["folds"] == {}
+    cells = {c["name"]: {k: v for k, v in c.items() if k != "name"} for c in v5["grid"]}
+    for fold in (v5["folds"] or {}).values():
+        assert fold["cell"] in cells and fold["settings"] == cells[fold["cell"]]
+    assert len(v5["folds"] or {}) in (0, 9)
     from countonce.config import Config
 
     Config(**{k: v for k, v in v5["fixed"].items() if k != "assoc"}, assoc="v4")

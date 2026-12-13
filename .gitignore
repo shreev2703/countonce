@@ -71,6 +71,10 @@ results/pivot_a_v5/*
 !results/pivot_a_v5/per_tree.csv
 !results/pivot_a_v5/per_seed.csv
 !results/pivot_a_v5/finding.json
+!results/pivot_a_v5/before_after.csv
+!results/pivot_a_v5/cost.csv
+!results/failure_sources_sparsecount.json
+!results/failure_sources_sparsecount_rows.csv
 !results/pivot_a_v5/*.png
 cache/
 checkpoints/
