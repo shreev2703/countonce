@@ -10,15 +10,20 @@ import { LimitsBox } from "@/components/research/limits-box";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { ByKChart } from "@/components/research/by-k-chart";
 import { countingAvailable } from "@/lib/counting-available";
+import { loadSynthPooled } from "@/lib/benchmark";
 import { listDemoScenes } from "@/lib/demo-index";
 import { loadHeroData, loadHeroPoints } from "@/lib/hero/data";
 import { pivotA } from "@/lib/pivot-a";
 
-const DOMAINS = [
-  { title: "Boxes on shelves", status: "Not measured", body: "The method is not specific to fruit, but we have no committed result for it." },
-  { title: "Plants in a row", status: "Not measured", body: "Same caveat: planned, not claimed." },
-  { title: "Anything static you can walk around", status: "Requirement", body: "Photos from different sides, and objects that do not move between shots." },
-];
+/** SparseCount-Synth domains other than fruit, in the benchmark's own order. */
+const SYNTH_DOMAINS = ["Warehouse boxes", "Retail shelves", "Nursery pots", "Bike racks", "Chairs in a room", "Small parts"];
+
+/** The three rows of the matched 70-scene comparison shown on the Synth card, best first. */
+const SYNTH_BARS = [
+  { method: "baseline-max", label: "Max of photos" },
+  { method: "countonce-v4-knowncam", label: "v4, true cameras" },
+  { method: "countonce-v4", label: "CountOnce v4" },
+] as const;
 
 const AUDIENCES = [
   { id: "teams", title: "For teams", body: "Upload 3 to 5 photos, get one count with a range and the reason behind each merge. Treat it as a second opinion next to a hand count, not a replacement.", href: "/new", cta: "Start a count" },
@@ -101,6 +106,13 @@ export default function Home() {
   const hero = scenes.find((s) => s.fruitnerf && !s.synthetic && s.poster) ?? scenes.find((s) => s.poster) ?? scenes[0];
   const demoHref = hero ? `/demo/${hero.id}` : "/demo";
   const story = loadHeroData();
+  const pooled = loadSynthPooled();
+  const bars = SYNTH_BARS.flatMap((b) => {
+    const row = pooled?.get(b.method);
+    return row ? [{ ...b, mape: row.mape }] : [];
+  });
+  const barMax = Math.max(...bars.map((b) => b.mape), 1);
+  const nSynth = pooled?.get("countonce-v4")?.nScenes;
   const inspectHref = `/demo/${story.sceneId}?rays=1${story.merged[0] ? `&obj=${story.merged[0].id + 1}` : ""}`;
 
   const metrics = [
@@ -132,7 +144,8 @@ export default function Home() {
 
           <section aria-labelledby="domains" className="reveal pt-28 sm:pt-36">
             <Opener id="domains" eyebrow="Scope" title="Count anything you can walk around">
-              Measured on fruit trees so far. Everything else is a plan, and labelled as one.
+              Measured on real fruit trees. Six other domains are measured in simulation only, where CountOnce does not yet
+              beat the simplest shortcut. Real photos of anything else are a plan, and labelled as one.
             </Opener>
             <div className="mt-14 grid gap-4 lg:grid-cols-12">
               <figure className="surface relative overflow-hidden rounded-[22px] lg:col-span-7 lg:row-span-2">
@@ -149,9 +162,9 @@ export default function Home() {
                     Inspect in 3D
                   </Link>
                 </div>
-                <div className="relative aspect-[5/4] w-full bg-[radial-gradient(60%_60%_at_50%_45%,var(--surface-2),transparent)] sm:aspect-[16/11]">
+                <div className="relative aspect-[3/2] w-full bg-[radial-gradient(60%_60%_at_50%_45%,var(--surface-2),transparent)] sm:aspect-[16/11]">
                   <div className="absolute inset-0 px-4 pb-4">
-                    <HeroStill data={story} points={loadHeroPoints(1400)} />
+                    <HeroStill data={story} points={loadHeroPoints(2600)} />
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-border px-6 py-4 text-xs text-muted-foreground sm:px-7">
@@ -162,24 +175,71 @@ export default function Home() {
                     <span aria-hidden className="h-px w-3 bg-emerald/70" /> sightline
                   </span>
                   <span className="flex items-center gap-2">
-                    <span aria-hidden className="size-2 rounded-[2px] border border-ink-2" /> camera
+                    <span aria-hidden className="size-1.5 rounded-full bg-ink-2" /> counted, one photo
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <span aria-hidden className="size-2 rounded-[2px] border border-ink-2" /> photo, where it was taken
                   </span>
                   <Link href={inspectHref} className="link sm:hidden">
                     Inspect in 3D
                   </Link>
                 </div>
               </figure>
-              <ul className="grid gap-4 lg:col-span-5 lg:row-span-2">
-                {DOMAINS.map((d) => (
-                  <li key={d.title} className="surface flex flex-col justify-between gap-6 rounded-[22px] p-6 sm:p-7">
-                    <p className="eyebrow">{d.status}</p>
-                    <div>
-                      <h3 className="text-lg font-semibold tracking-[-0.02em]">{d.title}</h3>
-                      <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{d.body}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <div className="flex flex-col gap-4 lg:col-span-5 lg:row-span-2">
+                <article className="surface flex flex-1 flex-col rounded-[22px] p-6 sm:p-7" data-testid="scope-synth">
+                  <p className="eyebrow !text-optic">Measured · simulation only</p>
+                  <h3 className="mt-2 text-lg font-semibold tracking-[-0.02em]">Six more domains, rendered</h3>
+                  <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="SparseCount-Synth domains">
+                    {SYNTH_DOMAINS.map((d) => (
+                      <li key={d} className="rounded-full border border-border px-2.5 py-1 text-xs text-ink-2">
+                        {d}
+                      </li>
+                    ))}
+                  </ul>
+                  {bars.length === SYNTH_BARS.length && nSynth ? (
+                    <>
+                      <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
+                        Error on the same {nSynth} SparseCount-Synth test scenes, 5 photos each. Lower is better. True cameras
+                        help, but v4 still trails the largest single-photo count.
+                      </p>
+                      <dl className="mt-4 space-y-3" data-testid="scope-synth-bars">
+                        {bars.map((b) => (
+                          <div key={b.method}>
+                            <div className="flex items-baseline justify-between gap-3 text-sm">
+                              <dt className={b.method === "baseline-max" ? "text-ink" : "text-muted-foreground"}>{b.label}</dt>
+                              <dd className="tabular text-ink">{b.mape.toFixed(1)}%</dd>
+                            </div>
+                            <div aria-hidden className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+                              <div
+                                className={`h-full rounded-full ${b.method === "baseline-max" ? "bg-optic" : "bg-ink-2/60"}`}
+                                style={{ width: `${(100 * b.mape) / barMax}%` }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </dl>
+                      <Cite files="bench/sparsecount/submissions/synth_only_pooled.csv" />
+                      <Link href="/benchmark#matched" className="link mt-auto self-start pt-5 text-sm">
+                        See the full comparison
+                      </Link>
+                    </>
+                  ) : (
+                    <p className="mt-5 text-sm text-muted-foreground">No committed SparseCount-Synth scores yet.</p>
+                  )}
+                </article>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                  <article className="surface rounded-[22px] p-6">
+                    <p className="eyebrow">Not measured</p>
+                    <h3 className="mt-2 font-semibold tracking-[-0.02em]">Real photos beyond fruit</h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">Shelves, boxes and plants from a phone: planned, not claimed.</p>
+                  </article>
+                  <article className="surface rounded-[22px] p-6">
+                    <p className="eyebrow">Requirement</p>
+                    <h3 className="mt-2 font-semibold tracking-[-0.02em]">Static, seen from several sides</h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">Objects must not move between shots.</p>
+                  </article>
+                </div>
+              </div>
             </div>
           </section>
 
