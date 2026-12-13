@@ -30,8 +30,12 @@ Legend: `[x]` done and committed, `[~]` in progress, `[ ]` open, `[!]` blocked (
 - [x] gitignored `.claude/settings.local.json` Stop hook (ruff + citations)
 
 ## 4. Web (deferred until the `polish/top1-ui` session in `~/countonce-ui` commits and merges)
+[!] blocked: that session still had 63 uncommitted `web/` files at 16:50 and was actively editing; owner chose
+    to defer `web/`. Deploy prerequisite logged in MORNING_SUMMARY: pin Node >= 22 in `web/package.json`.
 - [ ] audit merged proof workbench, hero, sandbox; sync `/benchmark` `/research`
 - [ ] Playwright 1440x900 + 390x844, normal + reduced motion; Lighthouse
-- [ ] `docs/CAPTURE_DAY_RUNBOOK.md`, `docs/MORNING_SUMMARY.md` final status
+- [x] `docs/CAPTURE_DAY_RUNBOOK.md` (+ frozen `bench/own_capture.py`), `docs/MORNING_SUMMARY.md` Z-MORNING-5
 
 ## 5. Wildcards (only after 1-4 are committed): at most 2, own commits; rest in `docs/NEXT_IDEAS.md`
+- [!] not built: section 4 is not complete, so the gate for wildcards is not met. 10 ideas logged in
+      `docs/NEXT_IDEAS.md`.
