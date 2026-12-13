@@ -1,7 +1,7 @@
 """One GPU job at a time: an ``fcntl.flock`` lock shared by every checkout and worktree.
 
-The RTX 5070 has 12 GB; two VGGT/CountGD/MapAnything jobs at once either OOM or silently
-share the card and corrupt each other's timing columns. Long runs therefore take this lock::
+The RTX 5070 Laptop GPU has 8 GB; two VGGT/CountGD/MapAnything jobs at once either OOM or
+silently share the card and corrupt each other's timing columns. Long runs take this lock::
 
     python -m countonce.gpu_lock run --wait --after-tmux v5run -- \\
         .venv/bin/python -m bench.v4_loso run --config configs/ablate_v6_full.yaml --out ...

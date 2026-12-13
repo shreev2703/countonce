@@ -3,7 +3,7 @@ PYTHON ?= $(shell test -x .venv/bin/python && echo .venv/bin/python || command -
 DAG_CONFIG ?= configs/dag.yaml
 CLI = countonce dag
 
-.PHONY: reproduce-pivot-a reproduce-k20 reproduce-sparsecount reproduce-cpu reproduce-fuji reproduce-fruitnerf sync-results fuji-data-check fruitnerf-data-check dvc-yaml dvc-check paper site dag dag-status dag-force recipe validate episodes train evaluate lint test
+.PHONY: reproduce-pivot-a reproduce-k20 reproduce-sparsecount reproduce-cpu reproduce-fuji reproduce-fruitnerf sync-results fuji-data-check fruitnerf-data-check dvc-yaml dvc-check paper site dag dag-status dag-force recipe validate episodes train evaluate lint test doctor gpu-ablations
 
 dag:
 	$(CLI) run --config $(DAG_CONFIG)
@@ -18,10 +18,19 @@ recipe validate episodes train evaluate:
 	$(CLI) run --config $(DAG_CONFIG) --from $@
 
 lint:
-	ruff check .
+	$(PYTHON) -m ruff check .
 
+# Filtered on purpose: an unfiltered run can OOM WSL2 (.claude/hooks/guard_pytest.py).
 test:
-	pytest
+	$(PYTHON) -m pytest -m "not slow and not gpu" -q
+
+# Read-only health check: venv, numpy 2 + pyarrow, torch build, ruff, git hygiene, GPU lock, disk.
+doctor:
+	$(PYTHON) scripts/doctor.py
+
+# Pre-registered GPU ablations, one at a time under the GPU lock (docs/ABLATIONS_V6.md).
+gpu-ablations:
+	bash scripts/queue_gpu_ablations.sh
 
 # Render paper tables from results/bench.csv; builds experimental/paper/main.pdf only if latexmk is installed.
 paper:
