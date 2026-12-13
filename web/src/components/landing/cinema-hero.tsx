@@ -9,9 +9,13 @@
  * as smooth as trackpads. Four short beats sit in the film's negative space, one visible at a time.
  *
  * The film is an atmospheric intro, not pipeline output; the corner caption says so.
+ *
+ * Reduced motion gets one composed still. A small "Play hero motion" pill (shown by CSS only under
+ * reduced motion, so it never shifts layout) lets those visitors opt into the scrubbed film for
+ * this tab; the choice is kept in sessionStorage, never across sessions.
  */
 import Link from "next/link";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 
 import manifest from "../../../public/hero/hero-manifest.json";
 
@@ -38,6 +42,30 @@ const FILM_SHARE = 0.92;
 const EASE = 0.12;
 const BEATS = 4;
 const CONCURRENCY = 6;
+/** sessionStorage key for a reduced-motion visitor who chose to play the film. */
+export const MOTION_KEY = "countonce:hero-motion";
+const MOTION_EVENT = "countonce:hero-motion";
+
+function readOptIn(): boolean {
+  try {
+    return sessionStorage.getItem(MOTION_KEY) === "on";
+  } catch {
+    return false; // Storage can be blocked; the still is the safe default.
+  }
+}
+function writeOptIn(on: boolean) {
+  try {
+    if (on) sessionStorage.setItem(MOTION_KEY, "on");
+    else sessionStorage.removeItem(MOTION_KEY);
+  } catch {
+    // Ignore: without storage the choice cannot be kept, and the still stays.
+  }
+  window.dispatchEvent(new Event(MOTION_EVENT));
+}
+function subscribeOptIn(onChange: () => void) {
+  window.addEventListener(MOTION_EVENT, onChange);
+  return () => window.removeEventListener(MOTION_EVENT, onChange);
+}
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const smooth = (a: number, b: number, x: number) => {
@@ -110,13 +138,22 @@ export function CinemaHero({ facts, demoHref, inspectHref }: { facts: CinemaFact
   const copy = useRef<HTMLDivElement>(null);
   const rail = useRef<HTMLSpanElement>(null);
   const counter = useRef<HTMLSpanElement>(null);
+  const optIn = useSyncExternalStore(subscribeOptIn, readOptIn, () => false);
+
+  const toggleMotion = () => {
+    // Turning the film off collapses the runway; keep the visitor on the hero rather than mid-page.
+    if (optIn && track.current && track.current.getBoundingClientRect().top < 0) window.scrollTo({ top: 0 });
+    writeOptIn(!optIn);
+  };
 
   useEffect(() => {
     const el = canvas.current;
     const root = track.current;
-    if (!el || !root || window.matchMedia(REDUCED).matches) return;
+    if (!el || !root || (window.matchMedia(REDUCED).matches && !optIn)) return;
     const ctx = el.getContext("2d", { alpha: false });
     if (!ctx) return;
+    const counterEl = counter.current;
+    const railEl = rail.current;
 
     const portraitQ = window.matchMedia(PORTRAIT);
     let portrait = portraitQ.matches;
@@ -285,14 +322,24 @@ export function CinemaHero({ facts, demoHref, inspectHref }: { facts: CinemaFact
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", resize);
       portraitQ.removeEventListener("change", onOrientation);
+      // Hand back to the CSS still: hide the canvas and put the opening beat back on top.
+      el.dataset.live = "false";
+      beats.forEach((b, i) => {
+        b.style.opacity = "";
+        b.style.transform = "";
+        b.style.visibility = "";
+        b.inert = i !== 0;
+      });
+      if (counterEl) counterEl.textContent = "01";
+      if (railEl) railEl.style.transform = "";
     };
-  }, []);
+  }, [optIn]);
 
   const n = (v: number | null) => <span className="tabular">{v ?? "n/a"}</span>;
 
   return (
-    <section aria-label="Count it once" data-testid="hero" className="relative">
-      <div ref={track} data-hero-track className="cinema-track">
+    <section aria-label="Count it once" data-testid="hero" data-motion={optIn ? "on" : "auto"} className="cinema relative">
+      <div ref={track} id="hero-film" data-hero-track className="cinema-track">
         <div data-hero-sticky className="cinema-sticky [container-type:size]">
           <picture className="cinema-poster">
             <source media={PORTRAIT} srcSet={frameUrl(manifest.mobile, 0)} width={manifest.mobile.width} height={manifest.mobile.height} />
@@ -365,14 +412,35 @@ export function CinemaHero({ facts, demoHref, inspectHref }: { facts: CinemaFact
             </div>
 
             <div className="cinema-foot">
-              <div className="cinema-steps flex items-center gap-4" aria-hidden>
-                <span className="tabular text-xs text-ink">
-                  <span ref={counter}>01</span>
-                  <span className="text-ink-2"> / 0{BEATS}</span>
-                </span>
-                <span className="cinema-rail">
-                  <span ref={rail} />
-                </span>
+              <div className="flex items-center gap-4">
+                <button
+                  type="button"
+                  onClick={toggleMotion}
+                  className="cinema-motion-toggle"
+                  data-testid="hero-motion-toggle"
+                  aria-controls="hero-film"
+                >
+                  {optIn ? (
+                    <svg aria-hidden viewBox="0 0 12 12" className="size-3">
+                      <rect x="2" y="2" width="2.75" height="8" rx="0.75" fill="currentColor" />
+                      <rect x="7.25" y="2" width="2.75" height="8" rx="0.75" fill="currentColor" />
+                    </svg>
+                  ) : (
+                    <svg aria-hidden viewBox="0 0 12 12" className="size-3">
+                      <path d="M3 1.8v8.4a.6.6 0 0 0 .9.52l7-4.2a.6.6 0 0 0 0-1.04l-7-4.2A.6.6 0 0 0 3 1.8Z" fill="currentColor" />
+                    </svg>
+                  )}
+                  {optIn ? "Show still image" : "Play hero motion"}
+                </button>
+                <div className="cinema-steps flex items-center gap-4" aria-hidden>
+                  <span className="tabular text-xs text-ink">
+                    <span ref={counter}>01</span>
+                    <span className="text-ink-2"> / 0{BEATS}</span>
+                  </span>
+                  <span className="cinema-rail">
+                    <span ref={rail} />
+                  </span>
+                </div>
               </div>
               <p className="max-w-[26rem] text-xs leading-relaxed text-ink-2 md:ml-auto md:text-right" data-testid="hero-caption">
                 The opening film is an atmospheric intro. Every 3D view and number below comes from real pipeline runs.
