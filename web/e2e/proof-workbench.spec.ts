@@ -94,6 +94,39 @@ for (const vp of VIEWPORTS) {
       expect(problems).toEqual([]);
     });
 
+    test("reduced motion: the pill opts into the film for this tab and back out again", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      const problems = watch(page);
+      await page.goto("/");
+      const pill = page.getByTestId("hero-motion-toggle");
+      await expect(pill).toHaveText("Play hero motion");
+      await pill.click();
+      await expect(page.getByTestId("hero-canvas")).toHaveAttribute("data-live", "true", { timeout: 15_000 });
+      await scrollHero(page, 1);
+      await expect(page.locator('[data-beat="3"]')).toBeVisible();
+      await page.getByTestId("hero-motion-toggle").click();
+      await expect(page.getByTestId("hero-motion-toggle")).toHaveText("Play hero motion");
+      await expect(page.getByTestId("hero-canvas")).toBeHidden();
+      await expect(page.locator('[data-beat="0"]')).toBeVisible();
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      expect(problems).toEqual([]);
+    });
+
+    test("no motion pill without reduced motion, and no unused preloads from route prefetches", async ({ page }, info) => {
+      test.skip(info.project.name !== "desktop" || vp.width !== 1440, "one run is enough: prefetch hints do not depend on the viewport");
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      const warnings: string[] = [];
+      page.on("console", (m) => m.type() === "warning" && m.text().includes("preloaded") && warnings.push(m.text()));
+      for (const path of ["/", "/research"]) {
+        await page.goto(path);
+        await page.mouse.wheel(0, 1200);
+        await page.waitForTimeout(5000);
+      }
+      await page.goto("/");
+      await expect(page.getByTestId("hero-motion-toggle")).toBeHidden();
+      expect(warnings).toEqual([]);
+    });
+
     for (const motion of ["no-preference", "reduce"] as const) {
       test(`workbench: sightlines, lenses, scrubber, ghost, deep links, exports (${motion})`, async ({ page }, info) => {
         // A 2.6x-DPR phone profile stretched to a desktop viewport renders WebGL in software (SwiftShader) here.

@@ -47,13 +47,14 @@ test("benchmark shows the SparseCount leaderboard with submission instructions",
   const board = page.getByTestId("leaderboard");
   await expect(board.getByRole("heading", { name: "SparseCount leaderboard" })).toBeVisible();
   const rows = board.getByTestId("leaderboard-row");
-  await expect(rows).toHaveCount(7);
+  await expect(rows).toHaveCount(8);
+  await expect(rows.filter({ hasText: "true cameras" })).toHaveCount(0);
   await expect(board.getByRole("rowheader", { name: "fruitnerf:real" })).toBeVisible();
   // Phones stack the interval under the method name instead of using a column.
   if ((page.viewportSize()?.width ?? 0) >= 640) await expect(board.getByRole("columnheader", { name: "95% interval" })).toBeVisible();
   else await expect(rows.first()).toContainText(/\[\d+\.\d, \d+\.\d\]/);
   await expect(page.getByRole("banner").getByRole("link", { name: "Developers" })).toBeVisible();
-  const v4 = rows.filter({ hasText: "CountOnce v4" });
+  const v4 = rows.filter({ has: page.getByRole("rowheader", { name: /^CountOnce v4($|\s*\d+ photos)/ }) });
   await expect(v4).toHaveCount(1);
   await expect(v4.getByRole("link", { name: "source" })).toHaveAttribute("href", /bench\/sparsecount/);
   const vlm = rows.filter({ hasText: "gemini-3.5-flash-lite" });
@@ -61,6 +62,18 @@ test("benchmark shows the SparseCount leaderboard with submission instructions",
   await expect(vlm).toContainText("2026-12-12");
   await expect(vlm).toContainText("0 unanswered, not imputed");
   await expect(board).toContainText("python -m bench.sparsecount.evaluate");
+});
+
+test("benchmark compares every method on the same 70 Synth scenes", async ({ page }) => {
+  await page.goto("/benchmark");
+  const matched = page.getByTestId("matched-synth");
+  await expect(matched.getByRole("heading", { name: "Seven synthetic domains: the same 70 scenes" })).toBeVisible();
+  await expect(matched.getByTestId("matched-row")).toHaveCount(6);
+  // The numbers quoted in REPORT E4, the GATES G2 correction and paper section 8.
+  const quoted: [string, string][] = [["CountOnce v4", "140.1%"], ["CountOnce v4, true cameras (control)", "125.6%"], ["Max of photos", "97.3%"], ["Median of photos", "79.5%"]];
+  for (const [name, mape] of quoted)
+    await expect(matched.getByRole("row", { name: new RegExp(`^${name.replace(/[()]/g, "\\$&")} `) })).toContainText(mape);
+  await expect(matched).toContainText("G-A part 2 is not met");
 });
 
 test("developers page has quick starts, MCP setup, limits, pricing and licences", async ({ page }) => {

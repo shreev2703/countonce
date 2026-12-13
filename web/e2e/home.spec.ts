@@ -24,6 +24,16 @@ test("landing has the purpose sections, the by-k chart and no Fuji numbers", asy
   await expect(page).toHaveURL(/\/demo\/fruitnerf-tree-01$/);
 });
 
+test("scope bento shows the measured Synth domains with the matched 70-scene numbers", async ({ page }) => {
+  await page.goto("/");
+  const synth = page.getByTestId("scope-synth");
+  await synth.scrollIntoViewIfNeeded();
+  await expect(synth).toContainText("simulation only");
+  const bars = synth.getByTestId("scope-synth-bars");
+  for (const v of ["97.3%", "125.6%", "140.1%"]) await expect(bars).toContainText(v);
+  await expect(page.getByRole("heading", { name: "Real photos beyond fruit" })).toBeVisible();
+});
+
 test("research tab links the overview, method and benchmark pages", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Research" }).click();
