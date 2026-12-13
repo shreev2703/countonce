@@ -85,7 +85,7 @@ function trackingTable(csv) {
 
 // SparseCount leaderboard: committed scores and the per-method index.
 const sc = join(root, "..", "bench", "sparsecount", "submissions");
-for (const f of ["scores.csv", "index.csv"]) {
+for (const f of ["scores.csv", "index.csv", "synth_only_pooled.csv"]) {
   if (existsSync(join(sc, f))) {
     mkdirSync(join(root, "content", "sparsecount"), { recursive: true });
     copyFileSync(join(sc, f), join(root, "content", "sparsecount", f));

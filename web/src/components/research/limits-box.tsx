@@ -1,9 +1,16 @@
 import { Cite } from "@/components/cite";
+import { loadSynthPooled } from "@/lib/benchmark";
 import { pct, pivotA } from "@/lib/pivot-a";
 
 /** "What CountOnce can't do yet": every line is backed by results/pivot_a_v4 or the detector-limited report. */
 export function LimitsBox({ className = "" }: { className?: string }) {
   const at = (k: string) => pivotA.by_k[k]!.mape;
+  const pooled = loadSynthPooled();
+  const synth = (m: string) => pooled?.get(m)?.mape.toFixed(1);
+  const part2 =
+    synth("countonce-v4") && synth("baseline-max")
+      ? ` Off fruit (part 2), on ${pooled?.get("countonce-v4")?.nScenes} synthetic scenes, v4 also loses to the biggest photo: ${synth("countonce-v4")}% against ${synth("baseline-max")}%.`
+      : "";
   const items = [
     {
       title: "Static scenes only",
@@ -29,8 +36,8 @@ export function LimitsBox({ className = "" }: { className?: string }) {
     },
     {
       title: "Engine gate G-A: not yet met",
-      body: `The bar we set ourselves: error at 20 photos no higher than at 10, and better than adding up or taking the biggest photo from 5 photos on. v4 fails the first (${pct(at("20").co_v4_vggt!)} against ${pct(at("10").co_v4_vggt!)}) and loses to adding up at 5 (${pct(at("5").co_v4_vggt!)} against ${pct(at("5").sum!)}).`,
-      source: "results/pivot_a_v4/finding.json, results/pivot_a_v4/before_after.csv",
+      body: `The bar we set ourselves: error at 20 photos no higher than at 10, and better than adding up or taking the biggest photo from 5 photos on. v4 fails the first (${pct(at("20").co_v4_vggt!)} against ${pct(at("10").co_v4_vggt!)}) and loses to adding up at 5 (${pct(at("5").co_v4_vggt!)} against ${pct(at("5").sum!)}).${part2}`,
+      source: "results/pivot_a_v4/finding.json, results/pivot_a_v4/before_after.csv, bench/sparsecount/submissions/synth_only_pooled.csv",
     },
   ];
   return (

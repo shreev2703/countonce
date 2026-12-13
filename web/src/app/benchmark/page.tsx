@@ -6,7 +6,8 @@ import { PageShell } from "@/components/chrome/site-chrome";
 import { ResearchHeader } from "@/components/research/research-tabs";
 import { PreFixNotice } from "@/components/benchmark/prefix-notice";
 import { LeaderboardSection } from "@/components/benchmark/leaderboard";
-import { loadFuji, loadLeaderboard, loadSynth, type FujiSummary, type SynthRow } from "@/lib/benchmark";
+import { MatchedSynth } from "@/components/benchmark/matched-synth";
+import { loadFuji, loadLeaderboard, loadSynth, loadSynthPooled, type FujiSummary, type SynthRow } from "@/lib/benchmark";
 
 export const metadata: Metadata = {
   title: "Benchmark · CountOnce",
@@ -161,6 +162,8 @@ export default function BenchmarkPage() {
           </section>
         )}
 
+        <MatchedSynth pooled={loadSynthPooled()} className="mt-12" />
+
         <LeaderboardSection board={loadLeaderboard()} />
 
         <section aria-labelledby="missing" className="mt-12">
@@ -168,7 +171,7 @@ export default function BenchmarkPage() {
           <ul className="mt-2 list-disc pl-5 text-sm text-muted-foreground">
             <li>Our own captured scenes, including scenes with none of the target object.</li>
             <li>End-to-end count variance when the photos are reordered, and results by scene type.</li>
-            <li>SparseCount-Synth leaderboard rows for CountOnce and the per-photo baselines.</li>
+            <li>Real photos of anything other than fruit; every non-fruit number above is from rendered scenes.</li>
             <li>A failure gallery.</li>
           </ul>
         </section>

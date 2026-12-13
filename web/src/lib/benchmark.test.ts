@@ -39,11 +39,13 @@ describe("loadLeaderboard", () => {
   it("reads the committed scores sorted by MAPE with per-domain cells", async () => {
     const { loadLeaderboard } = await import("./benchmark");
     const b = loadLeaderboard(join(process.cwd(), "content", "sparsecount"));
-    expect(b?.rows).toHaveLength(7);
+    expect(b?.rows).toHaveLength(10);
     const mapes = b?.rows.map((r) => r.mape) ?? [];
     expect(mapes).toEqual([...mapes].sort((x, y) => x - y));
     const v4 = b?.rows.find((r) => r.method === "countonce-v4");
-    expect(v4?.domains.length).toBe(2);
+    expect(v4?.domains.length).toBe(9);
+    expect(v4?.nScored).toBe(79);
+    expect(b?.rows.find((r) => r.method === "countonce-v4-knowncam")?.label).toContain("true cameras");
     expect(v4?.codeUrl).toContain("github.com");
     const vlm = b?.rows.find((r) => r.method === "baseline-vlm");
     expect(vlm?.nUnanswered).toBe(0);
@@ -52,5 +54,23 @@ describe("loadLeaderboard", () => {
   it("is null for an empty directory", async () => {
     const { loadLeaderboard } = await import("./benchmark");
     expect(loadLeaderboard("/nonexistent-dir")).toBeNull();
+  });
+});
+
+describe("loadSynthPooled", () => {
+  // The same numbers are quoted in docs/REPORT.md (E4), docs/GATES.md (G2 correction) and paper section 8.
+  it("matches the matched 70-scene comparison quoted in the report and paper", async () => {
+    const { loadSynthPooled } = await import("./benchmark");
+    const p = loadSynthPooled(join(process.cwd(), "content", "sparsecount"));
+    const mape = (m: string) => p?.get(m)?.mape.toFixed(1);
+    expect(p?.rows.every((r) => r.nScenes === 70)).toBe(true);
+    expect([mape("countonce-v4"), mape("countonce-v4-knowncam"), mape("baseline-max"), mape("baseline-median")]).toEqual(["140.1", "125.6", "97.3", "79.5"]);
+    expect([mape("countonce-v2"), mape("countonce-v2-knowncam")]).toEqual(["224.5", "129.8"]);
+    expect(p?.get("baseline-max")?.signed).toBeLessThan(0);
+    expect(p?.get("baseline-median")?.signed).toBeLessThan(0);
+  });
+  it("is null for an empty directory", async () => {
+    const { loadSynthPooled } = await import("./benchmark");
+    expect(loadSynthPooled("/nonexistent-dir")).toBeNull();
   });
 });

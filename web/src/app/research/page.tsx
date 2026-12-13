@@ -8,7 +8,8 @@ import { ErrorVsViews } from "@/components/research/error-vs-views";
 import { LimitsBox } from "@/components/research/limits-box";
 import { PivotFinding, PivotHeat, PivotTracking } from "@/components/benchmark/pivot-a-panel";
 import { PreFixNotice } from "@/components/benchmark/prefix-notice";
-import { loadErrorViews, loadFuji } from "@/lib/benchmark";
+import { MatchedSynth } from "@/components/benchmark/matched-synth";
+import { loadErrorViews, loadFuji, loadSynthPooled } from "@/lib/benchmark";
 import { pct, pivotRows } from "@/lib/pivot-a";
 
 export const metadata: Metadata = {
@@ -56,7 +57,7 @@ const METHODS: [string, string][] = [
 
 const NEXT = [
   "Find out why v4 error rises again from 10 to 20 photos; a follow-up (v5) is pre-registered and has no published result.",
-  "Next-best-view planning: pick which photo to take next, then compare against fixed view counts.",
+  "Next-best-view on real captures: the simulation gain is small, so test whether people following the guide beat a random next photo.",
   "20 to 30 hand-counted captures, including scenes with none of the target.",
   "Real-photo demo scenes beyond the three FruitNeRF trees, and an upload flow so anyone can count their own photos.",
 ];
@@ -150,14 +151,20 @@ export default function ResearchOverview() {
           <Cite files="results/pivot_a_v4/finding.json, results/pivot_a_v4/before_after.csv" />
         </section>
 
+        <MatchedSynth pooled={loadSynthPooled()} compact className="mt-20" />
+
         <section aria-labelledby="nbv" className="mt-20" data-testid="nbv-results">
           <h2 id="nbv" className="font-display text-3xl font-semibold">
             Choosing the next photo
           </h2>
           <p className="mt-3 max-w-2xl text-muted-foreground">
-            Next-best-view planning (pick the photo that adds the most unseen fruit) is planned but not run, so there is nothing to
-            report yet.
+            In simulation only (147 SparseCount-Synth scenes, oracle association, protocol frozen before the run), picking the
+            next photo by expected uncertainty reduction beats a random next photo by 0.7 points at 5 photos (1.5% against
+            2.2%), but the paired 95% interval, [-1.36, +0.03] points, just reaches zero, so the benefit is not demonstrated. It is
+            ahead at 4 photos (-1.1 points) and level by 8. Not yet tried on real photos or with people following the
+            instruction.
           </p>
+          <Cite files="results/nbv/paired.csv, results/nbv/summary.csv, docs/NBV_PROTOCOL.md" />
         </section>
 
         <PivotTracking className="mt-20" />

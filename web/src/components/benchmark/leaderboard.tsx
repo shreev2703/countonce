@@ -15,6 +15,7 @@ export function LeaderboardSection({ board }: { board: Leaderboard | null }) {
             error is the mean of predicted minus true count (negative means undercounting). The interval is a 95%
             scene-bootstrap range. Each method is scored only on the scenes it has predictions for (the Scenes column), so n is small and the intervals are
             wide, and rows are not scored on the same scenes: differences between neighbouring rows are mostly not significant.
+            The true-camera controls cover the 70 Synth scenes only; compare them on the matched scenes above, not here.
           </p>
           <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Leaderboard values">
             <table className="tabular w-full text-xs sm:text-sm">

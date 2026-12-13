@@ -156,6 +156,15 @@ export interface Leaderboard {
   domains: string[];
 }
 
+/**
+ * Rows that are controls, not submissions, so `index.csv` has no entry for them: true cameras and
+ * depth stand in for the reconstruction, on the 70 Synth scenes only.
+ */
+const CONTROL_LABELS: Record<string, string> = {
+  "countonce-v2-knowncam": "CountOnce v2, true cameras (control)",
+  "countonce-v4-knowncam": "CountOnce v4, true cameras (control)",
+};
+
 function sparsecountDir(): string {
   const repo = join(process.cwd(), "..", "bench", "sparsecount", "submissions");
   return existsSync(join(repo, "scores.csv")) ? repo : join(process.cwd(), "content", "sparsecount");
@@ -171,7 +180,7 @@ export function loadLeaderboard(dir = sparsecountDir()): Leaderboard | null {
     const meta = index.get(r.method ?? "");
     return {
       method: r.method ?? "",
-      label: meta?.label || (r.method ?? ""),
+      label: meta?.label || CONTROL_LABELS[r.method ?? ""] || (r.method ?? ""),
       date: meta?.date ?? "",
       codeUrl: meta?.code_url ?? "",
       k: num(r.k, "k"),
@@ -190,4 +199,39 @@ export function loadLeaderboard(dir = sparsecountDir()): Leaderboard | null {
   rows.sort((a, b) => a.mape - b.mape);
   const domains = [...new Set(rows.flatMap((r) => r.domains.map((d) => d.domain)))].sort();
   return { rows, domains };
+}
+
+export interface PooledRow {
+  method: string;
+  k: number;
+  nScenes: number;
+  mape: number;
+  signed: number;
+  mae: number;
+}
+
+/** The matched 70-scene SparseCount-Synth comparison, one row per method. */
+export interface SynthPooled {
+  rows: PooledRow[];
+  get: (method: string) => PooledRow | undefined;
+}
+
+/**
+ * Every method pooled over the same 70 SparseCount-Synth test scenes
+ * (`synth_only_pooled.csv`, written by `scripts/pool_synth_scores.py`): the only fair way to set the
+ * true-camera rows, which exist on Synth only, next to the others. `null` when the file is missing.
+ */
+export function loadSynthPooled(dir = sparsecountDir()): SynthPooled | null {
+  const rows = read(dir, "synth_only_pooled.csv").map(
+    (r): PooledRow => ({
+      method: r.method ?? "",
+      k: num(r.k, "k"),
+      nScenes: num(r.n_scenes, "n_scenes"),
+      mape: num(r.mape, "mape"),
+      signed: num(r.signed_error, "signed_error"),
+      mae: num(r.mae, "mae"),
+    }),
+  );
+  if (rows.length === 0) return null;
+  return { rows, get: (m) => rows.find((r) => r.method === m) };
 }
