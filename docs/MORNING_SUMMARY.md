@@ -6,7 +6,7 @@ no GPU job was started. Supersedes the "Web (deferred)" section of Z-MORNING-5 b
 ## Gates (unchanged)
 | Gate | Status | Evidence |
 |---|---|---|
-| **G-A part 1** | **NOT met** | v4 47.5% at k=10, 72.9% at k=20. v5: the LOSO grid finished and `select` filled `configs/pivot_a_v5.yaml` (20:10); the Pivot A step is running. P1-P3 not evaluated. |
+| **G-A part 1** | **NOT met** | v4 47.5% at k=10, 72.9% at k=20. v5: the chain finished (`V5_PIPELINE_DONE` in `logs/v5_run.log`), and the G7 failure-source run then exited 0 (23:36, `logs/g7_failure_sources.log`). Results are uncommitted and P1-P3 are **not evaluated yet**: next, follow the G6 entry in GATES. |
 | **G-A part 2** | **NOT met** | Same 70 Synth scenes (`bench/sparsecount/submissions/synth_only_pooled.csv`): v4 140.1%, with true cameras 125.6%, Max 97.3%, Median 79.5% (both under-count). |
 | **G-B / G-C** | **NOT measured** | no hosted instance; no own captures. |
 
