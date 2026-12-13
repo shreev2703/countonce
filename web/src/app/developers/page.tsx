@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 
 import { FruitNerfAttribution } from "@/components/attribution";
 import { PageShell } from "@/components/chrome/site-chrome";
+import { ReplaySandbox } from "@/components/developers/replay-sandbox";
+import { loadTraces } from "@/lib/developers/trace";
 
 export const metadata: Metadata = {
   title: "Developers · CountOnce",
@@ -86,6 +88,14 @@ export default function Developers() {
           This is a research project. Counts can be wrong; read the warnings and the benchmark first.
         </p>
 
+        <Section id="replay" title="Try it here">
+          <p className="mt-2 text-sm text-muted-foreground">
+            No server or key needed: this replays a prepared trace in your browser.
+          </p>
+          <ReplaySandbox traces={loadTraces()} />
+          <FruitNerfAttribution className="mt-2" />
+        </Section>
+
         <Section id="quickstart" title="API quick start">
           <p className="mt-2 text-sm text-muted-foreground">
             Authenticate with <code>Authorization: Bearer &lt;key&gt;</code> (or <code>X-API-Key</code>). Jobs
@@ -158,7 +168,6 @@ export default function Developers() {
           <p className="mt-3 text-sm text-muted-foreground">
             Demo scenes use the FruitNeRF dataset (Meyer, Gilson, Schmid, Stamminger), CC BY 4.0.
           </p>
-          <FruitNerfAttribution className="mt-2" />
         </Section>
       </div>
     </PageShell>
