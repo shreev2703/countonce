@@ -62,14 +62,17 @@ export function parsePerTree(csv: string): HeatRow[] {
   });
 }
 
-/** Heat colour for a MAPE: 0 is pale, 1.0 (100% error) and above is the darkest. */
+/**
+ * Heat colour for a MAPE on the dark ground: 0 sits near the surface, 1.0 (100% error) and above is
+ * the brightest blue, so the worst cells glow. `dark` means the cell is dark and takes light text.
+ */
 export function heatShade(mape: number): { bg: string; dark: boolean } {
   const t = Math.min(Math.max(mape, 0) / 1.0, 1);
-  let light = 96 - t * 66; // 96% -> 30% lightness
-  // White text needs lightness <= 54 and ink text (#101b33) >= 64 to reach 4.5:1; skip the band in between.
-  if (light > 54 && light < 64) light = light > 59 ? 64 : 54;
-  const dark = light <= 54;
-  return { bg: `hsl(222 70% ${light.toFixed(1)}%)`, dark };
+  let light = 14 + t * 56; // 14% -> 70% lightness
+  // Light ink (#f4f6fa) needs lightness <= 50 and ground text (#05070d) >= 58 for 4.5:1; skip the band between.
+  if (light > 50 && light < 58) light = light > 54 ? 58 : 50;
+  const dark = light <= 50;
+  return { bg: `hsl(222 62% ${light.toFixed(1)}%)`, dark };
 }
 
 /** The method with the lowest MAPE for one domain and k (or "all"). */

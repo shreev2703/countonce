@@ -49,7 +49,9 @@ test("benchmark shows the SparseCount leaderboard with submission instructions",
   const rows = board.getByTestId("leaderboard-row");
   await expect(rows).toHaveCount(7);
   await expect(board.getByRole("rowheader", { name: "fruitnerf:real" })).toBeVisible();
-  await expect(board.getByRole("columnheader", { name: "95% interval" })).toBeVisible();
+  // Phones stack the interval under the method name instead of using a column.
+  if ((page.viewportSize()?.width ?? 0) >= 640) await expect(board.getByRole("columnheader", { name: "95% interval" })).toBeVisible();
+  else await expect(rows.first()).toContainText(/\[\d+\.\d, \d+\.\d\]/);
   await expect(page.getByRole("banner").getByRole("link", { name: "Developers" })).toBeVisible();
   const v4 = rows.filter({ hasText: "CountOnce v4" });
   await expect(v4).toHaveCount(1);

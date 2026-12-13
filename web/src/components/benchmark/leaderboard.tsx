@@ -17,31 +17,42 @@ export function LeaderboardSection({ board }: { board: Leaderboard | null }) {
             wide, and rows are not scored on the same scenes: differences between neighbouring rows are mostly not significant.
           </p>
           <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Leaderboard values">
-            <table className="tabular w-full text-sm">
+            <table className="tabular w-full text-xs sm:text-sm">
               <thead>
                 <tr className="border-b border-border text-left">
-                  <th scope="col" className="py-2 pr-4">Method</th>
-                  <th scope="col" className="py-2 pr-4">Photos</th>
-                  <th scope="col" className="py-2 pr-4">MAPE %</th>
-                  <th scope="col" className="py-2 pr-4">95% interval</th>
-                  <th scope="col" className="py-2 pr-4">Signed error</th>
-                  <th scope="col" className="py-2 pr-4">Scenes</th>
-                  <th scope="col" className="py-2 pr-4">Date</th>
-                  <th scope="col" className="py-2 pr-4">Code</th>
+                  <th scope="col" className="py-2 pr-2 sm:pr-4">Method</th>
+                  <th scope="col" className="hidden py-2 pr-4 sm:table-cell">Photos</th>
+                  <th scope="col" className="py-2 pr-2 sm:pr-4">MAPE %</th>
+                  <th scope="col" className="hidden py-2 pr-4 sm:table-cell">95% interval</th>
+                  <th scope="col" className="py-2 pr-2 sm:pr-4">Signed error</th>
+                  <th scope="col" className="py-2 pr-2 sm:pr-4">Scenes</th>
+                  <th scope="col" className="hidden py-2 pr-4 sm:table-cell">Date</th>
+                  <th scope="col" className="hidden py-2 pr-4 sm:table-cell">Code</th>
                 </tr>
               </thead>
               <tbody>
                 {board.rows.map((r) => (
                   <tr key={`${r.method}-${r.k}`} className="border-b border-border" data-testid="leaderboard-row">
-                    <th scope="row" className="py-2 pr-4 text-left font-medium">{r.label}</th>
-                    <td className="py-2 pr-4">{r.k}</td>
-                    <td className="py-2 pr-4">{r.mape.toFixed(1)}</td>
-                    <td className="whitespace-nowrap py-2 pr-4">[{r.ciLow.toFixed(1)}, {r.ciHigh.toFixed(1)}]</td>
-                    <td className="py-2 pr-4">{r.signed.toFixed(1)}</td>
-                    <td className="py-2 pr-4">{r.nScored}{r.nExpected ? ` of ${r.nExpected}` : ""}
+                    <th scope="row" className="py-2 pr-2 text-left font-medium sm:pr-4">
+                      {r.label}
+                      <span className="block font-normal text-muted-foreground sm:hidden">
+                        {r.k} photos · [{r.ciLow.toFixed(1)}, {r.ciHigh.toFixed(1)}]
+                        {r.codeUrl && (
+                          <>
+                            {" · "}
+                            <a className="underline" href={r.codeUrl}>source</a>
+                          </>
+                        )}
+                      </span>
+                    </th>
+                    <td className="hidden py-2 pr-4 sm:table-cell">{r.k}</td>
+                    <td className="py-2 pr-2 sm:pr-4">{r.mape.toFixed(1)}</td>
+                    <td className="hidden whitespace-nowrap py-2 pr-4 sm:table-cell">[{r.ciLow.toFixed(1)}, {r.ciHigh.toFixed(1)}]</td>
+                    <td className="py-2 pr-2 sm:pr-4">{r.signed.toFixed(1)}</td>
+                    <td className="py-2 pr-2 sm:pr-4">{r.nScored}{r.nExpected ? ` of ${r.nExpected}` : ""}
                       {r.nUnanswered !== null ? ` (${r.nUnanswered} unanswered, not imputed)` : ""}</td>
-                    <td className="whitespace-nowrap py-2 pr-4">{r.date || "n/a"}</td>
-                    <td className="py-2 pr-4">
+                    <td className="hidden whitespace-nowrap py-2 pr-4 sm:table-cell">{r.date || "n/a"}</td>
+                    <td className="hidden py-2 pr-4 sm:table-cell">
                       {r.codeUrl ? <a className="underline" href={r.codeUrl}>source</a> : "n/a"}
                     </td>
                   </tr>
@@ -51,10 +62,10 @@ export function LeaderboardSection({ board }: { board: Leaderboard | null }) {
           </div>
           <h3 className="mt-8 text-lg font-semibold">By domain</h3>
           <div className="relative mt-2 overflow-x-auto" tabIndex={0} role="region" aria-label="Leaderboard by domain">
-            <table className="tabular w-full text-sm">
+            <table className="tabular w-full min-w-[38rem] text-xs sm:text-sm">
               <thead>
                 <tr className="border-b border-border text-left align-bottom">
-                  <th scope="col" className="sticky left-0 bg-background py-2 pr-4">MAPE % by domain</th>
+                  <th scope="col" className="sticky left-0 bg-background py-2 pr-2 sm:pr-4">MAPE % by domain</th>
                   {board.rows.map((r) => (
                     <th key={`${r.method}-${r.k}`} scope="col" className="py-2 pr-3 font-medium">{r.label}</th>
                   ))}
@@ -63,7 +74,7 @@ export function LeaderboardSection({ board }: { board: Leaderboard | null }) {
               <tbody>
                 {board.domains.map((d) => (
                   <tr key={d} className="border-b border-border">
-                    <th scope="row" className="sticky left-0 bg-background py-2 pr-4 text-left font-medium">{d}</th>
+                    <th scope="row" className="sticky left-0 bg-background py-2 pr-2 sm:pr-4 text-left font-medium">{d}</th>
                     {board.rows.map((r) => {
                       const c = r.domains.find((x) => x.domain === d);
                       return (

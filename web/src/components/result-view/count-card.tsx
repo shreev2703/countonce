@@ -10,9 +10,9 @@ import { MethodBar } from "./method-bar";
 import { cn } from "@/lib/utils";
 
 const BADGE = {
-  High: "border-solid text-status-new",
-  Medium: "border-dashed text-status-duplicate",
-  Low: "border-dotted text-status-rejected",
+  High: "border-solid text-emerald",
+  Medium: "border-dashed text-optic",
+  Low: "border-dotted text-coral",
 } as const;
 
 const plural = (word: string, n: number) => (n === 1 || word.endsWith("s") ? word : `${word}s`);
@@ -35,7 +35,7 @@ function RollingCount({ merge, sum, count, prompt, interval }: { merge: MergePro
     <p
       ref={ref}
       data-testid="count"
-      className="tabular mt-1 font-display text-[5.5rem] font-semibold leading-[0.9] text-cobalt"
+      className="tabular mt-1 text-[4.5rem] font-medium leading-[0.9] tracking-[-0.05em] text-ink"
       aria-label={`Count: ${count} ${prompt}, ${interval}`}
     >
       {count}
@@ -58,7 +58,7 @@ export function CountCard({ scene, merge }: { scene: DemoScene; merge: MergeProg
     a.href = url;
     a.download = `${scene.manifest.scene_id}-count.csv`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
   };
   const share = async () => {
     try {
@@ -68,10 +68,10 @@ export function CountCard({ scene, merge }: { scene: DemoScene; merge: MergeProg
       setShared(false);
     }
   };
-  const action = "rounded-full border border-border bg-white px-3.5 py-1.5 text-sm font-medium transition-colors hover:border-foreground/30";
+  const action = "btn btn-secondary btn-sm";
 
   return (
-    <section aria-labelledby="count-heading" className="surface flex flex-col gap-6 rounded-[22px] p-6">
+    <section aria-labelledby="count-heading" className="flex flex-col gap-6 p-5 sm:p-6">
       <div>
         <h2 id="count-heading" className="sr-only">
           Count result
@@ -81,7 +81,7 @@ export function CountCard({ scene, merge }: { scene: DemoScene; merge: MergeProg
             data-testid="ground-truth"
             className={cn(
               "mb-3 inline-flex rounded-full border-2 px-3 py-1 text-sm font-semibold",
-              result.count === scene.manifest.gt_count ? "border-solid text-status-new" : "border-dashed text-status-duplicate",
+              result.count === scene.manifest.gt_count ? "border-solid text-emerald" : "border-dashed border-hairline-strong text-ink",
             )}
           >
             {truth}
@@ -94,12 +94,12 @@ export function CountCard({ scene, merge }: { scene: DemoScene; merge: MergeProg
         </p>
       </div>
 
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border text-sm">
-        <div className="bg-white p-3">
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border text-sm">
+        <div className="bg-card p-3">
           <dt className="text-muted-foreground">Found across photos</dt>
-          <dd className="tabular mt-0.5 font-display text-2xl font-semibold text-amber">{sightings}</dd>
+          <dd className="tabular mt-0.5 text-2xl font-semibold">{sightings}</dd>
         </div>
-        <div className="bg-white p-3">
+        <div className="bg-card p-3">
           <dt className="text-muted-foreground">Photos used</dt>
           <dd className="tabular mt-0.5 font-display text-2xl font-semibold">{photos}</dd>
         </div>
@@ -125,7 +125,7 @@ export function CountCard({ scene, merge }: { scene: DemoScene; merge: MergeProg
         </p>
         <p className="mt-2 text-muted-foreground">Because {conf.reason}.</p>
         {usesTestBackends(result) && (
-          <p className="mt-3 rounded-xl bg-muted p-3 text-muted-foreground">
+          <p className="mt-3 rounded-xl border border-border bg-ground/50 p-3 text-muted-foreground">
             This example uses a simple colour detector and known camera positions. It shows how merging works, not how
             accurate CountOnce is on real photos.
           </p>

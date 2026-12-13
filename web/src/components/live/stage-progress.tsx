@@ -22,7 +22,7 @@ export function StageProgress({ stage, status }: { stage: string | null | undefi
               aria-hidden
               className={cn(
                 "inline-flex size-5 shrink-0 items-center justify-center rounded-full border-2 text-[10px]",
-                state === "done" && "border-status-new bg-status-new text-white",
+                state === "done" && "border-status-new bg-status-new text-ground",
                 state === "active" && "animate-pulse border-accent",
               )}
             >

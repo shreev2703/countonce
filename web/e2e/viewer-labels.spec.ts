@@ -67,9 +67,12 @@ test.describe("viewer polish", () => {
     await page.getByTestId("object-nav-next").click();
     await check();
 
+    // Phones fold the key behind a toggle so it does not cover the stage.
+    const toggle = page.getByTestId("legend-toggle");
+    if (await toggle.isVisible()) await toggle.click();
     const legend = page.getByTestId("viewer-legend");
     await expect(legend).toBeVisible();
-    for (const t of ["Detection in one photo", "Merged object", "Seen once", "Discarded"]) await expect(legend).toContainText(t);
+    for (const t of ["Detection in one photo", "Merged across photos", "Seen once", "Discarded", "Photo, where it was taken"]) await expect(legend).toContainText(t);
   });
 
   test("Explain tab uses the navigator above 20 objects, chips otherwise", async ({ page }) => {

@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 
 import { FruitNerfAttribution } from "@/components/attribution";
 import { PageShell } from "@/components/chrome/site-chrome";
+import { ReplaySandbox } from "@/components/developers/replay-sandbox";
+import { loadTraces } from "@/lib/developers/trace";
 
 export const metadata: Metadata = {
   title: "Developers · CountOnce",
@@ -54,20 +56,25 @@ const MCP = `{
 
 function Code({ label, children }: { label: string; children: string }) {
   return (
-    <pre
-      aria-label={label}
-      tabIndex={0}
-      className="mt-3 overflow-x-auto rounded-md border bg-muted/40 p-3 text-xs leading-relaxed"
-    >
-      <code>{children}</code>
-    </pre>
+    <figure className="mt-3 overflow-hidden rounded-xl border border-border bg-[#070a12]">
+      <figcaption className="flex items-center justify-between border-b border-border px-4 py-2">
+        <span className="eyebrow !text-[0.6875rem]">{label}</span>
+        <span aria-hidden className="flex gap-1.5">
+          <span className="size-1.5 rounded-full bg-hairline-strong" />
+          <span className="size-1.5 rounded-full bg-hairline-strong" />
+        </span>
+      </figcaption>
+      <pre aria-label={label} tabIndex={0} className="overflow-x-auto p-4 font-mono text-[0.75rem] leading-relaxed text-ink/90">
+        <code>{children}</code>
+      </pre>
+    </figure>
   );
 }
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section className="mt-10" aria-labelledby={id}>
-      <h2 id={id} className="text-xl font-semibold">{title}</h2>
+    <section className="mt-16 border-t border-border pt-10" aria-labelledby={id}>
+      <h2 id={id} className="text-2xl font-semibold tracking-[-0.03em]">{title}</h2>
       {children}
     </section>
   );
@@ -76,15 +83,24 @@ function Section({ id, title, children }: { id: string; title: string; children:
 export default function Developers() {
   return (
     <PageShell>
-      <div className="mx-auto max-w-3xl px-4 py-10">
-        <h1 className="font-display text-4xl font-semibold sm:text-5xl">Developers</h1>
-        <p className="mt-3">
+      <div className="mx-auto max-w-4xl px-5 py-16 sm:px-6">
+        <p className="eyebrow">REST · MCP · zero-backend replay</p>
+        <h1 className="display-lg mt-4">Developers</h1>
+        <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Send a few photos of one scene and get back one count, with a range and warnings. The same service
           is available as a REST API and as an MCP tool for assistants such as Claude Desktop.
         </p>
         <p className="mt-3 text-sm text-muted-foreground">
           This is a research project. Counts can be wrong; read the warnings and the benchmark first.
         </p>
+
+        <Section id="replay" title="Try it here">
+          <p className="mt-2 text-sm text-muted-foreground">
+            No server or key needed: this replays a prepared trace in your browser.
+          </p>
+          <ReplaySandbox traces={loadTraces()} />
+          <FruitNerfAttribution className="mt-2" />
+        </Section>
 
         <Section id="quickstart" title="API quick start">
           <p className="mt-2 text-sm text-muted-foreground">
@@ -99,8 +115,8 @@ export default function Developers() {
           <p className="mt-3 text-sm text-muted-foreground">
             Longer captures can use sessions (<code>POST /v1/sessions</code>, then raw photo uploads, then
             finish). Full reference:{" "}
-            <a className="underline underline-offset-4" href={`${REPO}/docs/API.md`}>docs/API.md</a> and the{" "}
-            <a className="underline underline-offset-4" href="/openapi.json">OpenAPI schema</a>.
+            <a className="link" href={`${REPO}/docs/API.md`}>docs/API.md</a> and the{" "}
+            <a className="link" href="/openapi.json">OpenAPI schema</a>.
           </p>
         </Section>
 
@@ -114,7 +130,7 @@ export default function Developers() {
           <Code label="Claude Desktop config">{MCP}</Code>
           <p className="mt-3 text-sm text-muted-foreground">
             Details and troubleshooting:{" "}
-            <a className="underline underline-offset-4" href={`${REPO}/docs/MCP.md`}>docs/MCP.md</a>. Errors come
+            <a className="link" href={`${REPO}/docs/MCP.md`}>docs/MCP.md</a>. Errors come
             back as typed results (<code>ok: false</code>, <code>error.code</code>, a tip), so the model can
             correct itself.
           </p>
@@ -124,18 +140,18 @@ export default function Developers() {
           <table className="mt-3 w-full text-sm" data-testid="limits">
             <caption className="sr-only">Default API limits</caption>
             <thead>
-              <tr className="text-left"><th scope="col" className="py-1 pr-4">Limit</th><th scope="col">Default</th></tr>
+              <tr className="text-left text-xs text-muted-foreground"><th scope="col" className="py-2 pr-4 font-medium">Limit</th><th scope="col" className="font-medium">Default</th></tr>
             </thead>
             <tbody>
-              <tr><th scope="row" className="py-1 pr-4 text-left font-normal">Photos per job</th><td>2 to 32</td></tr>
-              <tr><th scope="row" className="py-1 pr-4 text-left font-normal">Size per photo</th><td>10 MiB (JPEG, PNG or WebP)</td></tr>
-              <tr><th scope="row" className="py-1 pr-4 text-left font-normal">Requests per key</th><td>60 per minute (429 with <code>Retry-After</code>)</td></tr>
-              <tr><th scope="row" className="py-1 pr-4 text-left font-normal">Daily spend cap per key</th><td>5 USD of compute (429 <code>ERR_DAILY_SPEND_CAP</code>)</td></tr>
+              <tr className="border-t border-border"><th scope="row" className="py-2.5 pr-4 text-left font-normal text-muted-foreground">Photos per job</th><td>2 to 32</td></tr>
+              <tr className="border-t border-border"><th scope="row" className="py-2.5 pr-4 text-left font-normal text-muted-foreground">Size per photo</th><td>10 MiB (JPEG, PNG or WebP)</td></tr>
+              <tr className="border-t border-border"><th scope="row" className="py-2.5 pr-4 text-left font-normal text-muted-foreground">Requests per key</th><td>60 per minute (429 with <code>Retry-After</code>)</td></tr>
+              <tr className="border-t border-border"><th scope="row" className="py-2.5 pr-4 text-left font-normal text-muted-foreground">Daily spend cap per key</th><td>5 USD of compute (429 <code>ERR_DAILY_SPEND_CAP</code>)</td></tr>
             </tbody>
           </table>
           <p className="mt-3 text-sm text-muted-foreground">
             A deployment can change these (<code>COUNTONCE_V1_*</code>). Live worker health and spend are on{" "}
-            <a className="underline underline-offset-4" href="/status">/status</a>. Rejected jobs are never charged.
+            <a className="link" href="/status">/status</a>. Rejected jobs are never charged.
           </p>
         </Section>
 
@@ -152,13 +168,12 @@ export default function Developers() {
             <strong>Non-commercial:</strong> the VGGT-1B weights are released under CC BY-NC 4.0, so the hosted
             API and its results are for research and non-commercial use only. GroundingDINO, OWLv2, DINOv2 and
             SAM 2 are Apache-2.0 as far as checked. The full table, including unverified entries, is in{" "}
-            <a className="underline underline-offset-4" href={`${REPO}/docs/MODEL_CARD.md`}>docs/MODEL_CARD.md</a>;
-            see also <a className="underline underline-offset-4" href="/about#licences">About</a>.
+            <a className="link" href={`${REPO}/docs/MODEL_CARD.md`}>docs/MODEL_CARD.md</a>;
+            see also <a className="link" href="/about#licences">About</a>.
           </p>
           <p className="mt-3 text-sm text-muted-foreground">
             Demo scenes use the FruitNeRF dataset (Meyer, Gilson, Schmid, Stamminger), CC BY 4.0.
           </p>
-          <FruitNerfAttribution className="mt-2" />
         </Section>
       </div>
     </PageShell>

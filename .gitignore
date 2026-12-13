@@ -146,3 +146,6 @@ scratch/
 # SOTA env and pinned third-party clones (scripts/setup_sota_env.sh)
 .venv-sota/
 third_party/
+
+# Raw hero film (frames and poster are committed; the 36 MB source is not)
+web/public/hero/hero.mp4

@@ -1,32 +1,46 @@
 @import "tailwindcss";
 
 /*
- * Design tokens. One light theme: cool white paper, deep navy ink, cobalt for "counted once",
- * amber for "seen again", red for "discarded". Status colours are never the only signal: each
- * status also has its own outline style and label (see components/ui/status-badge.tsx).
+ * Design tokens: one dark spatial theme.
+ *
+ * The ground is the studio black of the hero film (web/public/hero, frames lifted to #05070D by
+ * scripts/extract-hero-frames.sh) so the film melts into the page with no rectangle. Two elevated
+ * surfaces, one hairline, two inks. One optical accent (a cool lens blue, the colour of "counted
+ * once") plus two semantic colours that are never decoration: emerald for kept sightings and merged
+ * objects, coral-amber for refused sightings and errors. Status colours are never the only signal:
+ * each status also has its own outline style and label (components/ui/status-badge.tsx).
  */
 :root {
-  --paper: #f8fafc;
-  --ink: #101b33;
-  --cobalt: #2546f0;
-  --amber: #9a6200;
+  --ground: #05070d;
+  --surface-1: #0b101b;
+  --surface-2: #111827;
+  --hairline: rgb(255 255 255 / 0.08);
+  --hairline-strong: rgb(255 255 255 / 0.14);
+  --ink: #f4f6fa;
+  --ink-2: #94a3b8;
+  --optic: #8eaeff;
+  --emerald: #34d399;
+  --coral: #ff9f6e;
 
-  --background: var(--paper);
+  /* Names the components already use, mapped onto the dark system. */
+  --paper: var(--ground);
+  --cobalt: var(--optic);
+  --amber: var(--coral);
+  --background: var(--ground);
   --foreground: var(--ink);
-  --muted: #f1f5f9;
-  --muted-foreground: #5b6478;
-  --border: #e2e8f0;
-  --card: #ffffff;
-  --accent: var(--cobalt);
-  --accent-foreground: #ffffff;
-  --ring: var(--cobalt);
-  --status-new: var(--cobalt);
-  --status-duplicate: var(--amber);
-  --status-rejected: #d13438;
-  --spotlight: rgb(37 70 240 / 0.07);
-  --shadow-sm: 0 1px 2px rgb(16 27 51 / 0.06);
-  --shadow-md: 0 1px 2px rgb(16 27 51 / 0.04), 0 12px 32px -12px rgb(16 27 51 / 0.14);
-  color-scheme: light;
+  --muted: var(--surface-2);
+  --muted-foreground: var(--ink-2);
+  --border: var(--hairline);
+  --card: var(--surface-1);
+  --accent: var(--optic);
+  --accent-foreground: var(--ground);
+  --ring: var(--optic);
+  --status-new: var(--optic);
+  --status-duplicate: var(--emerald);
+  --status-rejected: var(--coral);
+  --shadow-sm: 0 1px 0 rgb(255 255 255 / 0.03) inset;
+  --shadow-md: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 24px 48px -24px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -35,18 +49,27 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-hairline-strong: var(--hairline-strong);
   --color-card: var(--card);
+  --color-ground: var(--ground);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-ring: var(--ring);
   --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-optic: var(--optic);
   --color-cobalt: var(--cobalt);
   --color-amber: var(--amber);
+  --color-emerald: var(--emerald);
+  --color-coral: var(--coral);
   --color-status-new: var(--status-new);
   --color-status-duplicate: var(--status-duplicate);
   --color-status-rejected: var(--status-rejected);
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-bricolage), var(--font-geist), ui-sans-serif, sans-serif;
+  --font-display: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
   --spacing: 4px;
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -58,8 +81,17 @@
   --text-count--line-height: 1;
 }
 
+/* Tailwind v4 borders default to currentColor; on this theme every unqualified border is a hairline. */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--hairline);
+  }
+}
+
 html {
-  background: var(--background);
+  background: var(--ground);
 }
 
 body {
@@ -68,17 +100,48 @@ body {
   font-size: 1rem;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
-  background: var(--background);
+  -moz-osx-font-smoothing: grayscale;
+  background: var(--ground);
   min-height: 100vh;
+  text-rendering: optimizeLegibility;
 }
 
+::selection {
+  background: rgb(142 174 255 / 0.32);
+  color: var(--ink);
+}
+
+@layer components {
 .font-display {
-  font-family: var(--font-bricolage), var(--font-geist), sans-serif;
-  letter-spacing: -0.03em;
+  font-family: var(--font-geist), ui-sans-serif, sans-serif;
+  letter-spacing: -0.04em;
 }
 
-.tabular {
-  font-variant-numeric: tabular-nums;
+/* Monumental display scale: hero lines and section openers. */
+.display-xl {
+  font-family: var(--font-geist), ui-sans-serif, sans-serif;
+  font-size: clamp(2.75rem, 6.5vw, 5.75rem);
+  font-weight: 600;
+  line-height: 0.94;
+  letter-spacing: -0.04em;
+}
+.display-lg {
+  font-family: var(--font-geist), ui-sans-serif, sans-serif;
+  font-size: clamp(2.125rem, 4.4vw, 3.75rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+
+/* Small uppercase mono label above a heading. */
+.eyebrow {
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
 }
 
 :focus-visible {
@@ -95,33 +158,37 @@ body {
   }
 }
 
-/* Categorical chart slots (benchmark page), validated for colour-blind separation. */
+/* Categorical chart slots, tuned for the dark ground and checked for colour-blind separation. */
 .viz {
-  --series-1: #2546f0;
-  --series-2: #f47230;
-  --series-3: #00a37a;
-  --series-4: #d99a00;
-  --series-5: #d95b93;
+  /* Validated for the #0B101B surface: OKLCH L 0.48-0.70, adjacent CVD dE >= 11, all >= 3:1. */
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --grid: rgb(255 255 255 / 0.06);
+  --axis: #7c8aa1;
 }
 
-/* Kept as a no-op wrapper class so older markup still renders on the light theme. */
+/* Kept as a no-op wrapper class so older markup still renders. */
 .obsidian {
   min-height: 100vh;
 }
 
-/* White panel with a hairline border. */
+/* Elevated panel with a hairline border. */
 .surface {
-  border: 1px solid var(--border);
-  background: var(--card);
+  border: 1px solid var(--hairline);
+  background: var(--surface-1);
   box-shadow: var(--shadow-md);
 }
 
-/* Floating translucent controls over the 3D canvas. */
+/* Dark glass: controls floating over the 3D canvas and the hero film. */
 .glass {
-  border: 1px solid rgb(16 27 51 / 0.08);
-  background: rgb(255 255 255 / 0.78);
-  backdrop-filter: blur(14px) saturate(160%);
-  box-shadow: 0 6px 20px -8px rgb(16 27 51 / 0.2);
+  border: 1px solid var(--hairline);
+  background: rgb(11 16 27 / 0.72);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -16px rgb(0 0 0 / 0.7);
 }
 
 .glass-btn {
@@ -135,11 +202,127 @@ body {
 }
 
 .glass-btn:hover:not(:disabled) {
-  background: var(--muted);
+  background: rgb(255 255 255 / 0.07);
 }
 
 .glass-btn:disabled {
   opacity: 0.45;
+}
+
+/* Buttons and links styled as buttons. */
+.btn {
+  display: inline-flex;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding-inline: 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, transform 0.2s;
+}
+.btn:hover {
+  transform: translateY(-1px);
+}
+.btn-primary {
+  background: var(--ink);
+  color: var(--ground);
+}
+.btn-primary:hover {
+  background: #ffffff;
+}
+.btn-secondary {
+  border: 1px solid var(--hairline-strong);
+  background: rgb(255 255 255 / 0.03);
+  color: var(--ink);
+}
+.btn-secondary:hover {
+  border-color: rgb(255 255 255 / 0.28);
+  background: rgb(255 255 255 / 0.06);
+}
+.btn-sm {
+  height: 2.125rem;
+  padding-inline: 0.875rem;
+  font-size: 0.8125rem;
+}
+
+/* Inline text link in the optical accent. */
+.link {
+  color: var(--optic);
+  font-weight: 500;
+  text-decoration-line: underline;
+  text-decoration-color: rgb(142 174 255 / 0.35);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.2s;
+}
+.link:hover {
+  text-decoration-color: var(--optic);
+}
+
+/* Navigation: hairline underline that draws in under the active and hovered link. */
+.nav-link {
+  position: relative;
+  padding-block: 0.375rem;
+  color: var(--ink-2);
+  transition: color 0.2s;
+}
+.nav-link::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nav-link:hover {
+  color: var(--ink);
+}
+.nav-link:hover::after {
+  transform: scaleX(0.5);
+}
+.nav-link[aria-current="page"] {
+  color: var(--ink);
+}
+.nav-link[aria-current="page"]::after {
+  background: var(--optic);
+  animation: nav-draw 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform: scaleX(1);
+}
+@keyframes nav-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+}
+
+/* Unlayered on purpose: beats the font-display utility wherever a number uses both. */
+/* Every count, error and coordinate is set in JetBrains Mono with tabular figures. */
+.tabular,
+.tabular-nums {
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* In data tables only the figures are mono: row and column headers stay in the text face. */
+table.tabular th,
+table.tabular caption {
+  font-family: var(--font-geist), ui-sans-serif, sans-serif;
+  letter-spacing: normal;
+}
+table.tabular thead th {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ink-2);
 }
 
 /* Hero reveal. Moves only (no opacity or blur, so LCP is not delayed), so text is paintable from the first frame. */
@@ -156,9 +339,178 @@ body {
   animation: rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/*
+ * Cinema hero. A 440vh runway with a sticky full-bleed film. Landscape viewports cover-fit the
+ * 16:9 sequence; portrait viewports draw a centred 10:9 crop, width-led, with its top and bottom
+ * edges dissolved into the ground. The poster image uses the same geometry as the canvas so the
+ * hand-off at hydration does not jump.
+ */
+.cinema-track {
+  position: relative;
+  height: 440vh;
+}
+.cinema-sticky {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  min-height: 34rem;
+  overflow: hidden;
+  background: var(--ground);
+}
+.cinema-poster,
+.cinema-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cinema-poster img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100cqw, 177.78cqh);
+  max-width: none;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  transform: translate(calc(-50% + 20cqw), -50%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 24%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 24%);
+}
+.cinema-canvas {
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.cinema-canvas[data-live="true"] {
+  opacity: 1;
+}
+/* Vignette, a top veil for the navigation and a long bottom dissolve into the page. */
+.cinema-veil {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, rgb(5 7 13 / 0.7) 0%, rgb(5 7 13 / 0) 16%),
+    linear-gradient(to top, #05070d 0%, rgb(5 7 13 / 0.86) 16%, rgb(5 7 13 / 0.35) 42%, rgb(5 7 13 / 0) 62%),
+    radial-gradient(120% 90% at 50% 42%, rgb(5 7 13 / 0) 52%, rgb(5 7 13 / 0.55) 100%);
+}
+/* Soft scrim behind the copy only: invisible against the ground, there for AA contrast over foliage. */
+.cinema-scrim {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(85% 80% at 0% 100%, rgb(5 7 13 / 0.9) 0%, rgb(5 7 13 / 0.62) 42%, rgb(5 7 13 / 0) 78%);
+}
+.cinema-copy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2rem;
+  padding: 5.5rem 1.25rem 1.5rem;
+}
+.cinema-beats {
+  display: grid;
+}
+.cinema-beat {
+  grid-area: 1 / 1;
+  align-self: end;
+  max-width: 40rem;
+  will-change: opacity, transform;
+}
+.cinema-beat:not(:first-child) {
+  opacity: 0;
+  visibility: hidden;
+}
+.cinema-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  border-top: 1px solid var(--hairline);
+  padding-top: 1rem;
+}
+.cinema-rail {
+  position: relative;
+  height: 1px;
+  width: 7.5rem;
+  background: var(--hairline-strong);
+}
+.cinema-rail > span {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+@media (min-width: 768px) {
+  .cinema-copy {
+    padding: 6rem 3rem 2.25rem;
+  }
+  .cinema-foot {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+  }
+}
+@media (min-width: 1280px) {
+  .cinema-copy {
+    padding-inline: max(3rem, calc((100vw - 76rem) / 2));
+  }
+}
+
+/* Portrait: the film is a framed object floating in the ground, copy underneath it. */
+@media (max-aspect-ratio: 1/1) {
+  .cinema-poster img {
+    top: 30%;
+    width: min(112cqw, 56cqh);
+    aspect-ratio: 960 / 864;
+    transform: translate(-50%, -50%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 20%, #000 78%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 20%, #000 78%, transparent 100%);
+  }
+  .cinema-scrim {
+    background: linear-gradient(to top, rgb(5 7 13 / 0.9) 0%, rgb(5 7 13 / 0.6) 40%, rgb(5 7 13 / 0) 62%);
+  }
+}
+
+/* Reduced motion: no runway, no canvas, one composed still with the opening line and both CTAs. */
+@media (prefers-reduced-motion: reduce) {
+  .cinema-track {
+    height: auto;
+  }
+  .cinema-sticky {
+    position: relative;
+  }
+  .cinema-canvas,
+  .cinema-steps,
+  .cinema-beat:not(:first-child) {
+    display: none;
+  }
+}
+
+/* Sections lift into place as they enter the viewport. Transform only, so text is never faded out. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
+/* Scrollbars that belong to the dark ground. */
+* {
+  scrollbar-color: rgb(255 255 255 / 0.16) transparent;
+}
+
 @media print {
-  body {
-    background: #fff;
+  :root {
+    --ground: #fff;
+    --ink: #101b33;
   }
   .surface {
     box-shadow: none;

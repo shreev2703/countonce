@@ -1,0 +1,84 @@
+{
+ "source": "results/pivot_a_v4/sweep.csv",
+ "method": "co_v4_vggt",
+ "scenes": {
+  "fruitnerf-tree-01": [
+   {
+    "k": 3,
+    "low": 42,
+    "high": 83,
+    "samples": 4
+   },
+   {
+    "k": 5,
+    "low": 90,
+    "high": 126,
+    "samples": 4
+   },
+   {
+    "k": 10,
+    "low": 148,
+    "high": 177,
+    "samples": 4
+   },
+   {
+    "k": 20,
+    "low": 266,
+    "high": 285,
+    "samples": 4
+   }
+  ],
+  "fruitnerf-tree-02": [
+   {
+    "k": 3,
+    "low": 56,
+    "high": 93,
+    "samples": 4
+   },
+   {
+    "k": 5,
+    "low": 81,
+    "high": 125,
+    "samples": 4
+   },
+   {
+    "k": 10,
+    "low": 172,
+    "high": 221,
+    "samples": 4
+   },
+   {
+    "k": 20,
+    "low": 320,
+    "high": 358,
+    "samples": 4
+   }
+  ],
+  "fruitnerf-tree-03": [
+   {
+    "k": 3,
+    "low": 90,
+    "high": 104,
+    "samples": 4
+   },
+   {
+    "k": 5,
+    "low": 96,
+    "high": 162,
+    "samples": 4
+   },
+   {
+    "k": 10,
+    "low": 190,
+    "high": 256,
+    "samples": 4
+   },
+   {
+    "k": 20,
+    "low": 362,
+    "high": 374,
+    "samples": 4
+   }
+  ]
+ }
+}

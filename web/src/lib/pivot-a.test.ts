@@ -33,7 +33,7 @@ describe("heatmap data", () => {
     const { parsePerTree, heatShade } = await import("./pivot-a");
     const rows = parsePerTree("scene_id,domain,gt,k,mape_sum,mape_max,mape_median,mape_tracking,mape_co_v2_vggt,mape_co_v4_vggt\ns,real,10.0,3,0.1,0.2,0.3,0.4,0.5,0.6\n");
     expect(rows).toEqual([{ scene: "s", domain: "real", gt: 10, k: 3, mape: { sum: 0.1, max: 0.2, median: 0.3, tracking: 0.4, co_v2_vggt: 0.5, co_v4_vggt: 0.6 } }]);
-    expect(heatShade(0).dark).toBe(false);
-    expect(heatShade(2).dark).toBe(true);
+    expect(heatShade(0).dark).toBe(true);
+    expect(heatShade(2).dark).toBe(false);
   });
 });

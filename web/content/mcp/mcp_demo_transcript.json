@@ -1,0 +1,87 @@
+{
+  "note": "Real MCP stdio session; backend is the fake worker (count = number of photos). Protocol/shape demo only, not a measurement.",
+  "recorded": "2026-12-12",
+  "exchange": [
+    {
+      "method": "tools/list",
+      "result": [
+        {
+          "name": "count_objects",
+          "title": null,
+          "description": "Count distinct physical objects matching a text prompt (and/or a one-box exemplar) across several overlapping photos of ONE scene, counting each object once even when it appears in several photos. Use this instead of estimating the count by eye. Returns the count, a range (calibrated interval), a per-object summary with confidences, warnings, and a link to the full result. Photos are local file paths (3+ views from different angles work best).",
+          "inputSchema": {
+            "properties": {
+              "photos": {
+                "items": {
+                  "type": "string"
+                },
+                "title": "Photos",
+                "type": "array"
+              },
+              "prompt": {
+                "default": "",
+                "title": "Prompt",
+                "type": "string"
+              },
+              "exemplar": {
+                "anyOf": [
+                  {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Exemplar"
+              },
+              "share": {
+                "default": false,
+                "title": "Share",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "photos"
+            ],
+            "title": "toolArguments",
+            "type": "object"
+          },
+          "outputSchema": {
+            "additionalProperties": true,
+            "title": "toolDictOutput",
+            "type": "object"
+          },
+          "icons": null,
+          "annotations": null,
+          "meta": null,
+          "execution": null
+        }
+      ]
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "count_objects",
+        "arguments": {
+          "photos": [
+            "/tmp/tmpe2j001_d/view_0.png",
+            "/tmp/tmpe2j001_d/view_1.png",
+            "/tmp/tmpe2j001_d/view_2.png",
+            "/tmp/tmpe2j001_d/view_3.png"
+          ],
+          "prompt": "oranges on the tree"
+        }
+      },
+      "result": [
+        {
+          "type": "text",
+          "text": "{\n  \"ok\": true,\n  \"count\": 4,\n  \"range\": {\n    \"low\": 4,\n    \"high\": 5,\n    \"level\": 0.9,\n    \"method\": \"split_conformal\"\n  },\n  \"zero_count\": false,\n  \"warnings\": [],\n  \"objects\": {\n    \"n\": 4,\n    \"n_single_view\": 0,\n    \"n_possibly_moving\": 0,\n    \"mean_confidence\": 0.875,\n    \"per_photo_counts\": {\n      \"0\": 1,\n      \"1\": 1,\n      \"2\": 1,\n      \"3\": 1\n    },\n    \"items\": [\n      {\n        \"id\": 3,\n        \"n_views\": 3,\n        \"confidence\": 0.8,\n        \"size\": 0.05,\n        \"single_view\": false,\n        \"possibly_moving\": false\n      },\n      {\n        \"id\": 2,\n        \"n_views\": 2,\n        \"confidence\": 0.85,\n        \"size\": 0.05,\n        \"single_view\": false,\n        \"possibly_moving\": false\n      },\n      {\n        \"id\": 1,\n        \"n_views\": 3,\n        \"confidence\": 0.9,\n        \"size\": 0.05,\n        \"single_view\": false,\n        \"possibly_moving\": false\n      },\n      {\n        \"id\": 0,\n        \"n_views\": 2,\n        \"confidence\": 0.95,\n        \"size\": 0.05,\n        \"single_view\": false,\n        \"possibly_moving\": false\n      }\n    ],\n    \"truncated\": false\n  },\n  \"job_id\": \"c242a5d1c324496aa0c995253da609f5\",\n  \"result_link\": \"http://127.0.0.1:41681/jobs/c242a5d1c324496aa0c995253da609f5/result\",\n  \"share_link\": null\n}",
+          "annotations": null,
+          "meta": null
+        }
+      ]
+    }
+  ]
+}

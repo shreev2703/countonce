@@ -27,11 +27,12 @@ export default async function DemoGallery({
   const synthetic = all.filter((s) => s.synthetic);
   return (
     <PageShell>
-      <div className="mx-auto max-w-6xl px-5 py-12">
-        <h1 className="font-display text-4xl font-semibold sm:text-5xl">
+      <div className="mx-auto max-w-[76rem] px-5 py-16 sm:px-6">
+        <p className="eyebrow">Precomputed runs</p>
+        <h1 className="display-lg mt-4">
           Demo gallery
         </h1>
-        <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
+        <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Precomputed runs of the real pipeline. Open one to orbit the 3D scene,
           stand where each photo was taken, and see why every object was counted
           once. No sign-in needed. These runs use v2 matching, the live default, not the
@@ -50,7 +51,7 @@ export default async function DemoGallery({
                   key={d ?? "all"}
                   href={d ? `/demo?domain=${encodeURIComponent(d)}` : "/demo"}
                   aria-current={d === active ? "true" : undefined}
-                  className={`rounded-full border px-4 py-1.5 text-sm ${d === active ? "border-cobalt bg-cobalt text-white" : "border-border text-muted-foreground"}`}
+                  className={`rounded-full border px-4 py-1.5 text-sm transition-colors ${d === active ? "border-transparent bg-ink text-ground" : "border-border text-muted-foreground hover:border-hairline-strong hover:text-foreground"}`}
                 >
                   {d ?? "All domains"}
                 </Link>

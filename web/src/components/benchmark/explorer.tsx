@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import type { FujiCell } from "@/lib/benchmark";
+import { useMedia } from "@/lib/use-media";
 
 /** Fixed order: a method keeps its colour and shape when others are filtered out. */
 const METHODS = [
@@ -19,9 +20,7 @@ const METRICS = [
   { id: "mape", label: "Mean absolute percentage error (%)", digits: 1, note: "Lower is better. Over 100% means the error is larger than the true number." },
 ];
 
-const W = 720;
 const H = 320;
-const M = { left: 52, right: 12, top: 12, bottom: 40 };
 
 function ticks(lo: number, hi: number): number[] {
   const raw = (hi - lo) / 5 || 1;
@@ -36,6 +35,10 @@ export function BenchmarkExplorer({ cells }: { cells: FujiCell[] }) {
   const [metric, setMetric] = useState("mae");
   const [hidden, setHidden] = useState<string[]>([]);
   const [active, setActive] = useState<string | null>(null);
+  // A phone gets its own narrow drawing, so labels stay at reading size instead of being scaled down.
+  const narrow = useMedia("(max-width: 640px)");
+  const W = narrow ? 340 : 720;
+  const M = { left: narrow ? 34 : 52, right: narrow ? 4 : 12, top: 12, bottom: 40 };
 
   const info = METRICS.find((m) => m.id === metric) ?? METRICS[0]!;
   const shown = METHODS.filter((m) => !hidden.includes(m.id));
@@ -88,7 +91,7 @@ export function BenchmarkExplorer({ cells }: { cells: FujiCell[] }) {
         {info.note} Dots are estimates over test trees; whiskers are 95% bootstrap intervals.
       </p>
       <div className="mt-2 overflow-x-auto" tabIndex={0} role="region" aria-label="Benchmark chart">
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[520px]" role="img" aria-label={`${info.label} by number of photos and method. The table below has the same values.`}>
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`${info.label} by number of photos and method. The table below has the same values.`}>
           {yt.map((v) => (
             <g key={v}>
               <line x1={M.left} x2={W - M.right} y1={y(v)} y2={y(v)} stroke="var(--border)" strokeWidth={v === 0 ? 2 : 1} />
@@ -113,7 +116,7 @@ export function BenchmarkExplorer({ cells }: { cells: FujiCell[] }) {
                     <title>{label}</title>
                     <rect x={cx - band / 12} y={M.top} width={band / 6} height={H - M.top - M.bottom} fill="transparent" />
                     {c.low !== null && c.high !== null && <line x1={cx} x2={cx} y1={y(c.low)} y2={y(c.high)} stroke={m.color} strokeWidth={2} />}
-                    <circle cx={cx} cy={y(c.estimate)} r={5} fill={m.color} stroke="var(--background)" strokeWidth={2} />
+                    <circle cx={cx} cy={y(c.estimate)} r={narrow ? 4 : 5} fill={m.color} stroke="var(--background)" strokeWidth={2} />
                   </g>
                 );
               })}
@@ -126,13 +129,13 @@ export function BenchmarkExplorer({ cells }: { cells: FujiCell[] }) {
       </p>
 
       <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Benchmark values">
-        <table className="tabular w-full text-sm">
+        <table className="tabular w-full text-xs sm:text-sm">
           <caption className="sr-only">{info.label}: estimate [95% interval]</caption>
           <thead>
             <tr className="border-b border-border text-left">
-              <th scope="col" className="py-2 pr-4">Method</th>
+              <th scope="col" className="py-2 pr-2 sm:pr-4">Method</th>
               {ks.map((k) => (
-                <th key={k} scope="col" className="py-2 pr-4">
+                <th key={k} scope="col" className="py-2 pr-2 sm:pr-4">
                   {k} photos
                 </th>
               ))}
@@ -141,12 +144,20 @@ export function BenchmarkExplorer({ cells }: { cells: FujiCell[] }) {
           <tbody>
             {shown.map((m) => (
               <tr key={m.id} className="border-b border-border">
-                <th scope="row" className="py-2 pr-4 text-left font-medium">{m.label}</th>
+                <th scope="row" className="py-2 pr-2 text-left font-medium sm:pr-4">{m.label}</th>
                 {ks.map((k) => {
                   const c = find(m.id, k);
                   return (
-                    <td key={k} className="whitespace-nowrap py-2 pr-4">
-                      {c ? text(c) : "not measured"}
+                    <td key={k} className="py-2 pr-2 align-top sm:whitespace-nowrap sm:pr-4">
+                      {!c ? (
+                        "not measured"
+                      ) : c.low === null || c.high === null ? (
+                        f(c.estimate)
+                      ) : (
+                        <>
+                          {f(c.estimate)} <span className="block whitespace-nowrap text-muted-foreground sm:inline sm:text-inherit">[{f(c.low)}, {f(c.high)}]</span>
+                        </>
+                      )}
                     </td>
                   );
                 })}

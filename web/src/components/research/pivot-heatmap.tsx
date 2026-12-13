@@ -30,7 +30,7 @@ export function PivotHeatmap({ rows }: { rows: HeatRow[] }) {
           <label
             key={m}
             className={`inline-flex h-9 cursor-pointer items-center rounded-full border px-4 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-cobalt ${
-              method === m ? "border-cobalt bg-cobalt text-white" : "border-border"
+              method === m ? "border-transparent bg-ink text-ground" : "border-border text-muted-foreground hover:text-foreground"
             }`}
           >
             <input
@@ -76,7 +76,7 @@ export function PivotHeatmap({ rows }: { rows: HeatRow[] }) {
                     style={{ backgroundColor: bg }}
                     aria-label={`${sceneLabel(s)}, ${k} views, ${LABELS[method]}: ${pct(v)} error`}
                     className={`tabular h-9 rounded text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cobalt ${
-                      dark ? "text-white" : "text-ink"
+                      dark ? "text-ink" : "text-ground"
                     } ${on ? "ring-2 ring-ink" : ""}`}
                   >
                     {pct(v)}
@@ -88,7 +88,7 @@ export function PivotHeatmap({ rows }: { rows: HeatRow[] }) {
         </div>
       </div>
 
-      <div className="mt-3 min-h-24 max-w-3xl rounded-xl border border-border p-3 text-sm" aria-live="polite" data-testid="heat-detail">
+      <div className="mt-3 min-h-24 max-w-3xl rounded-xl border border-border bg-card p-3 text-sm" aria-live="polite" data-testid="heat-detail">
         {shown ? (
           <>
             <p className="font-medium capitalize">
@@ -103,7 +103,7 @@ export function PivotHeatmap({ rows }: { rows: HeatRow[] }) {
             </ul>
           </>
         ) : (
-          <p className="text-muted-foreground">Hover or focus a cell to compare all six methods on that scene. Cells show count error (MAPE); lower and paler is better. Darkest is 100% or more.</p>
+          <p className="text-muted-foreground">Hover or focus a cell to compare all six methods on that scene. Cells show count error (MAPE); lower and darker is better. Brightest is 100% or more.</p>
         )}
       </div>
 

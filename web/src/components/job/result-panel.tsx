@@ -67,7 +67,7 @@ export function ResultPanel({ job, initialResult, initialParsed, initialCorrecti
     a.href = url;
     a.download = `count-${job.id.slice(0, 8)}.csv`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
   };
 
   return (

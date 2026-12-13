@@ -88,7 +88,7 @@ test.describe("results experience on the tiny demo (no backend)", () => {
     expect(serious, JSON.stringify(serious, null, 2)).toEqual([]);
   });
 
-  test("phone layout stacks the count card above the viewer without horizontal scroll", async ({ page }, info) => {
+  test("phone layout: stage first, then the inspector with the count, then the tabs, without horizontal scroll", async ({ page }, info) => {
     test.skip(info.project.name !== "phone");
     const top = (testid: string) =>
       page.getByTestId(testid).evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
@@ -96,8 +96,8 @@ test.describe("results experience on the tiny demo (no backend)", () => {
     const viewerTop = await top("viewer");
     const viewerH = await page.getByTestId("viewer").evaluate((el) => el.getBoundingClientRect().height);
     const tabsTop = await page.getByRole("tablist").evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-    expect(cardTop).toBeLessThan(viewerTop);
-    expect(tabsTop).toBeGreaterThan(viewerTop + viewerH - 1);
+    expect(cardTop).toBeGreaterThan(viewerTop + viewerH - 1);
+    expect(tabsTop).toBeGreaterThan(cardTop);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 });

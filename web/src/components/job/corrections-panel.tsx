@@ -140,5 +140,5 @@ async function downloadCoco(jobId: string) {
   a.href = url;
   a.download = `corrections-${jobId.slice(0, 8)}.coco.json`;
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

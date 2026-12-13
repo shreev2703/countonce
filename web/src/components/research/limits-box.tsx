@@ -35,14 +35,16 @@ export function LimitsBox({ className = "" }: { className?: string }) {
   ];
   return (
     <section aria-labelledby="cant-do" data-testid="limits-box" className={className}>
-      <h2 id="cant-do" className="font-display text-3xl font-semibold">
+      <p className="eyebrow !text-coral">Limits</p>
+      <h2 id="cant-do" className="display-lg mt-4">
         What CountOnce can&apos;t do yet
       </h2>
-      <ul className="mt-6 grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
-        {items.map((i) => (
-          <li key={i.title} className="bg-card p-6">
-            <h3 className="font-semibold leading-snug">{i.title}</h3>
-            <p className="mt-2 text-sm text-muted-foreground">{i.body}</p>
+      <ul className="mt-12 grid gap-px overflow-hidden rounded-[22px] border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
+        {items.map((i, n) => (
+          <li key={i.title} className="bg-card p-6 sm:p-7">
+            <p className="tabular text-xs text-ink-2">0{n + 1}</p>
+            <h3 className="mt-3 font-semibold leading-snug tracking-[-0.01em]">{i.title}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{i.body}</p>
             {i.source && <Cite files={i.source} />}
           </li>
         ))}
