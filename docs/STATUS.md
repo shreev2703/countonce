@@ -88,6 +88,11 @@ evidence about real-model accuracy.
 - Built and tested only against fake workers or local fixtures: `/v1` count API (B1), MCP server (B2), `/status` ops (B3), capture PWA (B4), collections (B5), corrections (B6), live result page (B7), incremental engine (A5; RTX 5070 latency only), NBV in simulation (A7), calibrated ranges on available data (A8), collection estimator (A9). None is real-model-tested on real photos through Modal.
 - Own-capture ingest (A13), VLM baseline (A12, free-tier, SparseCount test and FruitNeRF real) and Fuji appendix (A14: gate passes for the west overview, R1 stops at the per-window rotation gate, R5 not run) are in; Fuji cells remain pre-fix.
 
+## Update 2026-12-12 (G6 and G7 closed: v5 negative, failure sources on Synth val)
+
+- **G-A part 1 NOT met.** v5 (`v4_trim_frac 0.25`, pre-registered) ran: k=20 9-scene MAPE 72.9% to 60.0% (P2 met), k=3/5/10 unchanged within a point (P3 met), but apple still rises from 17.0% at k=10 to 101.0% at k=20 (**P1 failed**), so v5 is a negative result and not adopted. **G-A part 2 NOT met** (matched 70 Synth scenes: v4 140.1%, true cameras 125.6%, Max 97.3%). **G-B, G-C not measured.**
+- **Failure sources, SparseCount-Synth val (G7):** oracle detections remove 66% of v4's MAE, perturbed-oracle geometry 22%. The detector is the first lever (CountGD++ ablation queued), geometry second (v6 queued). Detail: REPORT "Pivot A v5" and "Failure analysis", GATES "G6 and G7 outcomes".
+
 ## Update 2026-12-12 (Z-MORNING-2, E1-E7)
 
 - **G-A part 1 still NOT met, G-A part 2 moot and unscored, G-B and G-C not measured.** E6 diagnosed v4 at k=20 (apple: 90% of duplicates are fragmented multi-view tracks) and pre-registered a v5 candidate (`v4_trim_frac`, default 0 = v4); no v5 run exists.

@@ -484,6 +484,20 @@ v4 makes about five times more correct merges than v2 at k = 10 and 20, but also
 
 Limits: nine scenes, all of which were used to develop v4 (LOSO folds avoid tuning on the scored scene, but the design was chosen after seeing these scenes); five scenes are detector-limited, so they say little about association; the apple labelling is approximate.
 
+## Pivot A v5: trimmed track check, pre-registered (G6)
+
+**Finding: negative result; v5 is not adopted.** v5 is v4 with one change fixed before the run: a track of 4 or more boxes drops its worst 25% by reprojection error before the reprojection check (`v4_trim_frac: 0.25`, not a grid axis). Same 9 scenes, same 144-run grid, same LOSO fold selection as v4. It has MAPE 64.7% / 57.8% / 46.8% / 60.0% at k = 3, 5, 10, 20 (v4: 65.1% / 57.6% / 47.5% / 72.9%). By the pre-registered rule: **P1 fails** (apple: 17.0% at k = 10, 101.0% at k = 20, against a bound of 27.0%); P2 passes (k = 20 mean 60.0% against at most 62.9%); P3 passes (k = 3, 5, 10 means 64.7 / 57.8 / 46.8 against at most 68.1 / 60.6 / 50.5). Success needed all three. Per the registration, no second candidate is tried.
+<!-- results/pivot_a_v5/per_tree.csv: fruitnerf_synth_apple mape_co_v4_vggt k=10,20; results/pivot_a_v5/before_after.csv: mape_v4 (= v5) by k; results/pivot_a_v4/before_after.csv: mape_v4; configs/pivot_a_v5.yaml: header P1-P3 -->
+
+In the v5 output files the `co_v4_vggt` columns and the "CountOnce v4" wording in `finding.json` refer to the v5 configuration: the v4 associator with `v4_trim_frac: 0.25`, checked in all 144 v5 result files and all 648 LOSO grid rows. The five other methods (Sum, Max, Median, Tracking, v2) match the v4 sweep exactly, so the runs are paired.
+<!-- results/pivot_a_v5/sweep.csv, results/pivot_a_v5/runs/*/result.json: config.v4_trim_frac; results/v5/loso_grid.csv: config_json -->
+
+**G-A part 1 is still not met.** Error at k = 20 (60.0%) is above k = 10 (46.8%). Against Max, v5 is better at every k (mean advantage +12.4, +20.7, +28.0, +12.4 points at k = 3, 5, 10, 20), but at k = 20 the CI [-32.3, +48.4] includes 0. Against Sum it is worse at k = 3 (-9.9, CI [-15.7, -4.8]), and at k = 5 (-4.3, CI [-13.0, +5.7]) and k = 10 (+20.8, CI [-9.8, +56.1]) neither is better. Three scenes still get worse by more than 10 points from k = 10 to k = 20: the synthetic apple and real trees 01 and 02.
+<!-- results/pivot_a_v5/finding.json: summary.by_k.*.v4_vs.max, summary.by_k.*.v4_vs.sum (mean_advantage, ci95); results/pivot_a_v5/per_tree.csv -->
+
+What the trim did: it removed 12.9 points (18%) of v4's k = 20 error (72.9% to 60.0%) and changed small k by under a point. It did not stop the k = 20 rise on the scene it was designed for. Cost is in line with v4 (128 s per tree at k = 20, association 9.5 s). Runs were made from a working tree with uncommitted changes at `0b28eb2` (`git_dirty` true in the grid), the known G6 limitation of chaining steps that re-import the tree.
+<!-- results/pivot_a_v5/before_after.csv: mape_v4 k=20; results/pivot_a_v5/cost.csv: co_v4_vggt k=20; results/v5/loso_grid.csv: git_commit, git_dirty -->
+
 ## Incremental vs batch counting on real trees (E5)
 
 <!-- results/incremental_vs_batch.csv -->
@@ -666,6 +680,26 @@ because predictions here are not ROI-filtered.
 COLMAP backbone: 14 of 16 windows fail at k=3 and k=5 (`no_model`); at k=20 COLMAP's MAE is 68.3 higher than
 VGGT's, CI [36.2, 96.6] <!-- docs/RESULTS_FUJI_ANALYSIS.md, "COLMAP backbone on the test trees"; results/bench.csv -->.
 These rows share the alignment problem and are unreliable.
+
+### SparseCount-Synth validation split (G7)
+
+`scripts/run_failure_sources.py sparsecount`: 77 val scenes at k = 3, 5 and 6 even views (231 scene-k cells), detector frozen on val (threshold 0.05), v2 default settings, v4 with the frozen E4 settings. The test split is untouched. The "estimated geometry" arm is a perturbed oracle (1 deg rotation, 3% translation, 4% depth scale), not VGGT, because the VGGT reconstruction lives on a different pixel grid than the oracle fixture. Mean per cell:
+<!-- results/failure_sources_sparsecount.json: summary, attribution; per-cell rows results/failure_sources_sparsecount_rows.csv -->
+
+| condition | method | MAE | signed bias | missed | duplicates | false positives | wrong merges |
+|---|---|---|---|---|---|---|---|
+| full | v2 | 45.0 | +29.4 | 9.4 | 31.5 | 10.2 | 2.8 |
+| full | v4 | 33.1 | +16.2 | 9.4 | 23.2 | 6.1 | 3.8 |
+| oracle detections + estimated geometry | v2 | 16.8 | +16.5 | 1.7 | 19.9 | 0.0 | 1.7 |
+| oracle detections + estimated geometry | v4 | 11.3 | +8.2 | 1.7 | 13.7 | 0.0 | 3.8 |
+| real detections + oracle geometry | v2 | 27.7 | +10.0 | 9.4 | 16.2 | 6.4 | 3.1 |
+| real detections + oracle geometry | v4 | 25.8 | +8.1 | 9.4 | 15.8 | 5.3 | 3.7 |
+| oracle detections + oracle geometry | v2 | 2.5 | +1.5 | 1.7 | 4.5 | 0.0 | 1.3 |
+| oracle detections + oracle geometry | v4 | 3.3 | -1.6 | 1.7 | 1.8 | 0.0 | 1.6 |
+<!-- results/failure_sources_sparsecount.json: summary -->
+
+For v4, oracle detections remove 21.9 of 33.1 MAE (66%) and oracle geometry removes 7.3 (22%); for v2, 28.2 and 17.3 of 45.0. The detector is the larger error source, which agrees with the E4 matched 70-scene test comparison (true cameras lower v4 from 140.1% to 125.6%, still above Max). Geometry is the second source and mostly shows up as duplicates: with oracle detections, estimated geometry leaves 13.7 duplicates per cell for v4 against 1.8 with oracle geometry. Limits: the geometry arm is a fixed perturbation, not VGGT's real error, so the 22% is a rough guide to how much perfect geometry would help, not a measurement of VGGT; renders are 96 px primitives.
+<!-- results/failure_sources_sparsecount.json: attribution, summary; bench/sparsecount/submissions/synth_only_pooled.csv -->
 
 ### Labelled failure gallery (A7)
 
