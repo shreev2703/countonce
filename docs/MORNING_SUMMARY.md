@@ -1,3 +1,61 @@
+# Morning summary (2026-12-12, Z-MORNING-5: top-1% pass, CPU only while v5 runs)
+
+Branch `overnight/20261211`, committed locally, **nothing pushed or deployed**. `tmux v5run` was never touched;
+no GPU job was started. Live checklist: [TOP1_PROGRESS](TOP1_PROGRESS.md). Supersedes Z-MORNING-4 below where they differ.
+
+## Gates (unchanged by tonight's work)
+| Gate | Status | Evidence |
+|---|---|---|
+| **G-A part 1** | **NOT met** | v4 47.5% at k=10, 72.9% at k=20; v5 rerun still running (P1-P3 not evaluated). |
+| **G-A part 2** | **NOT met** | Synth test k=5: v4 131% vs Max 95% / Median 81%; true cameras 126%, frozen v3 432%. |
+| **G-B / G-C** | **NOT measured** | no hosted instance; no own captures (runbook ready). |
+
+## What was built tonight (all CPU-tested, nothing run on real data)
+- **Audit**: `docs/ARCHITECTURE_AUDIT.md`. Weakest link: open-loop geometry, where feed-forward cameras are
+  treated as exact under fixed reprojection gates, plus freeze/prune list (nothing deleted).
+- **v6 association** (`countonce/merge/v6.py`, `robust.py`, `assoc: v6`, default off): robust per-camera
+  refinement, truncated-Rayleigh noise gate, MSAC track check, identifiable-only motion flags. Synthetic rig
+  (`results/v6_synthetic/summary.csv`): removes 80-86% of v4's duplicates at 1 deg pose noise, only 21-45% at
+  2.4 deg, where the count still grows with k. A candidate, not a fix.
+- **CountGD++** detector (`countgdpp`, MIT) and **MapAnything** backbone (`mapanything`, Apache checkpoint),
+  CPU-tested with fakes. The text-only negative call path is unverified until the GPU smoke test.
+- **Pre-registered ablations** `docs/ABLATIONS_V6.md` + one queued runner; `bench/own_capture.py` +
+  `docs/CAPTURE_DAY_RUNBOOK.md` for G-C.
+- **Systems**: `fcntl.flock` GPU lock (`python -m countonce.gpu_lock status`), atomic result/CSV writes, one
+  writer per sweep CSV, `make doctor`, filtered `make test`, test-guard 10x faster, gitignored Stop hook
+  (`.claude/settings.local.json`: ruff + citation drift).
+- **Positioning**: paper §8 synced with the committed Synth scores (it still said none existed), new §15 vs
+  FruitNeRF++, MapAnything, CountGD++, VGGT-Omega; REPORT and RELATED_WORK §2b; STATUS rows.
+- Tests: full filtered suite 1574 passed, 0 failed; ruff, mypy, audit_claims, paper citations clean.
+
+## Queued GPU work (starts itself after v5run, then g7run, exit)
+```
+bash scripts/setup_sota_env.sh
+tmux new-session -d -s gpuq 'bash scripts/queue_gpu_ablations.sh'
+tail -f logs/gpu_ablations.log
+```
+Order: SOTA smoke, v6 full LOSO (about 20 h), CountGD++ val, MapAnything, then single-switch v6 arms. If the
+setup script is not run, the queue skips the SOTA steps and runs the v6 arms only. `.venv` must not be
+re-synced with uv while v5 runs (the chain re-imports the working tree).
+
+## Web (deferred, not done tonight)
+The UI session in `~/countonce-ui` (`polish/top1-ui`) still has 63 uncommitted `web/` files and was editing at
+16:34, so `web/` was left alone per your choice. Before any deploy: pin Node in `web/package.json`
+(`"engines": {"node": "22.x || 24.x"}`; Node 20 deployments fail on Vercel since 2026-10-01), then:
+```
+cd web && npm ci && npm run lint && npm run typecheck && npm test && npm run build
+npx vercel@latest link
+npx vercel@latest deploy
+npx vercel@latest deploy --prod
+```
+
+## Owner decisions waiting
+1. Prune list in ARCHITECTURE_AUDIT §4 (`jobs.db`, 90 superseded QA PNGs, stale TASKS_LANE files, UI_BRIEF copy).
+2. Whether long sweeps should run from a detached worktree at a fixed commit from now on (recommended).
+3. Capture day: fill `configs/capture_scenes.yaml` and the error target in `docs/INTERVIEWS.md` first.
+
+---
+
 # Morning summary (2026-12-12, Z-MORNING-4 refresh: moving-scene fix, G2-G7)
 
 Branch `overnight/20261211`, everything committed locally, **nothing pushed or deployed**. `web/` untouched (UI session works in `~/countonce-ui`). This section supersedes the gate table and blocker list below where they differ. Related: `docs/STATUS.md`, `docs/GATES.md` "Z-MORNING-4", `docs/TOP_1_PERCENT_ROADMAP.md`.

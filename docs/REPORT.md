@@ -709,5 +709,10 @@ Liu et al., CountVid, DG-Net and OneScene-Bench were read in full; page numbers 
 - **Tracking-based fruit counting** (Liu et al., arXiv 1804.00307): FCN segmentation, Kalman-corrected KLT
   tracking with the Hungarian algorithm, then an SfM 3D correction that merges double-counted tracks (pp. 3-7).
   On oranges the tracking count was 4049 against 3456 by hand, and 3449 after the 3D correction (p. 6).
+- **2025-2026 components** (MapAnything arXiv 2509.13414, CountGD++ arXiv 2512.23351, VGGT-Omega arXiv
+  2605.15195; abstracts and model cards only, `docs/RELATED_WORK.md` §2b). MapAnything (Apache-2.0 checkpoint) and
+  CountGD++ (MIT) are wired as a backbone and a detector and CPU-tested with fakes; neither has run on real data, so
+  no number is claimed. Their pre-registered tests (metric size and count parity on FruitNeRF; val-only detector
+  recall on SparseCount-Synth) and the closed-loop v6 association are in `docs/ABLATIONS_V6.md`.
 - **Video counting** (CountVid, DG-Net): see `docs/RELATED_WORK.md` §2. Not run; no comparison is claimed.
 - **Epipolar/geometric grouping** (C-DOG and similar): see `docs/RELATED_WORK.md` §3. Not run.

@@ -21,10 +21,10 @@ Legend: yes / no / planned (selecting it raises an error that says so) / n/a.
 | GroundingDINO via HuggingFace (`IDEA-Research/grounding-dino-tiny`) | `gdino` (**default**), `groundingdino` | yes | yes (fake model) | yes (tiny scene, GPU marked test) | yes (Fuji Core, v1, v2, sync and v3 rows) |
 | GroundingDINO original package path | `detector_options.backend: groundingdino` | yes | gating only | no | no |
 | CountGD | `countgd` | **planned**: forward pass is a stub, weights gated | no | no | no |
-| CountGD++ | `countgdpp` | **planned**: not implemented | no | no | no |
+| CountGD++ (`nikigoli/CountGDPlusPlus`, MIT) | `countgdpp` | yes (adapter; positive + negative text and visual exemplars) | yes (fake `count`) | no (GPU smoke queued, docs/ABLATIONS_V6.md) | no |
 | Colour blob (test backend only) | `color_blob` | yes | yes | n/a | n/a |
 
-Selecting `countgd` or `countgdpp` raises `PlannedComponentError` from `build_detector`; the CLI prints
+Selecting `countgd` raises `PlannedComponentError` from `build_detector`; the CLI prints
 the message and exits non-zero. It never silently falls back to another detector.
 
 ## Reconstruction backbones
@@ -34,6 +34,7 @@ the message and exits non-zero. It never silently falls back to another detector
 | VGGT-1B | `vggt` | yes | adapter only | yes (tiny scene, GPU marked test) | yes (Fuji Core) |
 | COLMAP | `colmap` | yes | adapter only | yes (Fuji, real COLMAP output) | yes (Fuji Core v2; fails to register 28 of 32 windows at k=3/5; pre-fix alignment, rerun needed) |
 | Fixture (rendered-scene cameras and depth) | `fixture` | yes (test backend) | yes | n/a | n/a |
+| MapAnything (`facebook/map-anything-apache`, Apache-2.0) | `mapanything` | yes (adapter, metric scale) | yes (fake model through the dense-recon path) | no (GPU smoke queued) | no |
 | VGGT-Omega, VGG-T3 | `vggt_omega`, `vggt_t3` | **planned** (names accepted, no adapter) | no | no | no |
 
 ## Association
@@ -44,6 +45,8 @@ the message and exits non-zero. It never silently falls back to another detector
 | v2 reprojection + Hungarian | `v2` (**default**) | yes | yes | yes | yes (Fuji Core) |
 | Permutation sync | `sync` | yes | yes | yes (Fuji, real detector and VGGT) | yes (Fuji Core) |
 | v3 learned matcher | `v3` | yes | yes (trained on synthetic data only) | yes (Fuji, no Fuji fine-tune) | yes (Fuji Core; higher MAE than v2 at k=10) |
+| v4 triangulated (v5 = v4 + `v4_trim_frac`) | `v4` | yes | yes | yes (FruitNeRF LOSO, SparseCount-Synth test) | yes (FruitNeRF 9 scenes LOSO; G-A part 1 not met) |
+| v6 closed-loop (pose refinement, noise gate, MSAC) | `v6` | yes | yes (deterministic pose-noise rigs, `tests/test_v6_robust.py`, `results/v6_synthetic/`) | no (LOSO run queued, docs/ABLATIONS_V6.md) | no |
 
 ## Baselines, pipeline and tooling
 

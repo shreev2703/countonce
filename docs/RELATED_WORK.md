@@ -249,6 +249,24 @@ than with their sum. Free-form answers are scored by a GPT-4o judge.
 relative path and no bytes, and the repository file tree has no image files. GitHub reports no licence; the README
 defers to the DL3DV-10K terms. Until the images are obtained, this evaluation cannot run.
 
+## 2b. 2025-2026 components wired or positioned against (checked 2026-12-12) **[abstract + code/model card]**
+
+Coverage: abstracts, repository READMEs and Hugging Face model cards only; none of these papers was read in full,
+so any statement below beyond the API, licence and headline task is unverified. None has been run here; the
+planned runs are pre-registered in `docs/ABLATIONS_V6.md`.
+
+| work | what it is | role in CountOnce | licence (as stated by the authors) |
+|---|---|---|---|
+| **FruitNeRF++**, arXiv 2505.19863 (§2.0) | per-scene NeRF + contrastive instance field, hundreds of images | primary related work; H-a comparator, untested | see §2.0 |
+| **MapAnything**, arXiv 2509.13414 | feed-forward metric multi-view reconstruction: cam2world poses, intrinsics, metric depth and a metric scaling factor | backbone `mapanything` (`countonce/recon/mapanything.py`), CPU-tested with a fake model | code Apache-2.0; `facebook/map-anything-apache` Apache-2.0; `facebook/map-anything` CC-BY-NC-4.0 (not used) |
+| **CountGD++**, arXiv 2512.23351 | open-world counting with positive and negative text and visual exemplars; returns boxes and scores | detector `countgdpp` (`countonce/detect/countgdpp.py`), CPU-tested with a fake `count` | `nikigoli/CountGDPlusPlus` MIT, not gated |
+| **VGGT-Omega**, arXiv 2605.15195 | successor to VGGT (CVPR 2026) | candidate backbone; not wired | NOASSERTION on GitHub; unverified, do not ship |
+
+Why these four. The SparseCount-Synth controls (REPORT E4: v4 131% vs 126% with true cameras) say the detector, not
+geometry, bounds accuracy there, which is CountGD++'s job. The k = 20 diagnosis says feed-forward pose error defeats
+fixed gates on real trees, which MapAnything (metric scale) and v6 (closed-loop pose refinement) address from two
+sides. FruitNeRF++ remains the dense-capture reference the sparse-view claim is made against.
+
 ## 3. Open-vocabulary and multi-view 3D detection, and the matcher and grouping precedents **[full]**
 
 These are the works a reviewer is most likely to raise: their output boxes can be counted, and some of them
