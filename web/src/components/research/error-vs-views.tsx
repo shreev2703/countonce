@@ -1,17 +1,23 @@
 import { PreFixNotice } from "@/components/benchmark/prefix-notice";
 import type { ErrorViews, ErrorViewsPanel } from "@/lib/benchmark";
 
-const W = 440;
-const H = 260;
-const M = { l: 48, r: 14, t: 12, b: 38 };
+const M = { l: 48, r: 14, t: 14, b: 42 };
 const SERIES_VAR = ["--series-1", "--series-2", "--series-3", "--series-4"];
 
-function Panel({
+function Plot({
   panel,
   methods,
+  W,
+  H,
+  font,
+  className,
 }: {
   panel: ErrorViewsPanel;
   methods: ErrorViews["methods"];
+  W: number;
+  H: number;
+  font: number;
+  className: string;
 }) {
   const ks = [...new Set(panel.points.map((p) => p.k))].sort((a, b) => a - b);
   const top = Math.max(1, ...panel.points.map((p) => p.high ?? p.mae)) * 1.05;
@@ -27,16 +33,11 @@ function Panel({
   const y = (v: number) => H - M.b - (v / top) * (H - M.t - M.b);
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * top);
   return (
-    <figure className="surface rounded-[22px] p-4">
-      <figcaption className="font-display text-lg font-semibold">
-        {panel.title}
-      </figcaption>
-      {panel.dataset === "fuji_sfm" && <PreFixNotice className="mt-3" />}
       <svg
         viewBox={`0 0 ${W} ${H}`}
         role="img"
         aria-label={`${panel.title}: mean absolute error against number of photos, per method. Full values are in the table below.`}
-        className="mt-2 w-full"
+        className={className}
       >
         {ticks.map((t) => (
           <g key={t}>
@@ -45,14 +46,14 @@ function Panel({
               x2={W - M.r}
               y1={y(t)}
               y2={y(t)}
-              stroke="var(--border)"
+              stroke={t === 0 ? "var(--hairline-strong)" : "var(--grid)"}
             />
             <text
               x={M.l - 6}
               y={y(t) + 4}
               textAnchor="end"
-              fontSize="11"
-              fill="var(--muted-foreground)"
+              fontSize={font}
+              fill="var(--axis)"
             >
               {t.toFixed(0)}
             </text>
@@ -62,10 +63,10 @@ function Panel({
           <text
             key={k}
             x={x(k)}
-            y={H - M.b + 16}
+            y={H - M.b + 18}
             textAnchor="middle"
-            fontSize="11"
-            fill="var(--muted-foreground)"
+            fontSize={font}
+            fill="var(--axis)"
           >
             {k}
           </text>
@@ -74,8 +75,8 @@ function Panel({
           x={(M.l + W - M.r) / 2}
           y={H - 4}
           textAnchor="middle"
-          fontSize="11"
-          fill="var(--muted-foreground)"
+          fontSize={font}
+          fill="var(--axis)"
         >
           photos (k)
         </text>
@@ -108,13 +109,24 @@ function Panel({
                       opacity="0.55"
                     />
                   )}
-                  <circle cx={x(p.k)} cy={y(p.mae)} r="3.5" fill={color} />
+                  <circle cx={x(p.k)} cy={y(p.mae)} r="4" fill={color} stroke="var(--card)" strokeWidth="2" />
                 </g>
               ))}
             </g>
           );
         })}
       </svg>
+  );
+}
+
+/** One dataset: a phone-sized plot (larger type) and a wide one, so labels never shrink below ~11px. */
+function Panel({ panel, methods }: { panel: ErrorViewsPanel; methods: ErrorViews["methods"] }) {
+  return (
+    <figure className="surface rounded-[22px] p-5">
+      <figcaption className="text-lg font-semibold tracking-[-0.02em]">{panel.title}</figcaption>
+      {panel.dataset === "fuji_sfm" && <PreFixNotice className="mt-3" />}
+      <Plot panel={panel} methods={methods} W={330} H={260} font={12} className="mt-3 w-full sm:hidden" />
+      <Plot panel={panel} methods={methods} W={440} H={270} font={11} className="mt-3 hidden w-full sm:block" />
     </figure>
   );
 }

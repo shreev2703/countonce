@@ -29,13 +29,13 @@ export function HeroStill({ data, points }: { data: HeroData; points: { xyz: [nu
       role="img"
       aria-label={`One FruitNeRF apple tree in 3D with the positions of its ${data.photos} photos. Sightlines join photos to the ${data.merged.length} apples seen more than once.`}
     >
-      <g opacity="0.55">
+      <g opacity="0.72">
         {points.map((pt, i) => {
           const s = p(pt.xyz);
           return s && <circle key={i} cx={r(s.x)} cy={r(s.y)} r="1.5" fill={pt.color} />;
         })}
       </g>
-      <g stroke="#f5b942" strokeOpacity="0.6" strokeWidth="1">
+      <g stroke="#34d399" strokeOpacity="0.45" strokeWidth="1">
         {data.merged.flatMap((m) =>
           m.views.map((v) => {
             const a = byView.get(v)?.c;
@@ -44,7 +44,7 @@ export function HeroStill({ data, points }: { data: HeroData; points: { xyz: [nu
           }),
         )}
       </g>
-      <g fill="none" stroke="#c3cbe0" strokeOpacity="0.8" strokeWidth="1">
+      <g fill="none" stroke="#94a3b8" strokeOpacity="0.55" strokeWidth="1">
         {cams.map((cam) => {
           const c = cam.c;
           if (!c || cam.corners.some((q) => !q)) return null;
@@ -57,10 +57,10 @@ export function HeroStill({ data, points }: { data: HeroData; points: { xyz: [nu
           );
         })}
       </g>
-      <g fill="#7c93ff">
+      <g fill="#34d399">
         {data.merged.map((m) => {
           const s = p(m.xyz);
-          return s && <circle key={m.id} cx={r(s.x)} cy={r(s.y)} r="5" stroke="#fff" strokeWidth="1.5" />;
+          return s && <circle key={m.id} cx={r(s.x)} cy={r(s.y)} r="5" stroke="#05070d" strokeWidth="2" />;
         })}
       </g>
     </svg>

@@ -62,7 +62,7 @@ export function LeaderboardSection({ board }: { board: Leaderboard | null }) {
           </div>
           <h3 className="mt-8 text-lg font-semibold">By domain</h3>
           <div className="relative mt-2 overflow-x-auto" tabIndex={0} role="region" aria-label="Leaderboard by domain">
-            <table className="tabular w-full text-xs sm:text-sm">
+            <table className="tabular w-full min-w-[38rem] text-xs sm:text-sm">
               <thead>
                 <tr className="border-b border-border text-left align-bottom">
                   <th scope="col" className="sticky left-0 bg-background py-2 pr-2 sm:pr-4">MAPE % by domain</th>

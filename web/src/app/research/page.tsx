@@ -117,7 +117,7 @@ export default function ResearchOverview() {
                 alt="Three panels. A: reprojection residuals of true matches against non-matches, with the v2 gate at 0.5. B: the over-count ratio rises from about 1.5 at 3 views to about 5.4 at 20 views with VGGT depth, and only to 3.3 with proxy true depth. C: the share of true matches v2 can accept is about 10% with VGGT depth and 89% with proxy depth."
                 width={2400}
                 height={700}
-                className="w-full rounded-[22px] border border-border bg-white"
+                className="w-full rounded-[22px] border border-border bg-white p-2"
               />
             </a>
             <figcaption className="mt-2 max-w-2xl text-xs text-muted-foreground">
@@ -236,24 +236,24 @@ export default function ResearchOverview() {
           </details>
         </section>
 
-        <section aria-labelledby="code" className="mt-20 rounded-[22px] bg-ink p-8 text-white sm:p-10">
+        <section aria-labelledby="code" className="surface mt-20 rounded-[22px] p-8 sm:p-10">
           <h2 id="code" className="font-display text-3xl font-semibold">
             Code and data
           </h2>
-          <p className="mt-3 max-w-2xl text-white/70">
+          <p className="mt-3 max-w-2xl text-muted-foreground">
             Everything is open: the pipeline, the benchmark harness, and the exact settings behind every number on this
             site. Fuji-SfM images are not shown here (CC BY-NC-SA 4.0).
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <a
               href="https://github.com/shreev2703/countonce"
-              className="inline-flex h-11 items-center rounded-full bg-white px-5 font-medium text-ink transition-colors hover:bg-white/90"
+              className="btn btn-primary"
             >
               View on GitHub
             </a>
             <Link
               href="/benchmark"
-              className="inline-flex h-11 items-center rounded-full border border-white/25 px-5 font-medium transition-colors hover:border-white/60"
+              className="btn btn-secondary"
             >
               Full benchmark
             </Link>

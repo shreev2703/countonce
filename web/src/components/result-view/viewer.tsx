@@ -2,7 +2,7 @@
 
 import { Html, Line, OrbitControls, Text } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 
@@ -10,6 +10,7 @@ import {
   cameraFovDeg,
   frustumCorners,
   lodStride,
+  CONFIDENT_COLOR,
   markerStatusColor,
   pickLabels,
   type LabelRect,
@@ -24,6 +25,15 @@ import { sightingPlan, type MergeProgress } from "@/lib/result-view/merge";
 import type { NextView } from "@/lib/result-view/live";
 import type { ObjectProof } from "@/lib/result-view/proof";
 import type { MarkersDoc } from "@/lib/schemas/result";
+import {
+  GHOST_COLOR,
+  INLIER_COLOR,
+  MERGED_COLOR,
+  OUTLIER_COLOR,
+  REJECTED_COLOR,
+  SEEN_ONCE_COLOR,
+  SIGHTING_COLOR,
+} from "@/lib/result-view/palette";
 
 export type ViewCommand = { kind: "reset" | "top" | "camera" | "object" | "ghost"; id?: number; n: number };
 
@@ -56,6 +66,8 @@ export interface ViewerProps {
   proof: ObjectProof | null;
   /** Suggested next photo, drawn as a ghost camera. */
   ghost: NextView | null;
+  /** URL of the photo each camera took; drawn on its frustum as a translucent plane. */
+  photoUrl?: (view: number) => string | null;
   onSelectObject: (id: number | null) => void;
   onHoverObject: (id: number | null) => void;
   onSelectCamera: (view: number) => void;
@@ -88,6 +100,9 @@ function useSoftDot(): THREE.Texture {
   return tex;
 }
 
+/** The sRGB electro-optical transfer function (three no longer exports one). */
+const srgbToLinear = (c: number) => (c < 0.04045 ? c * 0.0773993808 : Math.pow(c * 0.9478672986 + 0.0521327014, 2.4));
+
 function PointCloud({ xyz, rgb, maxPoints }: Pick<ViewerProps, "xyz" | "rgb" | "maxPoints">) {
   const geometry = useMemo(() => {
     const n = xyz.length / 3;
@@ -98,7 +113,8 @@ function PointCloud({ xyz, rgb, maxPoints }: Pick<ViewerProps, "xyz" | "rgb" | "
     for (let i = 0, j = 0; i < n; i += stride, j++) {
       for (let k = 0; k < 3; k++) {
         pos[j * 3 + k] = xyz[i * 3 + k] ?? 0;
-        col[j * 3 + k] = (rgb[i * 3 + k] ?? 0) / 255;
+        // Photo colours are sRGB; the renderer works in linear light.
+        col[j * 3 + k] = srgbToLinear((rgb[i * 3 + k] ?? 0) / 255);
       }
     }
     const g = new THREE.BufferGeometry();
@@ -142,7 +158,7 @@ function Sightings({ detections, markers, merge }: { detections: Detection[]; ma
   });
   return (
     <points ref={ref} geometry={geo} renderOrder={5} frustumCulled={false}>
-      <pointsMaterial ref={mat} size={0.05} sizeAttenuation color="#fbbf24" map={dot} alphaTest={0.2} transparent depthWrite={false} />
+      <pointsMaterial ref={mat} size={0.05} sizeAttenuation color={SIGHTING_COLOR} map={dot} alphaTest={0.2} transparent depthWrite={false} />
     </points>
   );
 }
@@ -169,8 +185,8 @@ function Marker({
   onHover: (on: boolean) => void;
 }) {
   const ref = useRef<THREE.Mesh>(null);
-  const mat = useRef<THREE.MeshStandardMaterial>(null);
-  const base = dimmed ? 0.12 : active || selected ? 0.5 : 0.28;
+  const mat = useRef<THREE.MeshBasicMaterial>(null);
+  const base = dimmed ? 0.18 : active || selected ? 1 : 0.9;
   useFrame(({ clock }) => {
     if (!ref.current) return;
     const p = merge.value;
@@ -181,7 +197,7 @@ function Marker({
     const s = active && !reducedMotion ? 1 + 0.15 * Math.sin(clock.elapsedTime * 6) : 1;
     ref.current.scale.setScalar(s);
   });
-  const color = selected ? "#f59e0b" : active ? "#fbbf24" : baseColor(m, outlier);
+  const color = selected ? SELECTED_COLOR : active ? ACTIVE_COLOR : baseColor(m, outlier);
   return (
     <group position={m.xyz}>
       <mesh
@@ -196,23 +212,28 @@ function Marker({
         }}
         onPointerOut={() => onHover(false)}
       >
-        <sphereGeometry args={[Math.max(m.size / 2, 0.05), 24, 16]} />
-        <meshStandardMaterial ref={mat} color={color} emissive={color} emissiveIntensity={0.25} transparent depthWrite={false} opacity={base} />
+        {/* Invisible pick target at the object's real size; the visible core stays small and crisp. */}
+        <sphereGeometry args={[Math.max(m.size / 2, 0.05), 16, 12]} />
+        {/* material.visible=false: never drawn, still raycast. */}
+        <meshBasicMaterial visible={false} />
+        <mesh scale={active || selected ? 1.6 : 1}>
+          <sphereGeometry args={[Math.min(Math.max(m.size * 0.16, 0.012), 0.04), 20, 14]} />
+          <meshBasicMaterial ref={mat} color={color} toneMapped={false} transparent depthWrite={false} opacity={base} />
+        </mesh>
       </mesh>
     </group>
   );
 }
 
-/** Objects that landed far from any scene point (depth error). */
-const OUTLIER_COLOR = "#d946ef";
-const SEEN_ONCE_COLOR = "#64748b";
-const CONFIDENT_BLUE = "#2546f0";
+const SELECTED_COLOR = "#ffffff";
+const ACTIVE_COLOR = "#8eaeff";
 
-/** Resting colour of an object: wrong place > status colour; a confident object seen in one photo is slate. */
+/** Resting colour of an object: wrong place > moving / low confidence > merged (emerald) > seen once (slate). */
 function baseColor(m: MarkersDoc["markers"][number], outlier: boolean): string {
   if (outlier) return OUTLIER_COLOR;
   const c = markerStatusColor(m);
-  return c === CONFIDENT_BLUE && m.members.length === 1 ? SEEN_ONCE_COLOR : c;
+  if (c !== CONFIDENT_COLOR) return c;
+  return m.members.length === 1 ? SEEN_ONCE_COLOR : MERGED_COLOR;
 }
 
 /** Label chip metrics in screen pixels (constant at any zoom). */
@@ -315,12 +336,12 @@ function MarkerLabels({
           <group key={m.id} position={m.xyz} ref={(el) => void (groups.current[i] = el)}>
             <mesh ref={(el) => void (dots.current[i] = el)} renderOrder={10}>
               <circleGeometry args={[DOT_PX, 16]} />
-              <meshBasicMaterial color={baseColor(m, outliers.has(m.id))} depthTest={false} transparent opacity={0.9} />
+              <meshBasicMaterial color={baseColor(m, outliers.has(m.id))} depthTest={false} transparent opacity={0.95} toneMapped={false} />
             </mesh>
             <group ref={(el) => void (chips.current[i] = el)} visible={false}>
               <mesh renderOrder={10}>
                 <planeGeometry args={[w, LABEL_H_PX]} />
-                <meshBasicMaterial color={outliers.has(m.id) ? "#86198f" : "#101b33"} transparent opacity={0.88} depthTest={false} />
+                <meshBasicMaterial color={outliers.has(m.id) ? "#701a75" : "#0b101b"} transparent opacity={0.9} depthTest={false} />
               </mesh>
               <Text
                 font={LABEL_FONT}
@@ -342,42 +363,98 @@ function MarkerLabels({
     </>
   );
 }
+/** A camera's photo as a translucent plane at the end of its frustum; brightens on hover and selection. */
+function PhotoPlane({ corners, url, lit }: { corners: Vec3[]; url: string; lit: boolean }) {
+  const [tex, setTex] = useState<THREE.Texture | null>(null);
+  useEffect(() => {
+    let live = true;
+    let loaded: THREE.Texture | null = null;
+    new THREE.TextureLoader().load(url, (t) => {
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      loaded = t;
+      if (live) setTex(t);
+      else t.dispose();
+    });
+    return () => {
+      live = false;
+      loaded?.dispose();
+    };
+  }, [url]);
+  const geometry = useMemo(() => {
+    // Corners run top-left, top-right, bottom-right, bottom-left in image space.
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(corners.flat()), 3));
+    g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array([0, 1, 1, 1, 1, 0, 0, 0]), 2));
+    g.setIndex([0, 3, 1, 1, 3, 2]);
+    return g;
+  }, [corners]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  if (!tex) return null;
+  return (
+    <mesh geometry={geometry} renderOrder={2}>
+      <meshBasicMaterial map={tex} transparent opacity={lit ? 0.96 : 0.6} side={THREE.DoubleSide} depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
+
+const FRUSTUM_COLOR = "#7c8aa1";
+const FRUSTUM_LIT = "#8eaeff";
+
 function Frustum({
   cam,
   depth,
   selected,
+  photo,
   onSelect,
 }: {
   cam: CameraPose;
   depth: number;
   selected: boolean;
+  photo: string | null;
   onSelect: () => void;
 }) {
+  const [hover, setHover] = useState(false);
   const corners = useMemo(() => frustumCorners(cam, depth), [cam, depth]);
-  const color = selected ? "#f59e0b" : "#9aa4b8";
-  const edges: Vec3[][] = [...corners.map((c) => [cam.center, c]), [...corners, ...corners.slice(0, 1)]];
+  const lit = selected || hover;
+  const color = lit ? FRUSTUM_LIT : FRUSTUM_COLOR;
+  // One segments line per frustum (centre to each corner, then the image rectangle): one draw call, not five.
+  const segments = useMemo(
+    () => [...corners.flatMap((c) => [cam.center, c]), ...corners.flatMap((c, i) => [c, corners[(i + 1) % 4]!])],
+    [cam.center, corners],
+  );
+  const pick = {
+    onClick: (e: { stopPropagation: () => void }) => {
+      e.stopPropagation();
+      onSelect();
+    },
+    onPointerOver: (e: { stopPropagation: () => void }) => {
+      e.stopPropagation();
+      setHover(true);
+      document.body.style.cursor = "pointer";
+    },
+    onPointerOut: () => {
+      setHover(false);
+      document.body.style.cursor = "";
+    },
+  };
   return (
     <group>
-      {edges.map((pts, i) => (
-        <Line key={i} points={pts} color={color} lineWidth={selected ? 1.6 : 0.7} />
-      ))}
-      <mesh
-        position={cam.center}
-        onClick={(e) => {
-          e.stopPropagation();
-          onSelect();
-        }}
-      >
-        <sphereGeometry args={[depth * 0.12, 12, 8]} />
-        <meshBasicMaterial color={color} />
+      <Line points={segments} segments color={color} lineWidth={lit ? 1.6 : 0.8} transparent opacity={lit ? 1 : 0.55} />
+      {photo && (
+        <group {...pick}>
+          <PhotoPlane corners={corners} url={photo} lit={lit} />
+        </group>
+      )}
+      <mesh position={cam.center} {...pick}>
+        <sphereGeometry args={[depth * 0.06, 12, 8]} />
+        <meshBasicMaterial color={color} toneMapped={false} />
       </mesh>
     </group>
   );
 }
 
-const INLIER_COLOR = "#8ea2ff";
-const REFUSED_COLOR = "#ff6b6b";
-const GHOST_COLOR = "#d8b4fe";
+const REFUSED_COLOR = REJECTED_COLOR;
 /** Refused candidates drawn per object; the panel lists the same ones. */
 const REFUSED_DRAWN = 3;
 
@@ -387,7 +464,7 @@ function PxLabel({ at, text, color }: { at: Vec3; text: string; color: string })
       <span
         data-testid="ray-label"
         style={{ color, borderColor: color }}
-        className="whitespace-nowrap rounded-full border bg-[#0e1424]/90 px-1.5 py-px text-[11px] font-medium tabular-nums"
+        className="whitespace-nowrap rounded-full border bg-[#05070d]/90 px-1.5 py-px text-[11px] font-medium tabular-nums backdrop-blur-sm"
       >
         {text}
       </span>
@@ -420,13 +497,13 @@ function Sightlines({ proof, cameras }: { proof: ObjectProof; cameras: CameraPos
         return (
           <group key={r.other}>
             <Line points={[cam.center, r.otherXyz, proof.centroid]} color={REFUSED_COLOR} lineWidth={1.2} dashed dashSize={0.04} gapSize={0.025} />
-            <PxLabel at={along(cam.center, r.otherXyz, 0.55 + i * 0.1)} text={`refused ${r.reprojectionPx.toFixed(0)} px`} color={REFUSED_COLOR} />
+            <PxLabel at={along(cam.center, r.otherXyz, 0.3 + i * 0.22)} text={`refused ${r.reprojectionPx.toFixed(0)} px`} color={REFUSED_COLOR} />
           </group>
         );
       })}
       <mesh position={proof.centroid} renderOrder={12}>
         <sphereGeometry args={[0.012, 16, 12]} />
-        <meshBasicMaterial color="#ffffff" depthTest={false} />
+        <meshBasicMaterial color="#ffffff" depthTest={false} toneMapped={false} />
       </mesh>
     </group>
   );
@@ -595,7 +672,7 @@ export default function Viewer(props: ViewerProps) {
   );
   const frame = useMemo(() => sceneFrame(cameras), [cameras]);
   // radius is half the scene diagonal, so 0.06 * radius is about 3% of the scene size.
-  const frustumDepth = radius * 0.06;
+  const frustumDepth = radius * 0.1;
   const lineObject = highlightObject ?? selectedObject;
   const lineMarker = markers.find((m) => m.id === lineObject);
   const lineViews = useMemo(
@@ -611,9 +688,11 @@ export default function Viewer(props: ViewerProps) {
     <Canvas
       camera={{ position: start as Vec3, fov: 50, up: frame.up, near: 0.01, far: radius * 40 }}
       gl={{ preserveDrawingBuffer: true }}
+      dpr={[1, 1.5]}
       onPointerMissed={() => props.onSelectObject(null)}
     >
-      <color attach="background" args={["#0e1424"]} />
+      <color attach="background" args={["#05070d"]} />
+      <fog attach="fog" args={["#05070d", radius * 1.8, radius * 6]} />
       <Ready onReady={props.onReady} />
       <ambientLight intensity={0.9} />
       <directionalLight position={[3, -4, 6]} intensity={1.2} />
@@ -641,7 +720,7 @@ export default function Viewer(props: ViewerProps) {
           .map((d) => (
             <mesh key={d.id} position={d.xyz as Vec3}>
               <sphereGeometry args={[Math.max((d.size ?? 0.2) / 2, 0.04), 12, 8]} />
-              <meshStandardMaterial color="#dc2626" transparent opacity={0.25} />
+              <meshStandardMaterial color={REJECTED_COLOR} transparent opacity={0.3} />
             </mesh>
           ))}
       {cameras
@@ -651,6 +730,7 @@ export default function Viewer(props: ViewerProps) {
           key={c.view}
           cam={c}
           depth={frustumDepth}
+          photo={props.photoUrl?.(c.view) ?? null}
           selected={c.view === selectedCamera || (proof?.views.includes(c.view) ?? false)}
           onSelect={() => props.onSelectCamera(c.view)}
         />
@@ -662,7 +742,7 @@ export default function Viewer(props: ViewerProps) {
         lineViews.map((v) => {
           const cam = cameras.find((c) => c.view === v);
           return cam ? (
-            <Line key={v} points={[lineMarker.xyz as Vec3, cam.center]} color="#f59e0b" lineWidth={1.5} dashed dashSize={0.1} gapSize={0.06} />
+            <Line key={v} points={[lineMarker.xyz as Vec3, cam.center]} color={INLIER_COLOR} lineWidth={1.5} dashed dashSize={0.1} gapSize={0.06} />
           ) : null;
         })}
       <OrbitControls makeDefault enablePan={false} />

@@ -95,8 +95,9 @@ for (const vp of VIEWPORTS) {
     });
 
     for (const motion of ["no-preference", "reduce"] as const) {
-      test(`workbench: sightlines, lenses, scrubber, ghost, deep links, exports (${motion})`, async ({ page }) => {
-        test.setTimeout(90_000);
+      test(`workbench: sightlines, lenses, scrubber, ghost, deep links, exports (${motion})`, async ({ page }, info) => {
+        // A 2.6x-DPR phone profile stretched to a desktop viewport renders WebGL in software (SwiftShader) here.
+        test.setTimeout(info.project.name === "phone" && (page.viewportSize()?.width ?? 0) > 1000 ? 180_000 : 90_000);
         await page.emulateMedia({ reducedMotion: motion });
         const problems = watch(page);
         await page.goto("/demo/fruitnerf-tree-01?obj=7&rays=1");

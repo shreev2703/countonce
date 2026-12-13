@@ -64,8 +64,8 @@ export function PhotosTab({
             aria-pressed={filter === f}
             onClick={() => setFilter(f)}
             className={cn(
-              "rounded-full border border-border bg-white px-3 py-1 text-sm transition-colors hover:border-foreground/30",
-              filter === f && "border-transparent bg-ink text-white hover:border-transparent",
+              "rounded-full border border-border px-3 py-1 text-sm transition-colors hover:border-foreground/30",
+              filter === f && "border-transparent bg-ink text-ground hover:border-transparent",
             )}
           >
             {label}

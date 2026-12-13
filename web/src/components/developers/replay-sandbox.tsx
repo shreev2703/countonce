@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 const STEP_MS = 1100;
 
 const KIND = { request: "Send", response: "Receive", note: "Server" } as const;
+const KIND_TONE = { request: "text-optic", response: "text-emerald", note: "text-ink-2" } as const;
 
 export function ReplaySandbox({ traces }: { traces: Trace[] }) {
   const [id, setId] = useState<Trace["id"]>(traces[0]!.id);
@@ -48,9 +49,9 @@ export function ReplaySandbox({ traces }: { traces: Trace[] }) {
 
   return (
     <MotionProvider>
-      <div data-testid="sandbox" className="surface mt-3 min-w-0 rounded-[22px] p-4 sm:p-5">
+      <div data-testid="sandbox" className="mt-4 min-w-0 overflow-hidden rounded-[22px] border border-border bg-[#070a12] p-4 shadow-[0_40px_80px_-40px_rgb(0_0_0/0.8)] sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div role="tablist" aria-label="Trace to replay" className="flex gap-1 rounded-full bg-muted p-1">
+          <div role="tablist" aria-label="Trace to replay" className="flex gap-1 rounded-full border border-border bg-ground p-1">
             {traces.map((t) => (
               <button
                 key={t.id}
@@ -69,7 +70,7 @@ export function ReplaySandbox({ traces }: { traces: Trace[] }) {
                 className={cn("relative rounded-full px-3 py-1.5 font-mono text-xs font-medium sm:text-sm", id !== t.id && "text-muted-foreground")}
               >
                 {id === t.id && (
-                  <m.span aria-hidden layoutId="trace-pill" className="absolute inset-0 rounded-full bg-white shadow-sm" transition={{ type: "spring", stiffness: 480, damping: 38 }} />
+                  <m.span aria-hidden layoutId="trace-pill" className="absolute inset-0 rounded-full bg-surface-2 shadow-[inset_0_0_0_1px_var(--hairline-strong)]" transition={{ type: "spring", stiffness: 480, damping: 38 }} />
                 )}
                 <span className="relative">{t.label}</span>
               </button>
@@ -80,7 +81,7 @@ export function ReplaySandbox({ traces }: { traces: Trace[] }) {
             data-testid="sandbox-run"
             onClick={run}
             disabled={playing}
-            className="rounded-full bg-ink px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-cobalt disabled:opacity-50"
+            className="btn btn-primary btn-sm disabled:opacity-50"
           >
             {playing ? "Replaying…" : at >= 0 ? "Replay" : "Run replay"}
           </button>
@@ -100,8 +101,8 @@ export function ReplaySandbox({ traces }: { traces: Trace[] }) {
               ))}
             </ul>
           )}
-          <div className="mt-3 h-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Job progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
-            <div className="h-full origin-left bg-cobalt transition-transform duration-700" style={{ transform: `scaleX(${progress})` }} />
+          <div className="mt-4 h-px overflow-hidden bg-hairline-strong" role="progressbar" aria-label="Job progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
+            <div className="h-full origin-left bg-emerald transition-transform duration-700" style={{ transform: `scaleX(${progress})` }} />
           </div>
 
           <div className="mt-3 grid gap-3 md:grid-cols-[14rem_minmax(0,1fr)]">
@@ -114,25 +115,25 @@ export function ReplaySandbox({ traces }: { traces: Trace[] }) {
                     aria-current={i === open ? "step" : undefined}
                     onClick={() => setPicked(i)}
                     className={cn(
-                      "w-full rounded-xl px-3 py-1.5 text-left text-sm transition-[background-color,opacity]",
-                      i === open && "bg-muted",
+                      "w-full rounded-lg border-l-2 border-transparent px-3 py-1.5 text-left text-sm transition-[background-color,opacity,border-color]",
+                      i === open && "border-optic bg-surface-1",
                       i > at && "opacity-40",
                     )}
                   >
-                    <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{KIND[s.kind]}</span>
+                    <span className={cn("block font-mono text-[10px] font-medium uppercase tracking-[0.08em]", KIND_TONE[s.kind])}>{KIND[s.kind]}</span>
                     {s.title}
                   </button>
                 </li>
               ))}
             </ol>
             <div className="min-w-0">
-              <pre tabIndex={0} aria-label="Selected step" data-testid="sandbox-body" className="h-72 overflow-auto rounded-2xl bg-muted p-3 text-xs leading-relaxed">
+              <pre tabIndex={0} aria-label="Selected step" data-testid="sandbox-body" className="h-72 overflow-auto rounded-xl border border-border bg-ground p-4 font-mono text-[0.75rem] leading-relaxed text-ink/90">
                 <code>{step ? step.body : "Press “Run replay” to send the request."}</code>
               </pre>
               <p className="mt-2 min-h-10 text-sm" aria-live="polite" data-testid="sandbox-result">
                 {count !== null && (
                   <>
-                    <span className="font-display text-3xl font-semibold tabular-nums text-cobalt">{count}</span> {trace.unit}
+                    <span className="tabular-nums text-3xl font-medium text-emerald">{count}</span> {trace.unit}
                   </>
                 )}
               </p>

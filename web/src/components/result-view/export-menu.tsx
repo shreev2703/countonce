@@ -12,7 +12,8 @@ function download(name: string, type: string, text: string) {
   a.href = url;
   a.download = name;
   a.click();
-  URL.revokeObjectURL(url);
+  // The browser starts the download asynchronously; revoking in the same tick can cancel it on a busy main thread.
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 /** COCO JSON, per-object CSV, a Python reproducer and the current deep link. */
@@ -64,7 +65,7 @@ export function ExportMenu({
         aria-expanded={open}
         aria-haspopup="true"
         onClick={() => setOpen((o) => !o)}
-        className="rounded-full bg-ink px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-cobalt"
+        className="btn btn-primary btn-sm"
       >
         Export
       </button>

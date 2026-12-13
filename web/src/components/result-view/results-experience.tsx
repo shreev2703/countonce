@@ -113,7 +113,8 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
   const cameras = useMemo(() => buildCameras(scene.result), [scene]);
   // Many cameras clutter the scene, so they start hidden past this count.
   const [camerasOverride, setCamerasOverride] = useState<boolean | null>(null);
-  const showCameras = camerasOverride ?? cameras.length <= 8;
+  // Cameras carry their photos as textured planes, so they start visible unless there are very many.
+  const showCameras = camerasOverride ?? cameras.length <= 24;
   const detections = useMemo(() => buildDetections(scene.result), [scene]);
   const sightings = useMemo(() => detections.filter((d) => d.objectId !== null), [detections]);
   const reducedMotion = useMedia("(prefers-reduced-motion: reduce)");
@@ -148,6 +149,9 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
   const outliers = useMemo(() => (pts.data ? depthOutliers(pts.data.xyz, scene.markers.markers) : new Set<number>()), [pts.data, scene]);
   const narrow = useMedia(NARROW_QUERY);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [railOpen, setRailOpen] = useState(true);
+  /** Overlays inside the stage keep clear of the inspector rail when it is open (desktop only). */
+  const clearRail = railOpen ? "lg:right-[24.75rem]" : "";
 
   const run = useCallback((kind: ViewCommand["kind"], id?: number) => {
     setView3d(true);
@@ -275,35 +279,31 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
 
   return (
     <MotionProvider>
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-8">
-        <header className="relative flex flex-wrap items-end justify-between gap-3">
+      <div className="mx-auto flex max-w-[96rem] flex-col gap-5 px-3 py-6 sm:px-5">
+        <header className="relative flex flex-wrap items-end justify-between gap-3 px-1">
           <div>
-            <p className="text-sm text-muted-foreground">
-              <Link href="/demo" className="hover:text-foreground">
+            <p className="eyebrow">
+              <Link href="/demo" className="transition-colors hover:text-foreground">
                 Demo
               </Link>
               <span aria-hidden> / </span>
-              <span className="first-letter:uppercase">{scene.manifest.label}</span>
+              <span>Proof workbench</span>
             </p>
-            <h1 className="mt-1 font-display text-3xl font-semibold first-letter:uppercase sm:text-4xl">{scene.manifest.label}</h1>
+            <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] first-letter:uppercase sm:text-4xl">{scene.manifest.label}</h1>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <p className="rounded-full border border-border bg-white px-3 py-1 text-sm text-muted-foreground" data-testid="honesty">
+            <p className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground" data-testid="honesty">
               Precomputed example.
               {scene.provenance.synthetic && " This is a synthetic test scene, not a real photo capture."}
             </p>
             <ExportMenu scene={scene} cameras={cameras} proofs={proofs} autopsy={autopsy} />
           </div>
         </header>
-        {scene.provenance.fruitnerf && <FruitNerfAttribution />}
+        {scene.provenance.fruitnerf && <FruitNerfAttribution className="px-1" />}
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
-          <div className="lg:sticky lg:top-24 lg:self-start">
-            <CountCard scene={scene} merge={merge} />
-          </div>
-
+        <div className="relative">
           <section aria-label="3D viewer" className="flex min-w-0 flex-col gap-3">
-            <div ref={frameRef} className="surface relative h-[62vh] min-h-96 w-full overflow-hidden rounded-[22px] bg-[#f3f5fa] lg:h-[68vh]">
+            <div ref={frameRef} className="relative h-[64svh] min-h-96 w-full overflow-hidden rounded-[22px] border border-border bg-ground shadow-[0_40px_80px_-40px_rgb(0_0_0/0.8)] lg:h-[calc(100svh-10.5rem)] lg:min-h-[38rem]">
               <div
                 tabIndex={0}
                 role="application"
@@ -325,7 +325,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                       {pts.isError && <p role="alert" className="text-sm">Could not load the 3D points.</p>}
                       <button
                         type="button"
-                        className="rounded-full bg-ink px-5 py-2 text-sm font-medium text-white disabled:opacity-50"
+                        className="btn btn-primary btn-sm disabled:opacity-50"
                         disabled={view3d && !pts.isError}
                         onClick={() => (pts.isError ? void pts.refetch() : setView3d(true))}
                       >
@@ -359,6 +359,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                       onHoverObject={setHoverObject}
                       onSelectCamera={selectCamera}
                       onReady={onReady}
+                      photoUrl={(view) => (scene.manifest.frames[view] ? `${scene.base}/thumbs/${scene.manifest.frames[view]}.jpg` : null)}
                     />
                   </ViewerBoundary>
                 )}
@@ -380,7 +381,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                 aria-hidden={!photoCam}
                 inert={!photoCam}
                 className={cn(
-                  "absolute inset-0 z-20 flex flex-col bg-[#0e1424] transition-opacity duration-300 motion-reduce:transition-none",
+                  "absolute inset-0 z-20 flex flex-col bg-ground transition-opacity duration-300 motion-reduce:transition-none",
                   photoCam ? "opacity-100" : "pointer-events-none opacity-0",
                 )}
               >
@@ -401,7 +402,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                       >
                         Stand here in 3D
                       </button>
-                      <span className="ml-auto text-sm text-white/80">Photo {photoCam.view + 1} of {cameras.length}</span>
+                      <span className="tabular ml-auto text-sm text-ink/80">Photo {photoCam.view + 1} of {cameras.length}</span>
                     </div>
                     <div className="grid min-h-0 flex-1 place-items-center px-3 pb-3">
                       <PhotoTile
@@ -420,7 +421,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                 )}
               </div>
 
-              <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-start justify-between gap-2">
+              <div className={cn("pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-start justify-between gap-2", clearRail)}>
               <div className="glass pointer-events-auto flex items-center gap-0.5 rounded-2xl p-1 sm:flex-wrap" role="toolbar" aria-label="Viewer controls">
                 <button type="button" className="glass-btn rounded-full" onClick={() => { setSelectedCamera(null); run("reset"); }}>Reset</button>
                 <button type="button" className="glass-btn rounded-full" onClick={() => run("top")}>Top view</button>
@@ -466,10 +467,10 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                     data-testid={`mode-${key}`}
                     aria-pressed={mode === key}
                     onClick={() => chooseMode(key)}
-                    className="glass-btn relative rounded-full"
+                    className={cn("glass-btn relative rounded-full", mode === key && "!text-ground")}
                   >
                     {mode === key && (
-                      <m.span aria-hidden layoutId="mode-pill" className="absolute inset-0 rounded-full bg-white/90 shadow-sm" transition={{ type: "spring", stiffness: 480, damping: 38 }} />
+                      <m.span aria-hidden layoutId="mode-pill" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 480, damping: 38 }} />
                     )}
                     <span className="relative">{label}</span>
                   </button>
@@ -477,21 +478,22 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
               </div>
               </div>
 
-              <Legend hasOutliers={outliers.size > 0} rays={rays && selectedProof !== null} />
+              <Legend hasOutliers={outliers.size > 0} rays={rays && selectedProof !== null} ghost={ghost} compact={narrow} />
               {highlightObject !== null && outliers.has(highlightObject) && (
                 <p
                   role="tooltip"
                   data-testid="depth-error-tip"
                   title={DEPTH_ERROR_TIP}
-                  className="glass pointer-events-none absolute right-3 top-16 z-10 max-w-60 rounded-xl px-3 py-2 text-sm"
+                  className={cn("glass pointer-events-none absolute right-3 top-16 z-10 max-w-60 rounded-xl px-3 py-2 text-sm", clearRail)}
                 >
                   {DEPTH_ERROR_TIP}
                 </p>
               )}
+              <div className={cn("pointer-events-none absolute inset-x-3 bottom-3 z-10 flex justify-center", clearRail)}>
               {ids.length > CHIP_BAR_MAX ? (
-                <ObjectNavigator ids={shownIds} selected={selectedObject} onSelect={selectObject} />
+                <ObjectNavigator ids={shownIds} selected={selectedObject} onSelect={selectObject} className="pointer-events-auto max-w-full" />
               ) : (
-              <div role="group" aria-label="Counted objects" className="glass absolute bottom-3 left-1/2 flex w-max max-w-[calc(100%-24px)] -translate-x-1/2 gap-1 overflow-x-auto rounded-full p-1">
+              <div role="group" aria-label="Counted objects" className="glass pointer-events-auto flex w-max max-w-full gap-1 overflow-x-auto rounded-full p-1">
                 {scene.markers.markers.filter((marker) => shownIds.includes(marker.id)).map((marker) => (
                   <button
                     key={marker.id}
@@ -513,11 +515,38 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                 ))}
               </div>
               )}
+              </div>
+              {!railOpen && (
+                <button
+                  type="button"
+                  data-testid="inspector-open"
+                  onClick={() => setRailOpen(true)}
+                  className="glass glass-btn absolute right-3 top-3 z-20 hidden rounded-full !px-3.5 !py-1.5 lg:inline-flex"
+                >
+                  Show inspector
+                </button>
+              )}
             </div>
-            <p className="text-sm text-muted-foreground">
-              Drag to rotate, scroll to zoom. Pick a number to fly to that object, or a photo to open it with its boxes, then stand where it was taken.
-            </p>
 
+
+          </section>
+
+          <aside
+            aria-label="Inspector"
+            data-testid="inspector"
+            data-open={railOpen}
+            className={cn(
+              "@container surface mt-4 flex flex-col divide-y divide-border overflow-hidden rounded-[22px] lg:bg-[rgb(11_16_27/0.8)] lg:backdrop-blur-xl lg:backdrop-saturate-150 lg:absolute lg:inset-y-3 lg:right-3 lg:z-20 lg:mt-0 lg:w-[23.25rem] lg:overflow-y-auto lg:overscroll-contain lg:rounded-2xl",
+              !railOpen && "lg:hidden",
+            )}
+          >
+            <div className="hidden items-center justify-between px-5 py-3 lg:flex">
+              <p className="eyebrow">Inspector</p>
+              <button type="button" data-testid="inspector-close" onClick={() => setRailOpen(false)} className="glass-btn rounded-full text-muted-foreground">
+                Collapse
+              </button>
+            </div>
+            <CountCard scene={scene} merge={merge} />
             {selectedProof && (
               <ProofDrawer
                 proof={selectedProof}
@@ -552,11 +581,14 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
               onLookFromGhost={() => run("ghost")}
               noAngles={scene.result.instances.every((i) => i.tri_angle_deg == null)}
             />
+          </aside>
+        </div>
+        <p className="-mt-1 px-1 text-sm text-muted-foreground">
+          Drag to rotate, scroll to zoom. Pick a number to fly to that object, or a photo to open it with its boxes, then stand where it was taken.
+        </p>
 
-            <div aria-label="Photo strip" role="region" className="pt-2">
-              <PhotosTab ctx={ctx} onOpen={setPhotoMode} openPhoto={photoMode} />
-            </div>
-          </section>
+        <div aria-label="Photo strip" role="region" className="px-1 pt-2">
+          <PhotosTab ctx={ctx} onOpen={setPhotoMode} openPhoto={photoMode} />
         </div>
 
         <section id="inspector" aria-labelledby="closer" className="surface min-w-0 rounded-[22px] p-5 sm:p-6">
@@ -566,7 +598,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                 Why each one was counted once
               </h2>
             </div>
-            <div role="tablist" aria-label="Result details" className="flex gap-1 rounded-full bg-muted p-1">
+            <div role="tablist" aria-label="Result details" className="flex gap-1 rounded-full border border-border bg-ground p-1">
               {TABS.map((t, i) => (
                 <button
                   key={t}
@@ -588,7 +620,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                   className={cn("relative whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium", tab === t ? "text-foreground" : "text-muted-foreground")}
                 >
                   {tab === t && (
-                    <m.span aria-hidden layoutId="tab-indicator" className="absolute inset-0 rounded-full bg-white shadow-sm" transition={{ type: "spring", stiffness: 480, damping: 38 }} />
+                    <m.span aria-hidden layoutId="tab-indicator" className="absolute inset-0 rounded-full bg-surface-2 shadow-[inset_0_0_0_1px_var(--hairline-strong)]" transition={{ type: "spring", stiffness: 480, damping: 38 }} />
                   )}
                   <span className="relative">
                     {t}
@@ -604,7 +636,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
           </div>
         </section>
 
-        <details className="rounded-[22px] border border-border bg-white p-5" data-testid="tech-details">
+        <details className="rounded-[22px] border border-border bg-card p-5" data-testid="tech-details">
           <summary className="cursor-pointer text-sm font-semibold">Technical details</summary>
           <div className="mt-4">
             <TechnicalDetails scene={scene} />

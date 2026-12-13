@@ -81,6 +81,15 @@
   --text-count--line-height: 1;
 }
 
+/* Tailwind v4 borders default to currentColor; on this theme every unqualified border is a hairline. */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--hairline);
+  }
+}
+
 html {
   background: var(--ground);
 }
@@ -151,11 +160,12 @@ body {
 
 /* Categorical chart slots, tuned for the dark ground and checked for colour-blind separation. */
 .viz {
-  --series-1: #8eaeff;
-  --series-2: #ff9f6e;
-  --series-3: #34d399;
-  --series-4: #e8c36a;
-  --series-5: #d38ee6;
+  /* Validated for the #0B101B surface: OKLCH L 0.48-0.70, adjacent CVD dE >= 11, all >= 3:1. */
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
   --grid: rgb(255 255 255 / 0.06);
   --axis: #7c8aa1;
 }
@@ -301,6 +311,18 @@ body {
   font-family: var(--font-jetbrains), ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
+}
+
+/* In data tables only the figures are mono: row and column headers stay in the text face. */
+table.tabular th,
+table.tabular caption {
+  font-family: var(--font-geist), ui-sans-serif, sans-serif;
+  letter-spacing: normal;
+}
+table.tabular thead th {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ink-2);
 }
 
 /* Hero reveal. Moves only (no opacity or blur, so LCP is not delayed), so text is paintable from the first frame. */

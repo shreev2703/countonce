@@ -80,9 +80,12 @@ function frame(sceneId) {
   points.sort((a, b) => b[2] - a[2]);
   // A sparse scene (the synthetic one) needs bigger dots to read as surfaces.
   const dotPx = n < 10_000 ? 4.5 : 1.9;
+  const zs = points.map((q) => q[2]);
   return {
     points,
     dotPx,
+    zNear: quantile(zs, 0.05) ?? 0,
+    zFar: quantile(zs, 0.95) ?? 1,
     objects: objs.map((o) => {
       const [x, y] = place(o.x, o.y);
       return { x, y, merged: o.merged, r: Math.min(14, Math.max(4.5, o.r * scale * 0.6)) };
@@ -95,27 +98,50 @@ try {
   const page = await browser.newPage();
   await page.setContent(`<canvas width="${W}" height="${H}"></canvas>`);
   for (const id of scenes) {
-    const url = await page.evaluate(({ points, objects, dotPx, W, H }) => {
+    const url = await page.evaluate(({ points, objects, dotPx, zNear, zFar, W, H }) => {
       const g = document.querySelector("canvas").getContext("2d");
-      g.fillStyle = "#0e1424";
+      // Obsidian ground with a faint lift behind the subject, matching the site (#05070D).
+      g.fillStyle = "#05070d";
       g.fillRect(0, 0, W, H);
-      for (const [x, y, , r, gr, b] of points) {
-        g.fillStyle = `rgb(${r},${gr},${b})`;
+      const lift = g.createRadialGradient(W / 2, H * 0.46, 0, W / 2, H * 0.46, W * 0.62);
+      lift.addColorStop(0, "rgba(17,24,39,0.9)");
+      lift.addColorStop(1, "rgba(5,7,13,0)");
+      g.fillStyle = lift;
+      g.fillRect(0, 0, W, H);
+      // Depth fog: far points sink toward the ground colour, near points keep their photo colour.
+      for (const [x, y, z, r, gr, b] of points) {
+        const t = Math.min(1, Math.max(0, (z - zNear) / Math.max(zFar - zNear, 1e-6)));
+        const keep = 0.95 - 0.6 * t;
+        const mix = (c, ground) => Math.round(c * keep + ground * (1 - keep));
+        g.fillStyle = `rgb(${mix(r, 5)},${mix(gr, 7)},${mix(b, 13)})`;
         g.beginPath();
         g.arc(x, y, dotPx, 0, 7);
         g.fill();
       }
+      // Objects: merged (seen in 2+ photos) in emerald with a soft halo, seen-once in the optical accent.
       for (const o of objects) {
+        if (o.merged) {
+          const halo = g.createRadialGradient(o.x, o.y, o.r * 0.6, o.x, o.y, o.r * 2.6);
+          halo.addColorStop(0, "rgba(52,211,153,0.35)");
+          halo.addColorStop(1, "rgba(52,211,153,0)");
+          g.fillStyle = halo;
+          g.beginPath();
+          g.arc(o.x, o.y, o.r * 2.6, 0, 7);
+          g.fill();
+        }
         g.beginPath();
         g.arc(o.x, o.y, o.r, 0, 7);
-        g.fillStyle = o.merged ? "#4d6bff" : "rgba(142,162,255,0.85)";
+        g.fillStyle = o.merged ? "#34d399" : "rgba(142,174,255,0.6)";
         g.fill();
-        if (o.merged) {
-          g.lineWidth = 2.5;
-          g.strokeStyle = "#ffffff";
-          g.stroke();
-        }
+        g.lineWidth = 1.5;
+        g.strokeStyle = o.merged ? "rgba(236,253,245,0.9)" : "rgba(5,7,13,0.6)";
+        g.stroke();
       }
+      const vignette = g.createRadialGradient(W / 2, H / 2, W * 0.32, W / 2, H / 2, W * 0.75);
+      vignette.addColorStop(0, "rgba(5,7,13,0)");
+      vignette.addColorStop(1, "rgba(5,7,13,0.85)");
+      g.fillStyle = vignette;
+      g.fillRect(0, 0, W, H);
       return document.querySelector("canvas").toDataURL("image/png");
     }, { ...frame(id), W, H });
     const out = join(root, id, "poster.png");

@@ -45,9 +45,9 @@ export interface Readout {
 
 function Tile({ label, value, testId, strong }: { label: string; value: number | null; testId: string; strong?: boolean }) {
   return (
-    <div className="bg-white p-3">
+    <div className="bg-card p-3">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className={cn("mt-0.5 font-display text-2xl font-semibold sm:text-3xl", strong && "text-cobalt")}>
+      <dd className={cn("tabular mt-1 text-2xl font-medium tracking-[-0.04em]", strong && "text-optic")}>
         {value === null ? <span data-testid={testId}>n/a</span> : <AnimatedNumber value={value} testId={testId} />}
       </dd>
     </div>
@@ -92,7 +92,7 @@ export function Workbench({
   noAngles: boolean;
 }) {
   return (
-    <section aria-label="Proof workbench" data-testid="workbench" className="surface flex min-w-0 flex-col gap-5 rounded-[22px] p-4 sm:p-5">
+    <section aria-label="Proof workbench" data-testid="workbench" className="flex min-w-0 flex-col gap-5 p-5">
       <div>
         <div className="flex items-baseline justify-between gap-3">
           <label htmlFor="k-scrubber" className="text-sm font-semibold">
@@ -113,7 +113,7 @@ export function Workbench({
           onChange={(e) => onK(Number(e.target.value))}
           className="mt-2 h-6 w-full accent-[var(--cobalt)]"
         />
-        <dl aria-live="polite" className="mt-2 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-4">
+        <dl aria-live="polite" className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border @xl:grid-cols-4">
           <Tile label="CountOnce" value={readout.countonce} testId="k-countonce" strong />
           <Tile label="Sum of photos" value={readout.sum} testId="k-sum" />
           <Tile label="Max of one photo" value={readout.max} testId="k-max" />
@@ -150,14 +150,14 @@ export function Workbench({
               onClick={() => onLens(l)}
               className={cn(
                 "relative rounded-full border px-3 py-1 text-sm font-medium transition-colors",
-                lens === l ? "border-transparent text-white" : "border-border bg-white hover:border-foreground/30",
+                lens === l ? "border-transparent text-ground" : "border-border text-muted-foreground hover:border-hairline-strong hover:text-foreground",
               )}
             >
               {lens === l && (
                 <m.span aria-hidden layoutId="lens-pill" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 480, damping: 38 }} />
               )}
               <span className="relative">
-                {LENS_LABEL[l]} <span className="tabular-nums opacity-70">{autopsy.ids[l].length}</span>
+                {LENS_LABEL[l]} <span className="tabular-nums">{autopsy.ids[l].length}</span>
               </span>
             </button>
           ))}
@@ -179,7 +179,7 @@ export function Workbench({
               Suggest the next photo (ghost camera)
             </label>
             {ghost && (
-              <div data-testid="ghost-hint" className="rounded-2xl bg-muted p-3">
+              <div data-testid="ghost-hint" className="rounded-xl border border-optic/25 bg-optic/[0.06] p-3">
                 <p className="font-medium">{nextView.instruction}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Would give a new angle on <span className="tabular-nums">{nextView.helps.length}</span> uncertain objects
@@ -187,7 +187,7 @@ export function Workbench({
                   geometric heuristic relative to the last photo; it has only been tested in a synthetic simulation, not
                   on real photos.
                 </p>
-                <button type="button" data-testid="ghost-look" onClick={onLookFromGhost} className="mt-2 rounded-full border border-border bg-white px-3 py-1 text-xs font-medium hover:border-foreground/30">
+                <button type="button" data-testid="ghost-look" onClick={onLookFromGhost} className="btn btn-secondary btn-sm mt-2">
                   Look from there
                 </button>
               </div>
