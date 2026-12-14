@@ -1,5 +1,7 @@
-# Replay Space: no model, no GPU. Pillow ships with gradio; listed for clarity.
-gradio>=4.44,<6
+# Replay Space: no model, no GPU. Smoke-tested with gradio 6.33.0 (UI builds, /replay serves every
+# scene). gradio 4.44.0 fails to import with huggingface_hub 1.x, so do not pin back to 4.x.
+# Pillow ships with gradio; listed for clarity.
+gradio>=6.0,<7
 pillow>=10
 # A live GPU Space (count_handler) would also need the countonce package with the [worker] extra,
 # installed from the repository; it is not on PyPI.
