@@ -1,3 +1,5 @@
-# Space runtime deps. The countonce version is pinned at release time (TODO: pin).
-gradio>=4.0
-countonce
+# Replay Space: no model, no GPU. Pillow ships with gradio; listed for clarity.
+gradio>=4.44,<6
+pillow>=10
+# A live GPU Space (count_handler) would also need the countonce package with the [worker] extra,
+# installed from the repository; it is not on PyPI.
