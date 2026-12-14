@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { capturePath } from "./support/captures";
+
 test.describe("photo mode and strip", () => {
   test("open, inspect boxes, back to 3D, Escape", async ({ page }) => {
     await page.goto("/demo/tiny");
@@ -42,7 +44,8 @@ test.describe("photo mode and strip", () => {
     expect(img && img.x >= 0 && img.x + img.width <= 390).toBeTruthy();
     await mode.scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);
-    await page.screenshot({ path: "../docs/design-refs/UI4-photo-mode-390x844.png" });
+    // test-results/captures/ by default; the committed reference only with UPDATE_DESIGN_REFS=1.
+    await page.screenshot({ path: capturePath("UI4-photo-mode-390x844.png") });
     await expect(page.getByTestId("photo-back")).toBeVisible();
     await page.getByTestId("photo-back").click();
     await expect(mode).toHaveAttribute("data-open", "false");

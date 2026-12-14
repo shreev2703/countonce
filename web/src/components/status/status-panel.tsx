@@ -5,20 +5,24 @@ import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { api } from "@/lib/api/browser";
 
+import { ShowcaseMode } from "./showcase-mode";
+
 const seconds = (s: number | null) => (s === null ? "unknown" : s < 90 ? `${Math.round(s)} s` : `${(s / 60).toFixed(1)} min`);
 const OUTCOME: Record<string, string> = { done: "Finished", failed: "Failed", dead_letter: "Failed after retries" };
 
+/** How often to look again while the backend is down: slower than the live refresh, so a cold or
+ * switched-off backend is not hammered and the console is not flooded. */
+const DOWN_RETRY_MS = 30_000;
+
 export function StatusPanel() {
-  const q = useQuery({ queryKey: ["status"], queryFn: api.status, refetchInterval: 10_000, retry: false });
+  const q = useQuery({
+    queryKey: ["status"],
+    queryFn: api.status,
+    refetchInterval: (query) => (query.state.status === "error" ? DOWN_RETRY_MS : 10_000),
+    retry: false,
+  });
   if (q.isPending) return <p className="mt-6 text-muted-foreground">Checking…</p>;
-  if (q.isError) {
-    return (
-      <Card role="alert" className="mt-6" data-testid="status-down">
-        <p className="font-medium">The CountOnce API is not reachable.</p>
-        <p className="text-sm text-muted-foreground">New counts cannot be started. The demo gallery still works.</p>
-      </Card>
-    );
-  }
+  if (q.isError) return <ShowcaseMode reason="unreachable" testId="status-down" />;
   const s = q.data;
   const stats = [
     ["Worker", s.workers_online > 0 ? "Online" : "Offline"],

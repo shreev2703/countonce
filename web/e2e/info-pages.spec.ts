@@ -42,6 +42,28 @@ test("status shows the worker state without signing in", async ({ page, request 
   await expect(page.getByText("No finished jobs yet.")).toBeVisible();
 });
 
+test("status turns into showcase mode, not an error, when the backend does not answer", async ({ page }) => {
+  await page.route("**/api/backend/status", (r) =>
+    r.fulfill({
+      status: 502,
+      contentType: "application/json",
+      body: JSON.stringify({ error: { code: "ERR_API_UNREACHABLE", message: "The CountOnce API is not reachable", tip: null, retryable: true } }),
+    }),
+  );
+  await page.goto("/status");
+  const down = page.getByTestId("status-down");
+  await expect(down).toHaveAttribute("data-reason", "unreachable");
+  await expect(down.getByRole("heading", { level: 2, name: "The GPU backend is not answering" })).toBeVisible();
+  await expect(down).toContainText("Showcase mode · local replay");
+  await expect(down).toContainText("modal deploy deploy/modal_worker.py");
+  await expect(down).toContainText("docker/worker.Dockerfile");
+  await expect(down).not.toContainText("502");
+  await expect(down.getByRole("link", { name: "Open the 3D workbench" })).toHaveAttribute("href", "/demo/fruitnerf-tree-01");
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  expect(serious, JSON.stringify(serious, null, 2)).toEqual([]);
+});
+
 test("benchmark shows measured tables or the empty state", async ({ page }) => {
   await page.goto("/research#benchmarks");
   await page.getByTestId("fuji-appendix").locator("summary").first().click();

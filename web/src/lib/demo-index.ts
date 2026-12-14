@@ -28,23 +28,26 @@ export function inferDomain(prov: { domain?: unknown; source?: { dataset?: unkno
   return "Other";
 }
 
-export function listDemoScenes(root = join(process.cwd(), "public", "demo")): DemoCard[] {
-  if (!existsSync(root)) return [];
+/**
+ * Every path below is spelled out from `process.cwd()/public/demo` so Turbopack can scope its file
+ * tracing to that folder; a computed root (a parameter or a variable) makes it trace the whole project.
+ */
+export function listDemoScenes(): DemoCard[] {
+  if (!existsSync(join(process.cwd(), "public", "demo"))) return [];
   const cards: DemoCard[] = [];
-  for (const e of readdirSync(root, { withFileTypes: true })) {
+  for (const e of readdirSync(join(process.cwd(), "public", "demo"), { withFileTypes: true })) {
     if (!e.isDirectory()) continue;
-    const dir = join(root, e.name);
-    const manifestPath = join(dir, "manifest.json");
+    const manifestPath = join(process.cwd(), "public", "demo", e.name, "manifest.json");
     if (!existsSync(manifestPath)) continue;
     const m = DemoManifest.parse(JSON.parse(readFileSync(manifestPath, "utf8")));
     const first = m.frames[0];
-    const thumb = first && existsSync(join(dir, "thumbs", `${first}.jpg`))
+    const thumb = first && existsSync(join(process.cwd(), "public", "demo", e.name, "thumbs", `${first}.jpg`))
       ? `/demo/${e.name}/thumbs/${first}.jpg`
       : null;
     let synthetic = false;
     let fruitnerf = false;
     let prov: Parameters<typeof inferDomain>[0] = null;
-    const provPath = join(dir, "provenance.json");
+    const provPath = join(process.cwd(), "public", "demo", e.name, "provenance.json");
     if (existsSync(provPath)) {
       prov = JSON.parse(readFileSync(provPath, "utf8"));
       synthetic = Boolean((prov as { synthetic?: unknown }).synthetic);
@@ -58,7 +61,7 @@ export function listDemoScenes(root = join(process.cwd(), "public", "demo")): De
       gtCount: m.gt_count ?? null,
       nFrames: m.frames.length,
       thumb,
-      poster: existsSync(join(dir, "poster.png")) ? `/demo/${e.name}/poster.png` : null,
+      poster: existsSync(join(process.cwd(), "public", "demo", e.name, "poster.png")) ? `/demo/${e.name}/poster.png` : null,
       synthetic,
       fruitnerf,
       domain: synthetic ? "How merging works" : inferDomain(prov, m.prompt),
