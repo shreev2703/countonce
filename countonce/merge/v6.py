@@ -204,6 +204,7 @@ class V6Associator(V4Associator):
         if not lifted:
             return res
         cams, dets = self._prepare(lifted, recon, frames)
+        self._depth_lift(recon, frames, dets)  # no-op unless the depth pre-gate is on
         self._gate = np.full(recon.n_views, cfg.reproj_thr)
         self._robust = cfg.robust
 

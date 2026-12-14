@@ -33,6 +33,7 @@ from countonce.merge.appearance import FeatureExtractor
 from countonce.merge.base import ClusterResult
 from countonce.merge.match import V2Associator, V2Config, _det_center_scale, _Views
 from countonce.merge.order import canonical_frame_order
+from countonce.merge.visibility import box_median_depth, det_box_recon
 from countonce.types import Frame, Instance, LiftedDetection, MatchEvidence, Recon
 
 _BIG = 1e9
@@ -64,6 +65,15 @@ class V4Config:
     # dropped, the point is refit on the rest, and ``reproj_thr`` is applied to the kept boxes
     # only. 0.0 = the v4 behaviour (max over all boxes), bit for bit.
     trim_frac: float = 0.0
+    # Gate G-A depth-first pre-gate (off = v4 bit for bit). Each box centre is lifted along its
+    # ray to the robust median depth inside the box (``Recon.depth``: VGGT or MapAnything). A
+    # candidate pair whose lifted points are further apart than ``pregate_radius`` object sizes
+    # (or ``pregate_rel_depth`` x their mean depth, whichever is larger: slack for depth noise)
+    # never reaches the Hungarian step. Pairs where either box has no valid depth are not gated.
+    # The epipolar distance and the triangulation check remain the final, auditable merge gates.
+    depth_pregate: bool = False
+    pregate_radius: float = 2.0
+    pregate_rel_depth: float = 0.05
 
 
 @dataclass
@@ -75,6 +85,7 @@ class _Det:
     size: float  # box size, recon pixels
     ray: np.ndarray  # unit ray direction, world
     feat: np.ndarray | None = None
+    depth_z: float | None = None  # robust box depth, recon units (depth pre-gate only)
 
 
 class _Cams:
@@ -172,6 +183,11 @@ class V4Associator:
         self.config = config or V4Config()
         self.extractor = extractor
         self.frame_to_view = frame_to_view
+        # depth pre-gate counters of the last ``associate`` call (empty when the gate is off)
+        self.last_pregate: dict[str, int] = {}
+        self._pregate_pts: np.ndarray | None = None
+        self._pregate_obj: np.ndarray | None = None
+        self._pregate_z: np.ndarray | None = None
 
     # ------------------------------------------------------------------ triangulation
     def _solve(self, cams: _Cams, rows_views: list[_Det]) -> tuple[np.ndarray | None, list[float]]:
@@ -265,6 +281,7 @@ class V4Associator:
             if d.size <= 0:
                 d.size = default_size
             d.feat = feats.get(d.ld.det.id)
+        self._depth_lift(recon, frames, dets)
 
         edges = self._pair_edges(cams, dets)
         refused: set[int] = set()
@@ -275,11 +292,66 @@ class V4Associator:
         self._build(cams, dets, tracks, res, refused)
         return res
 
+    # ------------------------------------------------------------------ depth pre-gate
+    def _depth_lift(
+        self, recon: Recon, frames: Mapping[int, Frame] | None, dets: list[_Det]
+    ) -> None:
+        """Robust median box depth per detection (only when the depth pre-gate is on)."""
+        self.last_pregate = {}
+        if not self.config.depth_pregate:
+            return
+        geo = _Views(recon, frames, self.frame_to_view)
+        for d in dets:
+            box = det_box_recon(d.ld.det, geo.affine(d.frame_id))
+            if box is None:  # a bare point: a square of the default box size
+                half = d.size / 2
+                box = np.array([d.uv[0] - half, d.uv[1] - half, d.uv[0] + half, d.uv[1] + half])
+            d.depth_z = box_median_depth(recon.depth[d.view], box)
+        self.last_pregate = {
+            "lifted": sum(d.depth_z is not None for d in dets),
+            "pairs_checked": 0,
+            "pairs_rejected": 0,
+        }
+
+    def _pregate_points(self, cams: _Cams, dets: list[_Det]) -> None:
+        """Lifted points, object sizes and depths in the current normalised cameras."""
+        n = len(dets)
+        pts = np.full((n, 3), np.nan)
+        obj = np.full(n, np.nan)
+        zs = np.full(n, np.nan)
+        for i, d in enumerate(dets):
+            if d.depth_z is None:
+                continue
+            zn = d.depth_z / cams.s
+            dz = float(cams.r[d.view][2] @ d.ray)  # camera-z component of the unit ray
+            if dz <= 1e-9:
+                continue
+            pts[i] = cams.centre[d.view] + d.ray * (zn / dz)
+            obj[i] = d.size * zn / float(cams.k[d.view][0, 0])
+            zs[i] = zn
+        self._pregate_pts, self._pregate_obj, self._pregate_z = pts, obj, zs
+
+    def _pregate_mask(self, ia: list[int], ib: list[int]) -> np.ndarray:
+        """True where the pair may match: lifted points close enough, or depth unknown."""
+        assert self._pregate_pts is not None
+        assert self._pregate_obj is not None and self._pregate_z is not None
+        cfg = self.config
+        pa, pb = self._pregate_pts[ia], self._pregate_pts[ib]
+        dist = np.linalg.norm(pa[:, None, :] - pb[None, :, :], axis=2)
+        obj = 0.5 * (self._pregate_obj[ia][:, None] + self._pregate_obj[ib][None, :])
+        z = 0.5 * (self._pregate_z[ia][:, None] + self._pregate_z[ib][None, :])
+        tol = np.maximum(cfg.pregate_radius * obj, cfg.pregate_rel_depth * z)
+        with np.errstate(invalid="ignore"):
+            out: np.ndarray = ~np.isfinite(dist) | (dist <= tol)
+        return out
+
     # ------------------------------------------------------------------ pair matching
     def _pair_edges(
         self, cams: _Cams, dets: list[_Det]
     ) -> list[tuple[float, int, int, float, float, float]]:
         """Hungarian-matched (cost, i, j, epi_px, sim, dn) edges over every view pair."""
+        if self.config.depth_pregate:
+            self._pregate_points(cams, dets)
         per_view: dict[int, list[int]] = {}
         for i, d in enumerate(dets):
             per_view.setdefault(d.view, []).append(i)
@@ -319,6 +391,12 @@ class V4Associator:
         epi_px = 0.5 * (d_a + d_b)
         dn = epi_px / (0.5 * (sa[:, None] + sb[None, :]))
         mask = dn <= cfg.epi_thr
+        if cfg.depth_pregate and self._pregate_pts is not None:
+            allowed = self._pregate_mask(ia, ib)
+            if self.last_pregate:
+                self.last_pregate["pairs_checked"] += int(mask.sum())
+                self.last_pregate["pairs_rejected"] += int((mask & ~allowed).sum())
+            mask &= allowed
         m = cfg.max_cands
         if mask.any() and (len(ia) > m or len(ib) > m):
             rank_r = np.argsort(np.argsort(dn, axis=1, kind="stable"), axis=1, kind="stable")

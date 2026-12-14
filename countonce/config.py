@@ -133,6 +133,23 @@ class Config(BaseModel):
     v6_robust: Literal["none", "msac"] = "msac"  # consensus track check instead of the max rule
     v6_outlier_frac: float = Field(0.25, ge=0, lt=0.5)  # most of a merged track ejected
     v6_attach_ejected: bool = True  # an ejected box left alone is a duplicate, not a new object
+    # Gate G-A (countonce/merge/visibility.py), wraps any associator; everything off by default.
+    # Visibility-gated singleton pruning: a one-view instance whose depth-lifted point lies in
+    # clear, detection-free view of >= ``prune_min_clear_views`` other cameras is dropped as a
+    # detector false positive (audited in result.json ``config.pruning_audit``). Occluded or
+    # out-of-frame singletons are kept. Tolerances are in object sizes.
+    prune_unoccluded_singletons: bool = False
+    prune_min_clear_views: int = Field(3, ge=1)
+    prune_occlusion_tol: float = Field(1.0, ge=0)
+    prune_detection_radius: float = Field(1.0, gt=0)
+    # Blunt view floor for ablations: drop instances seen in fewer views. ``min_views_by_k`` maps
+    # the scene's view count to a floor (largest key <= n_views wins) and overrides ``min_views``.
+    min_views: int = Field(1, ge=1)
+    min_views_by_k: dict[int, int] = Field(default_factory=dict)
+    # v4/v6: lift box centres by median box depth and refuse candidate pairs whose 3D points are
+    # more than ``depth_pregate_radius`` object sizes apart before epipolar matching.
+    depth_pregate: bool = False
+    depth_pregate_radius: float = Field(2.0, gt=0)
     # Static-scene check (A4): "refuse" raises ERR_MOVING_SCENE above
     # ``warnings.moving_refuse_fraction`` flagged objects, "warn" only adds the warning, "off"
     # skips it. Benchmarks that must always produce a count can set "warn".

@@ -46,6 +46,7 @@ from countonce.merge.base import Associator
 from countonce.merge.cluster import V1Associator
 from countonce.merge.match import V2Associator, V2Config
 from countonce.merge.sync import SyncAssociator
+from countonce.merge.visibility import SingletonPruneConfig, SingletonPruningAssociator
 from countonce.monitor import tracing
 from countonce.oom import Attempt, RungUnavailable, free_cache, run_with_oom_ladder
 from countonce.optim import check_sdpa, configure_inference, wrap_detector
@@ -245,19 +246,35 @@ def _chunk_cap(config: Config) -> int | None:
 
 
 def _make_associator(config: Config, k: float) -> Associator:
-    """Associator at strictness ``k``, wrapped by the motion filter when it is enabled."""
+    """Associator at strictness ``k``, wrapped by the motion filter and then the Gate G-A
+    singleton pruning when they are enabled (pruning outermost, so its audit survives)."""
     inner = _make_base_associator(config, k)
-    if not config.motion_filter:
-        return inner
-    from countonce.merge.motion import MotionAwareAssociator, MotionConfig
+    if config.motion_filter:
+        from countonce.merge.motion import MotionAwareAssociator, MotionConfig
 
-    cfg = MotionConfig(
-        residual_norm=config.motion_residual_norm,
-        min_agree=config.motion_min_agree,
-        min_views=config.motion_min_views,
-        conf_factor=config.motion_conf_factor,
+        cfg = MotionConfig(
+            residual_norm=config.motion_residual_norm,
+            min_agree=config.motion_min_agree,
+            min_views=config.motion_min_views,
+            conf_factor=config.motion_conf_factor,
+        )
+        inner = MotionAwareAssociator(inner, cfg)
+    prune = singleton_prune_config(config)
+    if not prune.active:
+        return inner
+    return SingletonPruningAssociator(inner, prune)
+
+
+def singleton_prune_config(config: Config) -> SingletonPruneConfig:
+    """``Config`` -> the Gate G-A pruning settings (inactive unless switched on)."""
+    return SingletonPruneConfig(
+        prune_unoccluded_singletons=config.prune_unoccluded_singletons,
+        min_clear_views=config.prune_min_clear_views,
+        occlusion_tol=config.prune_occlusion_tol,
+        detection_radius=config.prune_detection_radius,
+        min_views=config.min_views,
+        min_views_by_k=dict(config.min_views_by_k) or None,
     )
-    return MotionAwareAssociator(inner, cfg)
 
 
 def _make_base_associator(config: Config, k: float) -> Associator:
@@ -304,6 +321,8 @@ def _make_base_associator(config: Config, k: float) -> Associator:
                 trim_frac=config.v4_trim_frac,
                 cannot_link=config.cannot_link,
                 use_appearance=config.appearance,
+                depth_pregate=config.depth_pregate,
+                pregate_radius=config.depth_pregate_radius,
             ),
             extractor,
         )
@@ -328,6 +347,8 @@ def _make_base_associator(config: Config, k: float) -> Associator:
                 robust=config.v6_robust,
                 outlier_frac=config.v6_outlier_frac,
                 attach_ejected=config.v6_attach_ejected,
+                depth_pregate=config.depth_pregate,
+                pregate_radius=config.depth_pregate_radius,
             ),
             extractor,
         )
@@ -775,6 +796,7 @@ def _run(
         config={
             **run_metadata(config.to_dict()),
             "lift_fallbacks": lift_fallbacks,
+            **({"pruning_audit": clustered.pruning_audit} if clustered.pruning_audit else {}),
             **({"below_threshold": below} if zero_warn else {}),
             "exif_stripped": sanitize_report.to_dict()["exif_stripped"],
             "sanitize": sanitize_report.to_dict(),
