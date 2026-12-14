@@ -33,6 +33,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { glideTo } from "@/lib/glide";
+
 import manifest from "../../../public/hero/hero-manifest.json";
 
 interface SequenceSpec {
@@ -748,9 +750,8 @@ export function CinemaHero({ stageHref }: { stageHref: string }) {
     if (!root) return;
     const run = root.offsetHeight - window.innerHeight;
     const top = root.getBoundingClientRect().top + window.scrollY + run * p;
-    window.scrollTo({ top, behavior: "smooth" });
+    void glideTo(top);
   }, []);
-
 
   return (
     <section

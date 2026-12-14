@@ -36,3 +36,23 @@ test("the proof stage tours as usual: chapters follow clicks and the merge rolls
   await expect(stage).toHaveAttribute("data-live", "true");
   await expect(stage.getByTestId("stage-count")).toContainText("156", { timeout: 10_000 });
 });
+
+test("the proof stage still pins on a desktop window", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await expect(page.getByTestId("stage-runway")).toHaveAttribute("data-pinned", "true");
+  await expect(page.getByTestId("stage-skip")).toBeVisible();
+});
+
+test("research jump-bar clicks glide over many frames instead of jumping", async ({ page }) => {
+  await page.goto("/research");
+  await page.evaluate(() => {
+    const w = window as unknown as { __ys: number[] };
+    w.__ys = [];
+    addEventListener("scroll", () => w.__ys.push(scrollY), { passive: true });
+  });
+  await page.getByRole("navigation", { name: "On this page" }).getByRole("link", { name: /Failure autopsy/ }).click();
+  await expect(page).toHaveURL(/#failure-autopsy$/);
+  // An instant jump fires one scroll event; a glide fires one per frame.
+  await expect.poll(() => page.evaluate(() => new Set((window as unknown as { __ys: number[] }).__ys).size)).toBeGreaterThan(5);
+});

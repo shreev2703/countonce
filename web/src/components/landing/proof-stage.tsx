@@ -40,6 +40,7 @@ import type { StageData } from "@/lib/hero/stage";
 import { MergeProgress, rollingCount, type ViewMode } from "@/lib/result-view/merge";
 import { loadDemoPoints } from "@/lib/result-view/demo";
 import { MAX_POINTS_PHONE, objectLabel } from "@/lib/result-view/model";
+import { glideTo } from "@/lib/glide";
 import { useMedia } from "@/lib/use-media";
 import { cn } from "@/lib/utils";
 
@@ -49,8 +50,6 @@ const Viewer = dynamic(() => import("@/components/result-view/viewer"), {
 });
 
 const NO_OUTLIERS = new Set<number>();
-/** Event-handler time; kept out of the component so it is never mistaken for a render-time read. */
-const clock = () => performance.now();
 
 export const CHAPTERS = ["Capture", "Detect", "Triangulate", "Verify"] as const;
 
@@ -175,14 +174,16 @@ export function ProofStage({
   const bandNow = useCallback(() => chapterAt(progressNow()), [progressNow]);
   /** The band a chapter was clicked in; scroll takes the tour back once it leaves that band. */
   const heldIn = useRef<number | null>(null);
-  /** Pinned: a chapter click glides the page; the bands it passes on the way are not shown. */
-  const glide = useRef<{ chapter: number; until: number } | null>(null);
+  /**
+   * Pinned: a chapter click glides the page; the bands it passes on the way are not shown. Cleared
+   * when the glide lands or is cut short (a wheel, key or touch), so the scroll takes over at once.
+   */
+  const glide = useRef<{ chapter: number } | null>(null);
 
   // The tour follows the scroll until "Try it now".
   useEffect(() => {
     if (live) return;
     let raf = 0;
-    let recheck = 0;
     const read = () => {
       raf = 0;
       if (pinned) {
@@ -190,13 +191,7 @@ export function ProofStage({
         runway.current?.style.setProperty("--runway-p", p.toFixed(4));
         const g = glide.current;
         if (g) {
-          const left = g.until - clock();
-          if (chapterAt(p) !== g.chapter && left > 0) {
-            // A glide cut short (a flick, a key) may stop before its band: look again once it is over.
-            window.clearTimeout(recheck);
-            recheck = window.setTimeout(read, left + 20);
-            return;
-          }
+          if (chapterAt(p) !== g.chapter) return;
           glide.current = null;
         }
         setChapter((c) => chapterWithDwell(p, c));
@@ -212,19 +207,12 @@ export function ProofStage({
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(read);
     };
-    const onScrollEnd = () => {
-      glide.current = null;
-      onScroll();
-    };
     read();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("scrollend", onScrollEnd);
     window.addEventListener("resize", onScroll);
     return () => {
       cancelAnimationFrame(raf);
-      window.clearTimeout(recheck);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("scrollend", onScrollEnd);
       window.removeEventListener("resize", onScroll);
     };
   }, [live, pinned, bandNow, progressNow]);
@@ -241,19 +229,24 @@ export function ProofStage({
   }, [shown, live, pts.data, merge]);
 
   /** Scroll the page so the runway sits at progress `p` (pinned layout only). */
-  const glideTo = (p: number) => {
+  const glideToProgress = (p: number) => {
     const el = runway.current;
-    if (!el) return;
-    const top = el.getBoundingClientRect().top + window.scrollY + (el.offsetHeight - window.innerHeight) * p;
-    window.scrollTo({ top: Math.round(top), behavior: "smooth" });
+    if (!el) return Promise.resolve();
+    return glideTo(el.getBoundingClientRect().top + window.scrollY + (el.offsetHeight - window.innerHeight) * p);
   };
 
   const pickChapter = (c: number) => {
     if (pinned) {
       // The middle of the chapter's stretch, so a small nudge either way keeps it.
-      glide.current = { chapter: c, until: clock() + 1600 };
+      const g = { chapter: c };
+      glide.current = g;
       setChapter(c);
-      glideTo((c + 0.5) / CHAPTERS.length);
+      void glideToProgress((c + 0.5) / CHAPTERS.length).then(() => {
+        if (glide.current !== g) return;
+        // Cut short outside its band: hand the tour back to wherever the page stopped.
+        glide.current = null;
+        setChapter((now) => chapterWithDwell(progressNow(), now));
+      });
       return;
     }
     heldIn.current = bandNow();
@@ -261,6 +254,7 @@ export function ProofStage({
   };
 
   const tryNow = () => {
+    glide.current = null;
     setLive(true);
     setMode("merged");
     setCamera(null);
@@ -272,7 +266,7 @@ export function ProofStage({
     const el = runway.current;
     if (!el) return;
     glide.current = null;
-    window.scrollTo({ top: Math.round(el.getBoundingClientRect().bottom + window.scrollY), behavior: "smooth" });
+    void glideTo(el.getBoundingClientRect().bottom + window.scrollY);
   };
 
   const replay = () => {

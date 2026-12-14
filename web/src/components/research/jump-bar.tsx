@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 
+import { glideTo } from "@/lib/glide";
+
 /** The fixed site header's height (`.site-nav-bar`, 3.25rem). */
 const SITE_NAV_PX = 52;
 /** Room left between the sticky bars and the part heading once a jump lands. */
@@ -25,14 +27,7 @@ export function JumpBar({ items }: { items: readonly (readonly [id: string, labe
       { rootMargin: "-20% 0px -70% 0px" },
     );
     els.forEach((e) => io.observe(e));
-    const release = () => {
-      gliding.current = null;
-    };
-    window.addEventListener("scrollend", release);
-    return () => {
-      io.disconnect();
-      window.removeEventListener("scrollend", release);
-    };
+    return () => io.disconnect();
   }, [items]);
 
   const jump = (e: MouseEvent<HTMLAnchorElement>, id: string) => {
@@ -47,15 +42,12 @@ export function JumpBar({ items }: { items: readonly (readonly [id: string, labe
     const down = y > window.scrollY + 1;
     const offset = (bar.current?.offsetHeight ?? 0) + (down ? 0 : SITE_NAV_PX) + GAP_PX;
     const top = Math.max(0, Math.round(y - offset));
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!reduced && Math.abs(top - window.scrollY) > 1) {
-      gliding.current = id;
-      window.setTimeout(() => {
-        if (gliding.current === id) gliding.current = null;
-      }, 1500);
-    }
+    gliding.current = id;
     setCurrent(id);
-    window.scrollTo({ top, behavior: reduced ? "instant" : "smooth" });
+    // A scripted glide, so it animates even where the browser drops native smooth scrolling (lib/glide).
+    void glideTo(top).then(() => {
+      if (gliding.current === id) gliding.current = null;
+    });
     // Update the address without a second, native jump to the anchor.
     if (window.location.hash !== `#${id}`) window.history.pushState(null, "", `#${id}`);
   };
