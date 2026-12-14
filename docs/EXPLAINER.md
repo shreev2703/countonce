@@ -21,7 +21,7 @@ Module map: [`countonce/detect/`](../countonce/detect/), [`countonce/recon/`](..
 - **Multi-photo counting double-counts.** If you count every photo and add the counts, every
   object that appears in two photos is counted twice. Taking the max per-photo count instead
   under-counts, because no single photo sees everything. Both are implemented as baselines in
-  [`bench/baselines.py`](../bench/baselines.py) (`sum`, `max`, `median`).
+  [`bench/baselines/__init__.py`](../bench/baselines/__init__.py) (`sum`, `max`, `median`).
 - **The fix.** Work out where each detection is in 3D, then decide which detections from different
   photos are the same physical object. The count is the number of distinct objects.
 - **The hard constraint.** Two detections in the *same* photo are different objects, because one
@@ -197,7 +197,7 @@ labels. Kubric or BlenderProc renders pushed through the real detector and VGGT 
 
 ## 10. Evaluation
 
-- **Baselines** ([`bench/baselines.py`](../bench/baselines.py)): `sum`, `max`, `median` of per-image
+- **Baselines** ([`bench/baselines/__init__.py`](../bench/baselines/__init__.py)): `sum`, `max`, `median` of per-image
   detection counts, computed from the *same* cached detections and score threshold as CountOnce,
   so the only difference is association. The COLMAP backbone is a second comparison.
 - **Count metrics lead** ([`bench/metrics.py`](../bench/metrics.py)): MAE, signed bias, MAPE

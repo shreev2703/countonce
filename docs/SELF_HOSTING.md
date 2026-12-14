@@ -30,8 +30,8 @@ cd web && npm ci && npm run dev        # http://localhost:3000
 
 With no sign-in configured (`GOOGLE_CLIENT_ID`, `COUNTONCE_DEV_AUTH` and `NEXT_PUBLIC_WORKER_URL`
 all unset) the site is a read-only gallery: no upload link, and `/new` redirects to `/signin`. That
-is how it deploys to Vercel's free tier; see the README's "Vercel deployment (gallery mode)" and
-[DEPLOY](DEPLOY.md).
+is how it deploys to Vercel's free tier; see "Vercel production checklist" in
+[DEPLOY](DEPLOY.md#vercel-production-checklist-f3).
 
 ## Mode 2: local Python CLI
 
@@ -205,6 +205,33 @@ Optional: `COUNTONCE_PUBLIC_URL`, `COUNTONCE_STORE` and `COUNTONCE_PG_URL` (Post
 SQLite), `COUNTONCE_STORAGE` and `COUNTONCE_S3_*` (S3 or R2 instead of local files),
 `COUNTONCE_RETENTION_DAYS`, `COUNTONCE_SSE_MAX_S`, the `COUNTONCE_V1_*` limits, and the bind
 address and ports.
+
+## Upload guardrails
+
+Before you open uploads to anyone you do not know, set these limits. The table says which ones exist in
+code today and which ones are still planned.
+
+| Guardrail | How | Status at `e6b593c` |
+|---|---|---|
+| Photos per job | `COUNTONCE_V1_MIN_PHOTOS` / `COUNTONCE_V1_MAX_PHOTOS` (defaults 2 / 32, `countonce/api/v1.py`); the site's own preflight asks for at least 6 (`web/src/lib/upload/preflight.ts`) | **in code** |
+| Photo size | `COUNTONCE_V1_MAX_PHOTO_BYTES` (default 10 MiB) | **in code** |
+| Requests per API key | `COUNTONCE_V1_RATE_LIMIT_PER_MIN` (default 60) | **in code** |
+| Spend per key and in total | `COUNTONCE_V1_DAILY_SPEND_CAP_USD`, `COUNTONCE_V1_GLOBAL_DAILY_SPEND_CAP_USD` | **in code** |
+| Static scenes only | `static_check: refuse` (default) fails a job with `ERR_MOVING_SCENE` when too many objects look like they moved | **in code** |
+| Invite codes | COUNTONCE_INVITE_CODES: comma-separated list; uploads without a valid code are refused | planned, not in code |
+| Daily job quota | COUNTONCE_DAILY_JOB_QUOTA: jobs per day across all users | planned, not in code |
+| Per-IP rate limit | on the site's upload route, before sign-in | planned, not in code |
+
+Recommended public policy: 3 to 20 photos of a **static** scene (nothing moves between photos), and
+expect about one minute per job on a warm GPU. Set `COUNTONCE_V1_MIN_PHOTOS=3` and
+`COUNTONCE_V1_MAX_PHOTOS=20` to match. The minute is a target, not a measured service time. The
+closest measurement is a local laptop run (RTX 5070): v2 takes 46.0 s per tree at 10 photos and
+77.6 s at 20, excluding upload, queueing and Modal cold start.
+<!-- results/pivot_a_v4/cost.csv: co_v2_vggt pipeline_s_per_tree k=10, k=20 -->
+
+The two planned variable names are not in code format above because no code reads them yet. When
+they land, document them in [DEPLOY](DEPLOY.md#upload-guardrails-public-uploads) too, where
+`tests/test_deploy_doc.py` checks every documented variable against the code.
 
 ## Not verified yet
 
