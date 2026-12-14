@@ -40,6 +40,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, FastAPI, Header, Request, Response
 from pydantic import BaseModel, Field
 
+from countonce.api.guardrails import Guardrails
 from countonce.errors import ErrorCode, user_tip
 from countonce.ingest.sanitize import sanitize_image
 from countonce.jobs.store import RateLimitError, SqliteJobStore
@@ -340,8 +341,12 @@ def install_v1(
     cfg: PublicApiConfig,
     *,
     job_view: Callable[[dict[str, Any]], dict[str, Any]],
+    guard: Guardrails | None = None,
 ) -> SpendLedger:
-    """Add the ``/v1`` routes to ``app``; returns the spend ledger (for admin and tests)."""
+    """Add the ``/v1`` routes to ``app``; returns the spend ledger (for admin and tests).
+
+    ``guard`` applies the app's invite codes and daily job quota here too, so ``/v1`` is not a
+    way around them. Its per-IP limit and photo-count cap are not used: ``/v1`` has its own."""
     ledger = SpendLedger(store, cfg)
     limiter = _KeyLimiter(cfg.rate_limit_per_min, time.time)
     router = APIRouter(prefix="/v1", tags=["v1"])
@@ -485,12 +490,16 @@ def install_v1(
     @router.post("/jobs", status_code=202, response_model=JobAccepted, responses=errs)
     def create_job(
         body: JobCreateV1,
+        request: Request,
         response: Response,
         auth: tuple[str, str] = Auth,
         idempotency_key: str | None = Header(default=None),
     ) -> JobAccepted:
         """Queue a count over ``photos_b64`` or the photos of ``session_id``."""
         user, key_id = auth
+        if guard is not None:
+            guard.check_invite(request)
+            guard.check_quota()
         query_ok(body.prompt, body.exemplar)
         if (not body.photos_b64) == (body.session_id is None):
             raise _err(
@@ -551,8 +560,12 @@ def install_v1(
 
     # -- sessions -------------------------------------------------------------------------
     @router.post("/sessions", status_code=201, response_model=SessionOut, responses=errs)
-    def create_session(body: SessionCreateV1, auth: tuple[str, str] = Auth) -> SessionOut:
+    def create_session(
+        body: SessionCreateV1, request: Request, auth: tuple[str, str] = Auth
+    ) -> SessionOut:
         user, key_id = auth
+        if guard is not None:
+            guard.check_invite(request)
         query_ok(body.prompt, body.exemplar)
         sid = uuid.uuid4().hex
         with store._tx() as conn:
@@ -614,6 +627,8 @@ def install_v1(
                 "Send the image bytes as image/jpeg, image/png or image/webp.",
             )
         have = len(session_photos(session_id))
+        if guard is not None and recount_job and have + 1 >= cfg.min_photos:
+            guard.check_quota()  # before anything is stored or charged
         if have >= cfg.max_photos:
             raise _err(
                 422, "ERR_TOO_MANY_PHOTOS",
@@ -665,6 +680,8 @@ def install_v1(
                 user_tip(ErrorCode.ERR_TOO_FEW_FRAMES),
             )  # fmt: skip
         if sess["status"] == "open":
+            if guard is not None:
+                guard.check_quota()
             recount(sess, user, key_id, n, "final")
             with store._tx() as conn:
                 conn.execute(

@@ -1,14 +1,15 @@
 /**
  * Browser pre-flight checks that run before anything is uploaded (PLAN 17.5): cheap, local, and
- * phrased as what to do. The limits mirror the backend (`countonce/ingest/sanitize.py`); the
- * server still re-checks everything, this only saves a failed upload.
+ * phrased as what to do. The limits mirror the backend (`countonce/ingest/sanitize.py` for files,
+ * `countonce/api/guardrails.py` for the 3-20 photo cap); the server still re-checks everything,
+ * this only saves a failed upload.
  */
 export const IMAGE_EXTS = [".jpg", ".jpeg", ".png", ".bmp", ".webp"];
 export const VIDEO_EXTS = [".mp4", ".mov", ".avi", ".mkv", ".webm"];
 export const MAX_IMAGE_BYTES = 50 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 4 * 1024 ** 3;
-export const MIN_PHOTOS = 6; // docs/CAPTURE_GUIDE.md: 20 recommended, 6-10 minimum
-export const RECOMMENDED_PHOTOS = 20;
+export const MIN_PHOTOS = 3; // COUNTONCE_MIN_PHOTOS on the API
+export const MAX_PHOTOS = 20; // COUNTONCE_MAX_PHOTOS on the API
 export const MIN_SHORT_SIDE_PX = 640;
 
 export type Level = "pass" | "warn" | "fail";
@@ -61,7 +62,7 @@ export function runPreflight(files: FileInfo[], env: Env): Check[] {
   );
 
   if (files.length === 0) {
-    add("count", "fail", "Add photos or a video", "Pick at least 6 photos, or one video that walks around the objects.");
+    add("count", "fail", "Add photos or a video", `Pick ${MIN_PHOTOS} to ${MAX_PHOTOS} photos, or one video that walks around the objects.`);
     return out;
   }
   const bad = files.filter((f) => kindOf(f.name) === null);
@@ -88,12 +89,22 @@ export function runPreflight(files: FileInfo[], env: Env): Check[] {
 
   const images = files.filter((f) => kindOf(f.name) === "image");
   const videos = files.filter((f) => kindOf(f.name) === "video");
-  if (videos.length === 0 && images.length < MIN_PHOTOS) {
-    add("count", "fail", `Only ${images.length} photo(s)`, `Add at least ${MIN_PHOTOS}; ${RECOMMENDED_PHOTOS} walking slowly around the objects works best.`);
-  } else if (videos.length === 0 && images.length < RECOMMENDED_PHOTOS) {
-    add("count", "warn", `${images.length} photos`, `Enough to try. ${RECOMMENDED_PHOTOS} give a tighter count.`);
+  if (images.length > MAX_PHOTOS) {
+    add(
+      "count",
+      "fail",
+      `${images.length} photos is too many`,
+      `The limit is ${MAX_PHOTOS} per count. Remove ${images.length - MAX_PHOTOS}, keeping the sharpest ones that between them show every object.`,
+    );
+  } else if (videos.length === 0 && images.length < MIN_PHOTOS) {
+    add("count", "fail", `Only ${images.length} photo(s)`, `Add at least ${MIN_PHOTOS} (up to ${MAX_PHOTOS}), taken from different spots around the objects.`);
   } else {
-    add("count", "pass", videos.length ? `${videos.length} video(s), ${images.length} photo(s)` : `${images.length} photos`, "Enough views.");
+    add(
+      "count",
+      "pass",
+      videos.length ? `${videos.length} video(s), ${images.length} photo(s)` : `${images.length} photos`,
+      videos.length ? "Enough views." : `Within the ${MIN_PHOTOS} to ${MAX_PHOTOS} photo limit.`,
+    );
   }
 
   const small = images.filter((f) => f.width !== undefined && f.height !== undefined && Math.min(f.width, f.height) < MIN_SHORT_SIDE_PX);
@@ -117,6 +128,18 @@ export function runPreflight(files: FileInfo[], env: Env): Check[] {
 }
 
 export const canSubmit = (checks: Check[]) => !checks.some((c) => c.level === "fail");
+
+/** The limits stated at the top of the upload page, in the order shown. */
+export function uploadLimits(opts: { video: boolean; inviteOnly: boolean }): { id: string; text: string }[] {
+  const out = [
+    { id: "static", text: "Static scenes only: nothing should move between photos." },
+    { id: "photos", text: `${MIN_PHOTOS} to ${MAX_PHOTOS} photos per count${opts.video ? " (or one video)" : ""}.` },
+    { id: "time", text: "A count takes about a minute, a few more if the GPU has to start up." },
+    { id: "moving", text: "Moving people, animals or cars are not supported." },
+  ];
+  if (opts.inviteOnly) out.push({ id: "invite", text: "This preview is invite-only: you need an invite code to upload." });
+  return out;
+}
 
 /** Decode a photo in the browser just to read its size; width 0 means it would not decode. */
 export async function probeImage(file: File): Promise<FileInfo> {

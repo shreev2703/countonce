@@ -61,6 +61,8 @@ export interface CountOptions {
   url?: string | null;
   assoc?: "v1" | "v2";
   token?: string;
+  /** Sent as `X-Invite-Code` when the worker is invite-only (COUNTONCE_INVITE_CODES). */
+  inviteCode?: string;
   fetchImpl?: typeof fetch;
   signal?: AbortSignal;
   timeoutMs?: number;
@@ -98,6 +100,11 @@ function codeOf(body: unknown): string | undefined {
   const d = (body as { detail?: unknown } | null)?.detail;
   const c = (d as { code?: unknown } | null)?.code;
   return typeof c === "string" ? c : undefined;
+}
+
+function tipOf(body: unknown): string | undefined {
+  const t = ((body as { detail?: unknown } | null)?.detail as { tip?: unknown } | null)?.tip;
+  return typeof t === "string" ? t : undefined;
 }
 
 function detailOf(body: unknown, fallback: string): string {
@@ -139,6 +146,7 @@ export async function countOnWorker(files: Blob[], prompt: string, opts: CountOp
   const payloadJson = JSON.stringify({ frames_b64: frames, prompt: prompt.trim(), assoc: opts.assoc ?? "v2" });
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (opts.token) headers.authorization = `Bearer ${opts.token}`;
+  if (opts.inviteCode?.trim()) headers["x-invite-code"] = opts.inviteCode.trim();
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort("timeout"), opts.timeoutMs ?? WORKER_TIMEOUT_MS);
@@ -169,6 +177,7 @@ export async function countOnWorker(files: Blob[], prompt: string, opts: CountOp
   const body: unknown = await res.json().catch(() => null);
   if (res.status === 401) throw new WorkerError("auth", "The worker rejected the request (not authorised).");
   const code = codeOf(body);
+  if (res.status === 403) throw new WorkerError("auth", detailOf(body, "The worker refused the request."), tipOf(body), code);
   if (res.status === 422) throw new WorkerError("invalid", detailOf(body, "The worker could not use these photos."), undefined, code);
   if (res.status === 413) {
     throw new WorkerError("too_large", detailOf(body, "The upload is too large."), "Use fewer or smaller photos.", code);

@@ -21,6 +21,7 @@ Deploy-time settings (read by ``modal deploy`` on your machine, then fixed in th
     COUNTONCE_MAX_FRAMES         photos per job, default 32
     COUNTONCE_REQUIRE_TOKEN=1    require ``Authorization: Bearer <WORKER_TOKEN>``
     COUNTONCE_ALLOWED_ORIGINS    CORS allow-list for browser callers
+    COUNTONCE_INVITE_CODES       comma-separated codes; when set, a count needs ``X-Invite-Code``
 
 Keeping the bill at $0 when idle: nothing here runs unless a request arrives (``min_containers=0``),
 and a container stops ``COUNTONCE_MODAL_SCALEDOWN_S`` after its last request, so an idle deployment
@@ -115,6 +116,7 @@ image = (
             "COUNTONCE_MAX_CONCURRENT": str(MAX_CONCURRENT_JOBS),
             "COUNTONCE_MAX_CONTAINERS": str(MAX_CONTAINERS),
             "COUNTONCE_ALLOWED_ORIGINS": os.environ.get("COUNTONCE_ALLOWED_ORIGINS", ""),
+            "COUNTONCE_INVITE_CODES": os.environ.get("COUNTONCE_INVITE_CODES", ""),
             # E7: face/plate blur is on by default; set COUNTONCE_PRIVACY_BLUR=0 to opt out.
             "COUNTONCE_PRIVACY_BLUR": os.environ.get("COUNTONCE_PRIVACY_BLUR", "1"),
             "COUNTONCE_PRIVACY_MODEL": os.environ.get("COUNTONCE_PRIVACY_MODEL", ""),
@@ -239,6 +241,22 @@ def check_token(authorization: str | None) -> None:
         raise HTTPException(status_code=401, detail="missing or invalid bearer token")
 
 
+def check_invite(code: str | None) -> None:
+    """Enforce ``X-Invite-Code`` when ``COUNTONCE_INVITE_CODES`` is set (403 with a typed code).
+
+    There is no daily job quota here: the worker keeps no state between requests. Cap the spend
+    with ``COUNTONCE_MAX_CONTAINERS`` and the Modal workspace spending limit instead."""
+    from countonce.api import guardrails as g
+
+    try:
+        g.check_invite_code(code, g.parse_invite_codes(os.environ.get("COUNTONCE_INVITE_CODES")))
+    except g.GuardrailError as exc:
+        raise HTTPException(
+            status_code=exc.status,
+            detail={"code": exc.code, "message": exc.message, "tip": exc.tip},
+        ) from exc
+
+
 def count_payload(
     payload: Any, authorization: str | None, models: tuple[Any, Any]
 ) -> dict[str, Any]:
@@ -335,7 +353,7 @@ def build_app(get_models: Any) -> Any:
         CORSMiddleware,
         allow_origins=allowed_origins(),
         allow_methods=["POST", "GET", "OPTIONS"],
-        allow_headers=["content-type", "authorization"],
+        allow_headers=["content-type", "authorization", "x-invite-code"],
         max_age=600,
     )
 
@@ -346,6 +364,7 @@ def build_app(get_models: Any) -> Any:
     @web.post("/")
     def count(payload: dict[str, Any], request: Request) -> dict[str, Any]:
         check_content_length(request.headers.get("content-length"))
+        check_invite(request.headers.get("x-invite-code"))
         return count_payload(payload, request.headers.get("authorization"), get_models())
 
     return web
