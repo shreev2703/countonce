@@ -18,7 +18,7 @@ from countonce.db import migrate  # noqa: E402
 from countonce.db.models import EXTRA_COLUMNS, EXTRA_TABLES, PLAN_COLUMNS, Base  # noqa: E402
 from countonce.jobs.store import SqliteJobStore  # noqa: E402
 
-PLAN = Path(__file__).resolve().parents[1] / "docs" / "PLAN.md"
+PLAN = Path(__file__).resolve().parents[1] / "docs" / "archive" / "PLAN.md"
 
 
 def _plan_tables() -> dict[str, set[str]]:

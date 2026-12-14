@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCAN_DIRS = ("countonce", "bench", "synth", "scripts", "examples")
 # Variables of the OS or tooling that are not project configuration.
-IGNORED = {"PATH", "HOME"}
+IGNORED = {"PATH", "HOME", "CUDA_VISIBLE_DEVICES"}
 
 
 def documented() -> set[str]:
