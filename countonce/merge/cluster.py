@@ -1,4 +1,4 @@
-"""Associate v1: constrained 3D clustering (docs/PLAN.md §8.5).
+"""Associate v1: constrained 3D clustering (docs/archive/PLAN.md §8.5).
 
 Greedy agglomerative (single-linkage) merging of lifted detections. Distance is
 Euclidean between ``xyz`` normalized by the pair's mean ``size``; pairs merge

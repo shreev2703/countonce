@@ -6,18 +6,46 @@ import { PageShell } from "@/components/chrome/site-chrome";
 import { FruitNerfAttribution } from "@/components/attribution";
 import { CinemaHero } from "@/components/landing/cinema-hero";
 import { ProofStage } from "@/components/landing/proof-stage";
-import { LimitsBox } from "@/components/research/limits-box";
 import { MotionProvider } from "@/components/motion/motion-provider";
-import { byKSeries } from "@/components/research/by-k-chart";
-import { KChart } from "@/components/research/k-chart";
 import { PhotoCrop } from "@/components/result-view/photo-crop";
 import { CapturePlan, ContactSheet, sheetSubject, TriangulateSketch } from "@/components/landing/sheet";
-import { loadSynthPooled } from "@/lib/benchmark";
 import { loadStageData } from "@/lib/hero/stage";
 import { objectLabel } from "@/lib/result-view/model";
-import { pct, pivotA } from "@/lib/pivot-a";
 
 const WORKBENCH = "/demo/fruitnerf-tree-01";
+
+const REPO = "https://github.com/shreev2703/countonce";
+
+/** The three ways to run CountOnce, each with its first command (docs/SELF_HOSTING.md has all three). */
+const STACK = [
+  {
+    key: "api",
+    index: "01",
+    title: "REST API & MCP",
+    body: "Send a few photos of one scene, get one count back with its range and warnings. The same service is an MCP tool, so assistants such as Claude Desktop can count instead of guessing.",
+    code: "POST /v1/jobs  ·  countonce-mcp",
+    href: "/developers",
+    cta: "API and MCP quick start",
+  },
+  {
+    key: "cli",
+    index: "02",
+    title: "Local Python CLI",
+    body: "Run the whole pipeline on your own photos or a short video, with annotated views and a result.json you can inspect.",
+    code: 'countonce run --images photos/ --prompt "apple"',
+    href: `${REPO}#reproduce`,
+    cta: "Install and run",
+  },
+  {
+    key: "selfhost",
+    index: "03",
+    title: "Self-hosted Docker or serverless GPU",
+    body: "Run the site, API and GPU worker on any Linux GPU box with one command, or put the worker on a scale-to-zero serverless GPU that costs nothing while idle.",
+    code: "docker compose -f deploy/docker-compose.selfhost.yml up -d",
+    href: `${REPO}/blob/main/docs/SELF_HOSTING.md`,
+    cta: "Self-hosting guide",
+  },
+] as const;
 
 /** Section opener: wide display headline and an optional lede. */
 function Opener({ id, index, title, children }: { id: string; index: string; title: string; children?: ReactNode }) {
@@ -37,14 +65,6 @@ const joinAnd = (xs: (string | number)[]) => (xs.length < 2 ? xs.join("") : `${x
 
 export default function Home() {
   const stage = loadStageData();
-  const pooled = loadSynthPooled();
-  const synth = (m: string) => pooled?.get(m)?.mape;
-  const nSynth = pooled?.get("countonce-v4")?.nScenes;
-  const at = (k: string) => pivotA.by_k[k]!.mape;
-  const chart = byKSeries();
-  const ks = chart.ks;
-  const bestK = ks.reduce((a, b) => (at(String(a)).co_v4_vggt! <= at(String(b)).co_v4_vggt! ? a : b));
-  const lastK = ks[ks.length - 1]!;
 
   const subject = sheetSubject(stage);
   const proof = subject?.proof;
@@ -54,27 +74,16 @@ export default function Home() {
   const errorPx = proof?.meanErrorPx != null ? `${proof.meanErrorPx.toFixed(1)} px` : "";
   const refusedPx = refusal ? `${refusal.reprojectionPx.toFixed(0)} px` : null;
 
-  const findings = [
-    { value: pct(at(String(bestK)).co_v4_vggt!), text: `CountOnce v4's lowest count error, reached at ${bestK} photos.`, src: "results/pivot_a_v4/finding.json" },
-    { value: pct(at(String(lastK)).co_v4_vggt!), text: `At ${lastK} photos the error climbs again: past ${bestK}, more photos make v4 worse.`, src: "results/pivot_a_v4/finding.json" },
-    synth("countonce-v4") !== undefined && synth("baseline-max") !== undefined
-      ? {
-          value: `${synth("countonce-v4")!.toFixed(1)}%`,
-          text: `v4 on the matched ${nSynth} synthetic scenes, against ${synth("baseline-max")!.toFixed(1)}% for simply taking the biggest single-photo count (${synth("countonce-v4-knowncam")?.toFixed(1)}% when v4 is given the true cameras).`,
-          src: "bench/sparsecount/submissions/synth_only_pooled.csv",
-        }
-      : null,
-  ].filter(Boolean) as { value: string; text: string; src: string }[];
 
   return (
     <PageShell bleed>
       <MotionProvider>
-        <CinemaHero facts={{ photos: stage.counts.photos, sightings: stage.counts.sightings, unique: stage.counts.unique, sum: stage.counts.sum, hand: stage.counts.hand }} stageHref="#proof-stage" />
+        <CinemaHero facts={{ photos: stage.counts.photos, sightings: stage.counts.sightings, unique: stage.counts.unique }} stageHref="#proof-stage" />
         <Cite files="web/public/demo/fruitnerf-tree-01/result.json, web/public/demo/fruitnerf-tree-01/comparison.json" />
 
         <div className="mx-auto max-w-[80rem] px-5 sm:px-8">
           <section id="sheet" aria-labelledby="sheet-title" className="pb-24 pt-4 sm:pb-32">
-            <Opener id="sheet-title" index="01 / The problem" title="Circle each apple once, across every photo.">
+            <Opener id="sheet-title" index="01 / The real run · FruitNeRF tree 1" title="Circle each apple once, across every photo.">
               The tree was shot from {stage.counts.photos} positions, so most apples turn up in several frames. Add up the
               per-photo counts and you get {stage.counts.sum}; a person counted {stage.counts.hand ?? "n/a"} by hand. CountOnce
               works out which sightings are the same apple and counts each one once.
@@ -171,58 +180,46 @@ export default function Home() {
                 </p>
               </li>
             </ol>
-            <p className="caption mt-10 max-w-3xl" data-testid="roadmap-note">
-              Real photos are measured on fruit trees only. Shelves, boxes and row crops are next and not yet measured; six
-              non-fruit domains are measured in simulation only.
-            </p>
           </section>
 
-          <section id="benchmark" aria-labelledby="benchmark-title" className="scroll-mt-16 pt-24 sm:pt-32">
-            <Opener id="benchmark-title" index="03 / The evidence" title="What we have measured, failures included">
-              Leave-one-scene-out on {pivotA.n_scenes} FruitNeRF scenes ({pivotA.n_synthetic} synthetic, {pivotA.n_real} real), plus a
-              matched set of {nSynth ?? "n/a"} synthetic scenes. Lower is better on every chart here.
+          <section id="use-it" aria-labelledby="use-it-title" className="scroll-mt-16 pt-24 sm:pt-32" data-testid="stack">
+            <Opener id="use-it-title" index="03 / Use it" title="Bring CountOnce to your stack">
+              The same pipeline that produced the run above is open source. Call it as a service, run it on your own machine, or
+              host the whole thing yourself.
             </Opener>
-            <Cite files="results/pivot_a_v4/finding.json" />
 
-            <dl className="statements mt-12" data-testid="bench-kpis">
-              {findings.map((f) => (
-                <div key={f.text} className="statement">
-                  <dt className="statement-num tabular">{f.value}</dt>
-                  <dd className="statement-text">
-                    {f.text}
-                    <Cite files={f.src} />
-                  </dd>
-                </div>
-              ))}
-              <div className="statement" data-testid="gate-ga">
-                <dt className="statement-num">Not met</dt>
-                <dd className="statement-text">
-                  <span className="font-medium text-ink">Gate G-A.</span> Our own bar for the engine: no worse at 20 photos than at 10,
-                  and better than summing or taking the max from 5 photos on.
-                </dd>
-              </div>
-            </dl>
-
-            <div className="mt-16">
-              <figure data-testid="by-k-chart">
-                <figcaption>
-                  <span className="subhead block">Count error against number of photos</span>
-                  <span className="caption mt-1 block">Pivot A v4, {pivotA.n_scenes} FruitNeRF scenes, leave-one-scene-out</span>
-                </figcaption>
-                <div className="mt-6">
-                  <KChart {...chart} note={`Verified finding: ${pivotA.finding.split(". ")[0]}.`} />
-                </div>
-              </figure>
-
+            <div className="stack-run mt-12" data-testid="verified-run">
+              <p className="section-index !mb-0">Verified real run · FruitNeRF tree 1</p>
+              <p className="stack-run-line tabular">
+                {stage.counts.photos} photos <span aria-hidden>·</span> {stage.counts.sightings} sightings{" "}
+                <span aria-hidden>→</span> {stage.counts.unique} unique
+              </p>
+              <p className="caption">Every merge behind that number is open in the 3D workbench, down to the pixels.</p>
+              <Cite files="web/public/demo/fruitnerf-tree-01/result.json" />
             </div>
 
-            <LimitsBox variant="accordion" className="mt-16" />
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/research" className="btn btn-secondary btn-sm">
-                Read the research
+            <ul className="stack-grid mt-10">
+              {STACK.map((w) => (
+                <li key={w.title} className="stack-card" data-testid={`stack-${w.key}`}>
+                  <p className="method-num">{w.index}</p>
+                  <h3 className="subhead">{w.title}</h3>
+                  <p className="text-ink-2">{w.body}</p>
+                  <pre className="stack-code">
+                    <code>{w.code}</code>
+                  </pre>
+                  <a href={w.href} className="stack-link">
+                    {w.cta} <span aria-hidden>→</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-10 flex flex-wrap gap-3">
+              <Link href="/developers" className="btn btn-primary">
+                For Developers
               </Link>
-              <Link href="/research#benchmarks" className="btn btn-secondary btn-sm">
-                All benchmarks
+              <Link href="/research" className="btn btn-secondary">
+                Read the research
               </Link>
             </div>
           </section>

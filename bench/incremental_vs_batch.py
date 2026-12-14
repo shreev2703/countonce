@@ -111,7 +111,8 @@ def _others_idle(context_mb: int = 1000) -> bool:
     try:
         import torch
 
-        own = torch.cuda.memory_reserved() / 2**20 if torch.cuda.is_initialized() else 0.0
+        cuda: Any = torch.cuda  # is_initialized() has no annotations in torch
+        own = cuda.memory_reserved() / 2**20 if cuda.is_initialized() else 0.0
     except ImportError:
         own = 0.0
     if own == 0.0:

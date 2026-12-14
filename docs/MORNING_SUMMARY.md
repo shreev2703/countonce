@@ -67,7 +67,7 @@ Vercel project root: `web/`. Before deploying after any new scores land, run `np
 # Morning summary (2026-12-12, Z-MORNING-5: top-1% pass, CPU only while v5 runs)
 
 Branch `overnight/20261211`, committed locally, **nothing pushed or deployed**. `tmux v5run` was never touched;
-no GPU job was started. Live checklist: [TOP1_PROGRESS](TOP1_PROGRESS.md). Supersedes Z-MORNING-4 below where they differ.
+no GPU job was started. Live checklist: [TOP1_PROGRESS](archive/TOP1_PROGRESS.md). Supersedes Z-MORNING-4 below where they differ.
 
 ## Gates (unchanged by tonight's work)
 | Gate | Status | Evidence |
@@ -124,7 +124,7 @@ npx vercel@latest deploy --prod
 
 # Morning summary (2026-12-12, Z-MORNING-4 refresh: moving-scene fix, G2-G7)
 
-Branch `overnight/20261211`, everything committed locally, **nothing pushed or deployed**. `web/` untouched (UI session works in `~/countonce-ui`). This section supersedes the gate table and blocker list below where they differ. Related: `docs/STATUS.md`, `docs/GATES.md` "Z-MORNING-4", `docs/TOP_1_PERCENT_ROADMAP.md`.
+Branch `overnight/20261211`, everything committed locally, **nothing pushed or deployed**. `web/` untouched (UI session works in `~/countonce-ui`). This section supersedes the gate table and blocker list below where they differ. Related: `docs/STATUS.md`, `docs/GATES.md` "Z-MORNING-4", `docs/archive/TOP_1_PERCENT_ROADMAP.md`.
 
 ## Gates (exact status at Z-MORNING-4)
 | Gate | Status | Evidence |
@@ -137,7 +137,7 @@ Branch `overnight/20261211`, everything committed locally, **nothing pushed or d
 ## What changed
 - **ERR_MOVING_SCENE false positives fixed.** The old A4 rule counted pose-noise refusals as motion: 403 of 583 static runs refused. Refusal now needs a pose-consistent static majority; v5 runs `static_check: warn` like v4. Poisoned v5 data wiped. DEVIATIONS "G6".
 - **G2** E4 scored (above). **G3** `.venv` healthy: filtered pytest 1527 pass, 0 env failures. **G5** E5: incremental = batch + stale objects in 36/36 rows (+118/+222/+166 at k=12); A5's criterion fails on real trees. **G4** v3 row added. **G7** adapter + CPU test committed; the run is chained to start when `v5run` exits.
-- Phase 1-2: zero-token scout (`scripts/scout_intel.py`, `docs/intel/`), `docs/TOP_1_PERCENT_ROADMAP.md` (5 falsifiable G-A upgrades, 5 product upgrades, web cut list; copy in `~/countonce-ui/docs/UI_BRIEF.md`).
+- Phase 1-2: zero-token scout (`scripts/scout_intel.py`, `docs/intel/`), `docs/archive/TOP_1_PERCENT_ROADMAP.md` (5 falsifiable G-A upgrades, 5 product upgrades, web cut list; copy in `~/countonce-ui/docs/UI_BRIEF.md`).
 
 ## Next (no owner needed)
 1. When `logs/v5_run.log` ends with `V5_PIPELINE_DONE`: apply P1-P3 only (thresholds in GATES Z-MORNING-4), commit `results/v5/` and `results/pivot_a_v5/` whitelisted files, REPORT "v5 (trim)".

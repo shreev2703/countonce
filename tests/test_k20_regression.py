@@ -58,7 +58,8 @@ def test_config_declares_grid_before_folds():
 def test_v5_preregistration_is_fixed_before_any_run():
     """configs/pivot_a_v5.yaml (E6): same grid as v4, trim fraction fixed (not a grid axis), the
     decision rule written into the file, and folds either unselected (before the run) or, after
-    `bench.v4_loso select` (G6), one per held-out scene, each a grid cell with that cell's settings."""
+    `bench.v4_loso select` (G6), one per held-out scene, each a grid cell with that cell's
+    settings."""
     v5 = yaml.safe_load((ROOT / "configs" / "pivot_a_v5.yaml").read_text())
     v4 = yaml.safe_load((ROOT / "configs" / "v4.yaml").read_text())
     assert v5["grid"] == v4["grid"] and v5["views"] == v4["views"]

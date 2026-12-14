@@ -90,7 +90,7 @@ def countgdpp_pr(split: str = "val") -> int:
     scenes = materialize(split)
     grid = sorted({*GRID, COUNTGDPP_THR})
     OUT.mkdir(parents=True, exist_ok=True)
-    rows = []
+    rows: list[list[Any]] = []
     for arm in ("text", "text_neg"):
         acc: defaultdict[float, defaultdict[str, list[int]]] = defaultdict(
             lambda: defaultdict(lambda: [0, 0, 0])

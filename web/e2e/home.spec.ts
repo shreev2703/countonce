@@ -11,34 +11,66 @@ test("home renders and has no serious accessibility violations", async ({ page }
   expect(serious, JSON.stringify(serious, null, 2)).toEqual([]);
 });
 
-test("landing has the proof stage, method strip, benchmark band and no Fuji numbers", async ({ page }) => {
+test("landing has the proof stage, method strip, the stack section and no Fuji numbers", async ({ page }) => {
   await page.goto("/");
-  for (const name of ["Circle each apple once, across every photo.", "Pick any apple. See every photo that saw it.", "Three steps, every one checkable", "What we have measured, failures included"]) {
+  for (const name of ["Circle each apple once, across every photo.", "Pick any apple. See every photo that saw it.", "Three steps, every one checkable", "Bring CountOnce to your stack"]) {
     await expect(page.getByRole("heading", { name })).toBeVisible();
   }
   // The audience strip is gone.
   for (const name of ["For teams", "For developers", "For researchers"]) await expect(page.getByRole("heading", { name })).toHaveCount(0);
-  await expect(page.getByTestId("by-k-chart")).toBeVisible();
-  await expect(page.getByTestId("limits-box")).toHaveCount(1);
-  // The old empty scope cards are gone; the roadmap is one honest footnote.
-  await expect(page.getByText("Not measured", { exact: true })).toHaveCount(0);
-  await expect(page.getByTestId("roadmap-note")).toContainText("not yet measured");
+  // Limits, gate G-A and the evidence numbers live on /research now.
+  for (const id of ["limits-box", "gate-ga", "bench-kpis", "by-k-chart", "roadmap-note"]) await expect(page.getByTestId(id)).toHaveCount(0);
   const body = await page.locator("body").innerText();
-  expect(body).not.toMatch(/Fuji|40\.1 apples|68\.2 apples|Numbers so far|Pre-fix/);
+  expect(body).not.toMatch(/Fuji|40\.1 apples|68\.2 apples|Numbers so far|Pre-fix|Not met|140\.1%/);
   await page.getByTestId("stage-open").click();
   await expect(page).toHaveURL(/\/demo\/fruitnerf-tree-01/);
 });
 
-test("benchmark band: matched 70-scene Synth numbers, gate G-A and chart read-outs from the committed files", async ({ page }) => {
+test("stack section: the verified run, three ways to run CountOnce, and CTAs to developers and research", async ({ page }) => {
   await page.goto("/");
-  const kpis = page.getByTestId("bench-kpis");
-  await kpis.scrollIntoViewIfNeeded();
-  for (const v of ["47.5%", "72.9%", "140.1%", "97.3%", "125.6%", "70 synthetic scenes"]) await expect(kpis).toContainText(v);
-  await expect(page.getByTestId("gate-ga")).toContainText(/not met/i);
-  const chart = page.getByTestId("by-k-chart");
-  await chart.getByRole("button", { name: "k=10" }).click();
-  await expect(chart.getByTestId("k-tooltip")).toContainText("10 photos");
-  await expect(chart.getByTestId("k-tooltip")).toContainText("47.5%");
+  const stack = page.getByTestId("stack");
+  await stack.scrollIntoViewIfNeeded();
+  await expect(stack.getByTestId("verified-run")).toContainText(/12 photos · 171 sightings\s*→\s*156 unique/);
+  await expect(stack.getByTestId("stack-api")).toContainText("REST API & MCP");
+  await expect(stack.getByTestId("stack-cli")).toContainText("Local Python CLI");
+  await expect(stack.getByTestId("stack-selfhost")).toContainText(/Self-hosted Docker or serverless GPU/i);
+  await expect(stack.getByTestId("stack-selfhost").getByRole("link")).toHaveAttribute("href", /SELF_HOSTING\.md$/);
+  await expect(stack.getByRole("link", { name: "Read the research" })).toHaveAttribute("href", "/research");
+  await stack.getByRole("link", { name: "For Developers" }).click();
+  await expect(page).toHaveURL(/\/developers$/);
+});
+
+test("proof stage: the chapters follow the scroll, the active step is marked, and a click holds its chapter", async ({ page }) => {
+  await page.goto("/");
+  const stage = page.getByTestId("proof-stage");
+  const chapter = (n: number) => stage.getByTestId(`stage-chapter-${n}`);
+  // Put the stage at a given scroll progress (the same mapping as stageProgress).
+  const scrollTo = (p: number) =>
+    page.evaluate((p) => {
+      const el = document.querySelector<HTMLElement>("[data-testid=proof-stage]")!;
+      const vh = innerHeight;
+      const top = el.getBoundingClientRect().top + scrollY;
+      const span = Math.max(1, el.offsetHeight - 0.35 * vh);
+      window.scrollTo(0, top - 0.65 * vh + p * span);
+    }, p);
+  for (const [p, n] of [[0.1, 1], [0.37, 2], [0.62, 3], [0.9, 4]] as const) {
+    await scrollTo(p);
+    await expect(chapter(n)).toHaveAttribute("aria-current", "step");
+    await expect(stage.getByTestId("stage-caption")).toContainText(`0${n}`);
+  }
+  // Earlier steps are marked done; the rail fills to the active one.
+  await expect(chapter(1)).toHaveAttribute("data-done", "true");
+  await expect(stage.getByTestId("stage-chapters")).toHaveAttribute("style", /--stage-step:\s*1/);
+  // A click holds its chapter while the visitor stays put...
+  await scrollTo(0.1);
+  await expect(chapter(1)).toHaveAttribute("aria-current", "step");
+  await chapter(3).click();
+  await expect(chapter(3)).toHaveAttribute("aria-current", "step");
+  await page.waitForTimeout(300);
+  await expect(chapter(3)).toHaveAttribute("aria-current", "step");
+  // ...and scrolling into another band hands the tour back to the scroll.
+  await scrollTo(0.9);
+  await expect(chapter(4)).toHaveAttribute("aria-current", "step");
 });
 
 test("contact sheet: 12 photos, loops on one merged object and a struck refusal, caption from the run", async ({ page }) => {
@@ -90,7 +122,9 @@ test("hero: chips step the film, the CTA scrolls to the stage, and the nav reach
   await expect(chips.getByRole("button", { name: /Capture/ })).toHaveAttribute("aria-current", "step");
   await chips.getByRole("button", { name: /Merge/ }).click();
   await expect(chips.getByRole("button", { name: /Merge/ })).toHaveAttribute("aria-current", "step");
-  await expect(hero.getByTestId("hero-telemetry")).toContainText(/sightings|unique/);
+  await expect(hero.getByTestId("hero-telemetry")).toContainText("Concept illustration");
+  await expect(hero.getByTestId("hero-telemetry")).toContainText("Overlaps merged · counted once");
+  await expect(hero.getByTestId("hero-telemetry")).not.toContainText(/frame|\d+\s*\/\s*145/i);
   await chips.getByRole("button", { name: /Explore/ }).click();
   await hero.getByTestId("hero-cta").click();
   await expect(page.getByTestId("proof-stage")).toBeInViewport();
@@ -108,10 +142,13 @@ test("demo gallery lists the exported scenes", async ({ page }) => {
   await expect(page.getByRole("link", { name: "synthetic test scene" })).toBeVisible();
 });
 
-test("demo gallery filters by domain, shows truth vs CountOnce and puts synthetic scenes last", async ({ page }) => {
+test("demo gallery: one domain needs no filter, truth vs CountOnce, synthetic scenes last, and the v2 note", async ({ page }) => {
   await page.goto("/demo");
   const nav = page.getByRole("navigation", { name: "Filter by domain" });
-  await expect(nav.getByRole("link", { name: "All domains" })).toHaveAttribute("aria-current", "true");
+  // Every exported scene is orchard fruit, so the domain filter is hidden.
+  await expect(nav).toHaveCount(0);
+  await expect(page.getByTestId("demo-version-note")).toContainText("v2");
+  await expect(page.getByTestId("demo-version-note")).toContainText("v4");
   const cards = page.locator("article");
   await expect(cards.first().getByTestId("scene-kind")).toContainText("Real");
   await expect(cards.last().getByTestId("scene-kind")).toContainText("Synthetic");
@@ -119,8 +156,8 @@ test("demo gallery filters by domain, shows truth vs CountOnce and puts syntheti
   await expect(cards.first()).toContainText("CountOnce");
   await expect(cards.first().locator("img")).toHaveAttribute("src", /poster/);
 
-  await nav.getByRole("link", { name: "Orchard fruit" }).click();
-  await expect(page).toHaveURL(/domain=Orchard/);
+  // The domain query still filters when given directly.
+  await page.goto("/demo?domain=Orchard%20fruit");
   for (const k of await page.getByTestId("scene-kind").allTextContents().then((a) => a.slice(0, -1))) expect(k).toContain("Orchard fruit");
   // Synthetic scenes stay visible, after the real ones.
   await expect(page.getByRole("heading", { name: /How merging works/ })).toBeVisible();

@@ -1,4 +1,4 @@
-"""Associate v2: geometric cross-view matching (docs/PLAN.md §8.6).
+"""Associate v2: geometric cross-view matching (docs/archive/PLAN.md §8.6).
 
 Frames are processed in increasing frame id. Each frame's detections are matched to the
 running instance tracks with the Hungarian algorithm; the cost is reprojection error

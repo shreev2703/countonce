@@ -1,7 +1,7 @@
 # CountOnce web
 
 Next.js (App Router, TypeScript strict) + Tailwind v4 + shadcn/ui-style components +
-react-three-fiber + TanStack Query. See `docs/PLAN.md` section 17.
+react-three-fiber + TanStack Query. See `docs/archive/PLAN.md` section 17.
 
 ```
 npm ci

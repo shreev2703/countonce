@@ -34,8 +34,12 @@ export default async function DemoGallery({
         <p className="lede mt-5">
           Precomputed runs of the real pipeline. Open one to orbit the 3D scene,
           stand where each photo was taken, and see why every object was counted
-          once. No sign-in needed. These runs use v2 matching, the live default, not the
-          newer v4 evaluated on the research page.
+          once. No sign-in needed.
+        </p>
+        <p className="caption mt-3 max-w-3xl" data-testid="demo-version-note">
+          Why v2 here: these scenes were exported with the pipeline&rsquo;s default matcher, v2. The research page leads
+          with v4, which is still being evaluated and has not replaced the default, so the demos have not been re-run
+          with it.
         </p>
         {all.length === 0 ? (
           <p className="mt-10 rounded-[6px] border border-dashed border-border p-6 text-muted-foreground">
@@ -44,18 +48,21 @@ export default async function DemoGallery({
           </p>
         ) : (
           <>
-            <nav aria-label="Filter by domain" className="mt-8 flex flex-wrap gap-2">
-              {[null, ...domains].map((d) => (
-                <Link
-                  key={d ?? "all"}
-                  href={d ? `/demo?domain=${encodeURIComponent(d)}` : "/demo"}
-                  aria-current={d === active ? "true" : undefined}
-                  className={`rounded-[4px] border px-4 py-1.5 text-sm transition-colors ${d === active ? "border-transparent bg-ink text-ground" : "border-border text-muted-foreground hover:border-hairline-strong hover:text-foreground"}`}
-                >
-                  {d ?? "All domains"}
-                </Link>
-              ))}
-            </nav>
+            {/* A filter with a single option filters nothing, so it only appears once there are two domains. */}
+            {domains.length > 1 && (
+              <nav aria-label="Filter by domain" className="mt-8 flex flex-wrap gap-2">
+                {[null, ...domains].map((d) => (
+                  <Link
+                    key={d ?? "all"}
+                    href={d ? `/demo?domain=${encodeURIComponent(d)}` : "/demo"}
+                    aria-current={d === active ? "true" : undefined}
+                    className={`rounded-[4px] border px-4 py-1.5 text-sm transition-colors ${d === active ? "border-transparent bg-ink text-ground" : "border-border text-muted-foreground hover:border-hairline-strong hover:text-foreground"}`}
+                  >
+                    {d ?? "All domains"}
+                  </Link>
+                ))}
+              </nav>
+            )}
             <h2 className="sr-only">Real scenes</h2>
             <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {scenes.map((s, i) => (

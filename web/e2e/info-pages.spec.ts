@@ -4,9 +4,9 @@ import { expect, test } from "@playwright/test";
 const PAGES = [
   ["/research", "Counting from many views, once"],
   ["/how-it-works", "From a handful of photos to one honest count."],
-  ["/developers", "Developers"],
+  ["/developers", "For Developers"],
   ["/status", "Status"],
-  ["/about", "About"],
+  ["/about", "One researcher, every number checkable."],
   ["/privacy", "Privacy"],
 ] as const;
 
@@ -82,7 +82,7 @@ test("benchmark shows the SparseCount leaderboard with submission instructions",
   // Phones stack the interval under the method name instead of using a column.
   if ((page.viewportSize()?.width ?? 0) >= 640) await expect(board.getByRole("columnheader", { name: "95% interval" })).toBeVisible();
   else await expect(rows.first()).toContainText(/\[\d+\.\d, \d+\.\d\]/);
-  await expect(page.getByRole("contentinfo").getByRole("link", { name: "Developers" })).toBeVisible();
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "For Developers" })).toBeVisible();
   const v4 = rows.filter({ has: page.getByRole("rowheader", { name: /^CountOnce v4($|\s*\d+ photos)/ }) });
   await expect(v4).toHaveCount(1);
   await expect(v4.getByRole("link", { name: "source" })).toHaveAttribute("href", /bench\/sparsecount/);
@@ -114,7 +114,7 @@ test("developers page has quick starts, MCP setup, limits, pricing and licences"
   await expect(page.getByTestId("pricing")).toContainText("Free, with caps");
   await expect(page.getByTestId("licences")).toContainText("CC BY-NC 4.0");
   await expect(page.getByTestId("attribution")).toBeVisible();
-  await page.getByRole("contentinfo").getByRole("link", { name: "Developers" }).click();
+  await page.getByRole("contentinfo").getByRole("link", { name: "For Developers" }).click();
   await expect(page).toHaveURL(/\/developers$/);
 });
 
@@ -124,11 +124,44 @@ test("header: three zones, research highlighted on /research, and a footer with 
   // Phones fold the section links behind a Menu button.
   if (isMobile) await banner.getByRole("button", { name: "Menu" }).click();
   const main = banner.getByRole("navigation", { name: isMobile ? "Menu" : "Main" });
-  for (const name of ["How it works", "Research", "Developers"]) await expect(main.getByRole("link", { name })).toBeVisible();
+  for (const name of ["Home", "How it works", "Research", "For Developers"]) await expect(main.getByRole("link", { name, exact: true })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Home", exact: true })).not.toHaveAttribute("aria-current", "page");
   await expect(main.getByRole("link", { name: "Research" })).toHaveAttribute("aria-current", "page");
   await expect(banner.getByRole("link", { name: "CountOnce home" })).toHaveAttribute("href", "/");
   if (!isMobile) await expect(banner.getByRole("link", { name: /try demo/i })).toHaveAttribute("href", "/demo/fruitnerf-tree-01");
   const footer = page.getByRole("contentinfo");
-  await expect(footer.getByTestId("film-disclaimer")).toContainText("atmospheric intro");
+  await expect(footer.getByTestId("film-disclaimer")).toContainText("AI-rendered studio illustration");
+  // Utility row: about, support, privacy and the two profiles, which open in a new tab.
+  const utility = footer.getByTestId("footer-utility");
+  await expect(utility.getByRole("link", { name: "About & Works Cited" })).toHaveAttribute("href", "/about");
+  await expect(utility.getByRole("link", { name: "Support" })).toHaveAttribute("href", "/about#support");
+  await expect(utility.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
+  const linkedin = utility.getByRole("link", { name: /LinkedIn/ });
+  await expect(linkedin).toHaveAttribute("href", "https://www.linkedin.com/in/shreevbabu");
+  await expect(linkedin).toHaveAttribute("target", "_blank");
+  await expect(linkedin).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(footer.getByTestId("footer-wordmark")).toBeVisible();
+  // The header's right side: GitHub and LinkedIn open in a new tab, Try demo goes to the real run.
+  if (!isMobile) {
+    const hl = banner.getByRole("link", { name: /LinkedIn/ });
+    await expect(hl).toHaveAttribute("href", "https://www.linkedin.com/in/shreevbabu");
+    await expect(hl).toHaveAttribute("rel", "noopener noreferrer");
+    await expect(banner.getByRole("link", { name: /GitHub/ })).toHaveAttribute("href", /github\.com\/shreev2703\/countonce/);
+  }
   await expect(footer.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "Research" })).toHaveAttribute("href", "/research");
+});
+
+test("about: author, method history, works cited with licences, and one support path shared with privacy", async ({ page }) => {
+  await page.goto("/about");
+  for (const id of ["author", "how-it-was-built", "works-cited", "support"]) await expect(page.locator(`#${id}`)).toHaveCount(1);
+  const author = page.locator("#author");
+  await expect(author).toContainText("Shreevatson Babu Sreegeetha");
+  await expect(author).toContainText("Cal Poly");
+  await expect(author.getByRole("link", { name: /LinkedIn/ })).toHaveAttribute("href", "https://www.linkedin.com/in/shreevbabu");
+  const cited = page.locator("#works-cited");
+  for (const work of ["FruitNeRF", "VGGT", "DINOv2", "CountGD++", "MapAnything", "SparseCount"]) await expect(cited).toContainText(work);
+  await expect(page.getByTestId("noncommercial-note")).toContainText("CC BY-NC 4.0");
+  // Privacy points its questions at the same support section.
+  await page.goto("/privacy");
+  await expect(page.locator("#contact").getByRole("link", { name: /support/i }).first()).toHaveAttribute("href", "/about#support");
 });

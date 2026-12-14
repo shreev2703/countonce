@@ -1,6 +1,6 @@
 # WORKFLOW GATES
 
-Two mandatory rules for every future milestone. See also [PLAN](PLAN.md), [DEVIATIONS](DEVIATIONS.md).
+Two mandatory rules for every future milestone. See also [PLAN](archive/PLAN.md), [DEVIATIONS](DEVIATIONS.md).
 
 ## 1. Bug-Fix Gate (`how` -> `why`)
 

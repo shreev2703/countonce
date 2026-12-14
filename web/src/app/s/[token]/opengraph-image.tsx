@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+
 import { ImageResponse } from "next/og";
 
 import { sceneMap } from "@/lib/result-view/live";
@@ -13,10 +16,14 @@ export default async function Image({ params }: { params: Promise<{ token: strin
   const r = v?.result;
   const map = r ? sceneMap(r, null) : null;
   const fill = { seen_once: "#f59e0b", weak: "#eab308", solid: "#4ade80" } as const;
+  const mark = `data:image/png;base64,${(await readFile(join(process.cwd(), "public/brand/logo-mark-512.png"))).toString("base64")}`;
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#0f172a", color: "white", padding: 72, fontFamily: "sans-serif" }}>
-        <div style={{ display: "flex", fontSize: 36, opacity: 0.8 }}>CountOnce</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 36, opacity: 0.9 }}>
+          <img src={mark} width={64} height={64} alt="" />
+          CountOnce
+        </div>
         {r ? (
           <div style={{ display: "flex", flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", flexDirection: "column" }}>

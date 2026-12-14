@@ -2,7 +2,7 @@
 
 A senior-engineer read of the real code on `overnight/20261211`: what is solid, the single weakest link, the
 numerical and systems flaws, and what to freeze or prune. Every claim names a file. Related:
-[V4_K20_DIAGNOSIS](V4_K20_DIAGNOSIS.md), [ABLATIONS_V6](ABLATIONS_V6.md), [TOP1_PROGRESS](TOP1_PROGRESS.md).
+[V4_K20_DIAGNOSIS](V4_K20_DIAGNOSIS.md), [ABLATIONS_V6](ABLATIONS_V6.md), [TOP1_PROGRESS](archive/TOP1_PROGRESS.md).
 
 ## Verdict in one paragraph
 
@@ -87,7 +87,7 @@ and collections. They are tested and documented; growing them adds surface witho
   in the current directory. Delete it, and default to a state dir (`runs/jobs.db`).
 - `docs/design-refs/qa-2026-12-11/` and `qa-2026-12-12/` (90 tracked PNGs; `docs/design-refs` is 49 MB of a 134 MB
   `.git`): superseded by `top1-2026-12-12/after/`. `git rm -r` them (history keeps them).
-- `docs/UI_BRIEF.md` drift: it exists only uncommitted in `~/countonce-ui/docs/`, while `docs/TOP_1_PERCENT_ROADMAP.md`
+- `docs/UI_BRIEF.md` drift: it exists only uncommitted in `~/countonce-ui/docs/`, while `docs/archive/TOP_1_PERCENT_ROADMAP.md`
   §3 is the committed source. Treat the roadmap as canonical and delete the copy.
 - `TASKS_LANE_A.md`, `TASKS_LANE_B.md`: stale per MORNING_SUMMARY ("still show some of these unticked"). Move to
   `docs/archive/`.

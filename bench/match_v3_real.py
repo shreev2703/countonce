@@ -15,8 +15,12 @@ import csv
 import json
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
+
+if TYPE_CHECKING:
+    from bench.sweep import BenchConfig
 
 OUT = Path("results/match_v3_real")
 RUNS = OUT / "v3_runs.csv"
@@ -25,7 +29,7 @@ METHOD = "co_v3_vggt"
 V4_SWEEP = Path("results/pivot_a_v4/sweep.csv")
 
 
-def bench_config():  # type: ignore[no-untyped-def]
+def bench_config() -> BenchConfig:
     from bench.sweep import BenchConfig
 
     return BenchConfig.model_validate(
@@ -83,16 +87,17 @@ def report() -> int:
     for k in (3, 5, 10, 20):
         per = {m: scene_mean(rows, m, k, _ape) for m in (V2, V4, METHOD)}
         scenes = sorted(set.intersection(*(set(v) for v in per.values())))
-        row: dict[str, object] = {"k": k, "n_scenes": len(scenes)}
+        row: dict[str, float] = {"k": k, "n_scenes": len(scenes)}
         for m, tag in ((V2, "v2"), (V4, "v4"), (METHOD, "v3")):
             vals = np.array([per[m][s] for s in scenes])
-            lo, hi = scene_bootstrap_ci(vals)
-            row[f"mape_{tag}"], row[f"ci_lo_{tag}"], row[f"ci_hi_{tag}"] = vals.mean(), lo, hi
+            lo, hi = scene_bootstrap_ci(vals.tolist())
+            row[f"mape_{tag}"] = float(vals.mean())
+            row[f"ci_lo_{tag}"], row[f"ci_hi_{tag}"] = lo, hi
         for m, tag in ((V2, "v2"), (V4, "v4")):
             d = np.array([per[METHOD][s] - per[m][s] for s in scenes])
-            lo, hi = scene_bootstrap_ci(d)
+            lo, hi = scene_bootstrap_ci(d.tolist())
             row[f"diff_v3_minus_{tag}"], row[f"diff_ci_lo_{tag}"], row[f"diff_ci_hi_{tag}"] = (
-                d.mean(),
+                float(d.mean()),
                 lo,
                 hi,
             )

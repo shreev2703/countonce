@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 import numpy as np
 from PIL import Image
@@ -109,8 +109,10 @@ class OpenCVRegionDetector:
                     str(self.model_path), "", (320, 320), self.score_threshold
                 )
             else:
-                # cv2 5.x stubs omit CascadeClassifier, though it still exists at runtime.
-                clf = cv2.CascadeClassifier(str(self.model_path))
+                # Some cv2 stubs omit CascadeClassifier though it exists at runtime; going
+                # through Any type-checks against every OpenCV version without an ignore.
+                cv2_any: Any = cv2
+                clf = cv2_any.CascadeClassifier(str(self.model_path))
                 if clf.empty():
                     raise ValueError(f"could not load cascade: {self.model_path}")
                 self._model = clf

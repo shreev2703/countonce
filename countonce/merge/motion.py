@@ -1,4 +1,4 @@
-"""Dynamic-object residual filter (docs/PLAN.md §8.3b, §9.6).
+"""Dynamic-object residual filter (docs/archive/PLAN.md §8.3b, §9.6).
 
 VGGT assumes a static scene, so an object that moves between views is lifted to a different
 3D position per view and is counted once per position (a "ghost" duplicate).

@@ -1,4 +1,4 @@
-"""Cycle-consistent synchronization baseline (docs/PLAN.md §9.3 item 9, §10).
+"""Cycle-consistent synchronization baseline (docs/archive/PLAN.md §9.3 item 9, §10).
 
 Pairwise matches are built per pair of frames from v2's geometric cost (symmetric
 reprojection error, optional appearance gate) and a per-pair Hungarian assignment. These

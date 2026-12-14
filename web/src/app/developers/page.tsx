@@ -7,7 +7,7 @@ import { ReplaySandbox } from "@/components/developers/replay-sandbox";
 import { loadTraces } from "@/lib/developers/trace";
 
 export const metadata: Metadata = {
-  title: "Developers · CountOnce",
+  title: "For Developers · CountOnce",
   description:
     "Count objects from photos with the CountOnce API or the MCP server: quick start, limits and licences.",
 };
@@ -106,7 +106,7 @@ function Section({
 export default function Developers() {
   return (
     <PageShell bleed>
-      <DarkIntro eyebrow="API · MCP · Replay" title="Developers">
+      <DarkIntro eyebrow="API · MCP · Replay" title="For Developers">
         Send a few photos of one scene and get back one count, with a range and
         warnings. The same service is available as a REST API and as an MCP tool
         for assistants such as Claude Desktop.

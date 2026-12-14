@@ -1,5 +1,5 @@
 /**
- * Zod mirror of `countonce/schemas/__init__.py` (docs/PLAN.md 8.10, 17.9).
+ * Zod mirror of `countonce/schemas/__init__.py` (docs/archive/PLAN.md 8.10, 17.9).
  *
  * `result.json` / `markers.json` carry `schema_version`. `parseResult` / `parseMarkers` pick the
  * schema for that version, upgrade older documents the same way the backend does, and always

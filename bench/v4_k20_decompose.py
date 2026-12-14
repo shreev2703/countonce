@@ -203,9 +203,9 @@ def main(argv: list[str] | None = None) -> int:
     for r in out:
         if r["sample"] == "mean":
             print({c: r[c] for c in r if c not in ("sample",)})
-    for a in agg:
-        if a["scene_id"] == "ALL":
-            print(a)
+    for ag in agg:
+        if ag["scene_id"] == "ALL":
+            print(ag)
     return 0
 
 

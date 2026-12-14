@@ -105,6 +105,8 @@ export interface ViewerProps {
   refusalsShown?: number;
   /** Brighten every camera node (the simulation's Capture beat). */
   camerasLit?: boolean;
+  /** Pulse the focused object's sightlines (the simulation's active step). Ignored under reduced motion. */
+  pulseRays?: boolean;
   /** Stop rendering (the canvas is off screen). */
   paused?: boolean;
   /** Pixels of the canvas's right edge covered by a panel: the view centres on what is left. */
@@ -588,17 +590,29 @@ function PxLabel({ at, text, color }: { at: Vec3; text: string; color: string })
  * Lines from each observing camera to the triangulated centroid (solid), and to the best refused
  * candidates (dashed red: camera to where that sighting lifted to, then to the centroid).
  */
-function Sightlines({ proof, cameras, refusals = REFUSED_DRAWN }: { proof: ObjectProof; cameras: CameraPose[]; refusals?: number }) {
+function Sightlines({ proof, cameras, refusals = REFUSED_DRAWN, pulse = false }: { proof: ObjectProof; cameras: CameraPose[]; refusals?: number; pulse?: boolean }) {
   const byView = new Map(cameras.map((c) => [c.view, c]));
+  const group = useRef<THREE.Group>(null);
+  // Pulse: line width and opacity breathe together, written to the line materials per frame.
+  useFrame(({ clock }) => {
+    group.current?.traverse((o) => {
+      const m = (o as THREE.Mesh).material as (THREE.Material & { linewidth?: number }) | undefined;
+      if (!m || m.linewidth === undefined) return;
+      const base = (o.userData.baseWidth ??= m.linewidth) as number;
+      const k = pulse ? 0.5 + 0.5 * Math.sin(clock.elapsedTime * 5) : 0;
+      m.linewidth = base * (1 + 0.7 * k);
+      m.opacity = pulse ? 0.55 + 0.45 * k : 1;
+    });
+  });
   const along = (from: Vec3, to: Vec3, t: number): Vec3 => [0, 1, 2].map((k) => from[k]! + (to[k]! - from[k]!) * t) as Vec3;
   return (
-    <group>
+    <group ref={group}>
       {proof.observations.map((o, i) => {
         const cam = byView.get(o.view);
         if (!cam) return null;
         return (
           <group key={o.det}>
-            <Line points={[cam.center, proof.centroid]} color={INLIER_COLOR} lineWidth={2} />
+            <Line points={[cam.center, proof.centroid]} color={INLIER_COLOR} lineWidth={2} transparent />
             {o.errorPx !== null && <PxLabel at={along(cam.center, proof.centroid, 0.3 + (i % 3) * 0.12)} text={`${o.errorPx.toFixed(1)} px`} color={INLIER_COLOR} />}
           </group>
         );
@@ -608,7 +622,7 @@ function Sightlines({ proof, cameras, refusals = REFUSED_DRAWN }: { proof: Objec
         if (!cam || !r.otherXyz) return null;
         return (
           <group key={r.other}>
-            <Line points={[cam.center, r.otherXyz, proof.centroid]} color={REFUSED_COLOR} lineWidth={1.2} dashed dashSize={0.04} gapSize={0.025} />
+            <Line points={[cam.center, r.otherXyz, proof.centroid]} color={REFUSED_COLOR} lineWidth={1.2} dashed dashSize={0.04} gapSize={0.025} transparent />
             <PxLabel at={along(cam.center, r.otherXyz, 0.3 + i * 0.22)} text={`refused ${r.reprojectionPx.toFixed(0)} px`} color={REFUSED_COLOR} />
           </group>
         );
@@ -876,7 +890,7 @@ export default function Viewer(props: ViewerProps) {
             <CameraNode key={c.view} cam={c} size={est.ring.radius * 0.016} lit={props.camerasLit ?? false} onSelect={() => props.onSelectCamera(c.view)} />
           ),
         )}
-      {proof && <Sightlines proof={proof} cameras={cameras} refusals={refusalsShown} />}
+      {proof && <Sightlines proof={proof} cameras={cameras} refusals={refusalsShown} pulse={(props.pulseRays ?? false) && !props.reducedMotion} />}
       {ghost && cameras[0] && <GhostCamera ghost={ghost} like={cameras[0]} depth={frustumDepth} />}
       {!proof &&
         lineMarker &&

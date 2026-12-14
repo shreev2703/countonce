@@ -1,4 +1,4 @@
-"""Strict, versioned wire schemas (docs/PLAN.md section 8.10).
+"""Strict, versioned wire schemas (docs/archive/PLAN.md section 8.10).
 
 Every persisted ``result.json`` / ``markers.json`` carries ``schema_version``.
 Readers accept every older version through the ``UPGRADERS`` registry, so old

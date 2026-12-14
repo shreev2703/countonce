@@ -18,7 +18,7 @@ test("the film stays scroll-driven under reduced motion, without smooth scrollin
   const runway = await page.evaluate(() => document.querySelector<HTMLElement>("[data-hero-track]")!.offsetHeight - innerHeight);
   await page.evaluate((y) => window.scrollTo(0, y), Math.round(runway * 0.62));
   await expect(chips.getByRole("button", { name: /Merge/ })).toHaveAttribute("aria-current", "step");
-  await expect(hero.getByTestId("hero-telemetry")).toContainText(/sightings|unique/);
+  await expect(hero.getByTestId("hero-telemetry")).toContainText("counted once");
   // Chips jump at once instead of gliding.
   await chips.getByRole("button", { name: /Detect/ }).click();
   await expect(chips.getByRole("button", { name: /Detect/ })).toHaveAttribute("aria-current", "step");

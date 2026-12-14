@@ -1,12 +1,15 @@
 "use client";
 
 /**
- * The floating three-zone header: page links left, wordmark centre, GitHub and Try demo right.
+ * The floating header, anchored left: `[mark] CountOnce` (the Home link) and the page links, then
+ * GitHub, LinkedIn and Try demo on the right. Below `lg` the links fold behind a Menu button.
  *
  * It reads the section under it. Over a dark opener (the home film, a page's dark intro: any
  * `[data-nav-opener]`) it is fully transparent with no border; anywhere else a thin frosted surface
- * fades in, dark or light to match the nearest `[data-nav-theme]`. Past the opener it hides on
- * scroll down and glides back on scroll up. One passive scroll listener, work batched into a frame.
+ * fades in, dark or light to match the nearest `[data-nav-theme]`. Opener text marked
+ * `[data-nav-text]` that scrolls up under the bar also brings the frosted surface in, so the hero's
+ * last lines never run into the links. Past the opener it hides on scroll down and glides back on
+ * scroll up. One passive scroll listener, work batched into a frame.
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -15,15 +18,29 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 import { AuthNav } from "./auth-nav";
+import { BrandMark } from "./brand-mark";
 
 export const GITHUB = "https://github.com/shreev2703/countonce";
+export const LINKEDIN = "https://www.linkedin.com/in/shreevbabu";
 export const TRY_DEMO = "/demo/fruitnerf-tree-01";
 
 export const NAV = [
+  { href: "/", label: "Home", match: [] },
   { href: "/how-it-works", label: "How it works", match: ["/how-it-works"] },
   { href: "/research", label: "Research", match: ["/research"] },
-  { href: "/developers", label: "Developers", match: ["/developers"] },
+  { href: "/developers", label: "For Developers", match: ["/developers"] },
 ] as const;
+
+/** True when visible opener text (hero copy, a dark intro's title) sits under the bar. */
+function textUnderBar(barBottom: number): boolean {
+  for (const n of document.querySelectorAll<HTMLElement>("[data-nav-opener] [data-nav-text]")) {
+    const r = n.getBoundingClientRect();
+    if (r.bottom <= 0 || r.top >= barBottom || r.height === 0) continue;
+    const cs = getComputedStyle(n);
+    if (cs.visibility !== "hidden" && Number.parseFloat(cs.opacity) > 0.05) return true;
+  }
+  return false;
+}
 
 type Surface = "clear" | "dark" | "light";
 
@@ -50,11 +67,13 @@ export function SiteHeader({ auth = true, base = "light", start }: { auth?: bool
       const under = document.elementsFromPoint(window.innerWidth / 2, probe).find((n) => !el.contains(n));
       const opener = under?.closest<HTMLElement>("[data-nav-opener]");
       const theme = under?.closest<HTMLElement>("[data-nav-theme]")?.dataset.navTheme;
-      const next: Surface = opener ? "clear" : theme === "dark" ? "dark" : theme === "light" ? "light" : base;
+      // An opener only keeps the bar clear while none of its text is scrolling under the links.
+      const clear = !!opener && !textUnderBar(el.offsetHeight);
+      const next: Surface = clear ? "clear" : theme === "dark" ? "dark" : theme === "light" ? "light" : base;
       setSurface(next);
       const dy = y - lastY;
       if (Math.abs(dy) > 4) {
-        setHidden(!opener && dy > 0 && y > 160);
+        setHidden(!clear && dy > 0 && y > 160);
         lastY = y;
       }
     };
@@ -72,7 +91,8 @@ export function SiteHeader({ auth = true, base = "light", start }: { auth?: bool
   }, [base, path]);
 
   const dark = surface !== "light";
-  const active = (match: readonly string[]) => match.some((m) => path === m || path.startsWith(`${m}/`));
+  const active = (href: string, match: readonly string[]) =>
+    href === "/" ? path === "/" : match.some((m) => path === m || path.startsWith(`${m}/`));
 
   return (
     <header
@@ -82,32 +102,37 @@ export function SiteHeader({ auth = true, base = "light", start }: { auth?: bool
       className={cn("site-nav", dark ? "theme-film" : "")}
     >
       <div className="site-nav-bar">
-        <nav aria-label="Main" className="site-nav-links">
-          {NAV.map((l) => (
-            <Link key={l.href} href={l.href} aria-current={active(l.match) ? "page" : undefined} className="site-nav-link">
-              {l.label}
-            </Link>
-          ))}
-        </nav>
-        <Link href="/" aria-label="CountOnce home" className="site-wordmark">
-          <span aria-hidden className="site-wordmark-dot" />
-          CountOnce
-        </Link>
+        <div className="site-nav-left">
+          <Link href="/" aria-label="CountOnce home" className="site-wordmark">
+            <BrandMark className="site-wordmark-mark" />
+            CountOnce
+          </Link>
+          <nav aria-label="Main" className="site-nav-links">
+            {NAV.map((l) => (
+              <Link key={l.href} href={l.href} aria-current={active(l.href, l.match) ? "page" : undefined} className="site-nav-link">
+                {l.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
         <div className="site-nav-right">
           {auth && (
             <div className="site-nav-auth">
               <AuthNav />
             </div>
           )}
-          <a href={GITHUB} className="site-nav-link max-md:hidden">
+          <a href={GITHUB} className="site-nav-link max-lg:hidden">
             GitHub
           </a>
-          <Link href={TRY_DEMO} className="site-nav-link site-nav-cta max-md:hidden">
+          <a href={LINKEDIN} target="_blank" rel="noopener noreferrer" className="site-nav-link max-lg:hidden">
+            LinkedIn
+          </a>
+          <Link href={TRY_DEMO} className="site-nav-link site-nav-cta max-lg:hidden">
             Try demo
           </Link>
           <button
             type="button"
-            className="site-nav-link md:hidden"
+            className="site-nav-link lg:hidden"
             aria-expanded={open}
             aria-controls="site-menu"
             onClick={() => setOpenAt(open ? null : path)}
@@ -117,13 +142,16 @@ export function SiteHeader({ auth = true, base = "light", start }: { auth?: bool
         </div>
       </div>
       {open && (
-        <nav id="site-menu" aria-label="Menu" className="site-menu md:hidden">
+        <nav id="site-menu" aria-label="Menu" className="site-menu lg:hidden">
           {NAV.map((l) => (
-            <Link key={l.href} href={l.href} aria-current={active(l.match) ? "page" : undefined}>
+            <Link key={l.href} href={l.href} aria-current={active(l.href, l.match) ? "page" : undefined}>
               {l.label}
             </Link>
           ))}
           <a href={GITHUB}>GitHub</a>
+          <a href={LINKEDIN} target="_blank" rel="noopener noreferrer">
+            LinkedIn
+          </a>
           <Link href={TRY_DEMO} className="site-nav-cta">
             Try demo
           </Link>

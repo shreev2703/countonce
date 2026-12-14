@@ -15,7 +15,8 @@ import { PivotFinding, PivotHeat, PivotTracking } from "@/components/benchmark/p
 import { PreFixNotice } from "@/components/benchmark/prefix-notice";
 import { MatchedSynth } from "@/components/benchmark/matched-synth";
 import { loadErrorViews, loadFuji, loadLeaderboard, loadSynth, loadSynthPooled } from "@/lib/benchmark";
-import { pct, pivotRows } from "@/lib/pivot-a";
+import { byKSeries } from "@/components/research/by-k-chart";
+import { pct, pivotA, pivotRows } from "@/lib/pivot-a";
 
 export const metadata: Metadata = {
   title: "Research · CountOnce",
@@ -64,7 +65,7 @@ const PARTS = [
   ["overview", "Overview"],
   ["benchmarks", "Benchmarks"],
   ["failure-autopsy", "Failure autopsy"],
-  ["limitations", "Limitations"],
+  ["limitations", "Limits & next steps"],
 ] as const;
 
 /** Numbered part heading, the same rhythm as the home page's section openers. */
@@ -93,6 +94,26 @@ export default function Research() {
   const ks = fuji ? [...new Set(fuji.cells.filter((c) => c.metric === "mae").map((c) => c.k))].sort((a, b) => a - b) : [];
   const cell = (m: string, k: number) => fuji?.cells.find((c) => c.method === m && c.k === k && c.metric === "mae");
   const best = (k: number) => Math.min(...METHODS.map(([m]) => cell(m, k)?.estimate ?? Infinity));
+
+  // Where the engine stands today: the headline numbers and our own gate, each from a committed file.
+  const pooled = loadSynthPooled();
+  const synthMape = (m: string) => pooled?.get(m)?.mape;
+  const nSynth = pooled?.get("countonce-v4")?.nScenes;
+  const at = (k: string) => pivotA.by_k[k]!.mape;
+  const chartKs = byKSeries().ks;
+  const bestK = chartKs.reduce((a, b) => (at(String(a)).co_v4_vggt! <= at(String(b)).co_v4_vggt! ? a : b));
+  const lastK = chartKs[chartKs.length - 1]!;
+  const standing = [
+    { value: pct(at(String(bestK)).co_v4_vggt!), text: `CountOnce v4's lowest count error, reached at ${bestK} photos.`, src: "results/pivot_a_v4/finding.json" },
+    { value: pct(at(String(lastK)).co_v4_vggt!), text: `At ${lastK} photos the error climbs again: past ${bestK}, more photos make v4 worse.`, src: "results/pivot_a_v4/finding.json" },
+    synthMape("countonce-v4") !== undefined && synthMape("baseline-max") !== undefined
+      ? {
+          value: `${synthMape("countonce-v4")!.toFixed(1)}%`,
+          text: `v4 on the matched ${nSynth} synthetic scenes, against ${synthMape("baseline-max")!.toFixed(1)}% for simply taking the biggest single-photo count (${synthMape("countonce-v4-knowncam")?.toFixed(1)}% when v4 is given the true cameras).`,
+          src: "bench/sparsecount/submissions/synth_only_pooled.csv",
+        }
+      : null,
+  ].filter(Boolean) as { value: string; text: string; src: string }[];
 
   return (
     <PageShell bleed>
@@ -300,7 +321,31 @@ export default function Research() {
           </section>
 
           <section id="limitations" aria-labelledby="limitations-title" className="research-part">
-            <Part n={4} id="limitations" title="Limitations and what is next" />
+            <Part n={4} id="limitations" title="Current Limits & Next Engineering Steps">
+              Where the engine stands against the bar we set ourselves, what it cannot do yet, and what comes next.
+            </Part>
+            <dl className="statements mt-12" data-testid="bench-kpis">
+              {standing.map((f) => (
+                <div key={f.text} className="statement">
+                  <dt className="statement-num tabular">{f.value}</dt>
+                  <dd className="statement-text">
+                    {f.text}
+                    <Cite files={f.src} />
+                  </dd>
+                </div>
+              ))}
+              <div className="statement" data-testid="gate-ga">
+                <dt className="statement-num">Not met</dt>
+                <dd className="statement-text">
+                  <span className="font-medium text-ink">Gate G-A.</span> Our own bar for the engine: no worse at 20 photos than at 10,
+                  and better than summing or taking the max from 5 photos on.
+                </dd>
+              </div>
+            </dl>
+            <p className="caption mt-6 max-w-3xl" data-testid="roadmap-note">
+              Real photos are measured on fruit trees only. Shelves, boxes and row crops are next and not yet measured; six
+              non-fruit domains are measured in simulation only.
+            </p>
             <LimitsBox className="mt-12" headingClassName="subhead" />
             <section aria-label="Next steps" className="mt-16">
               <h3 className="subhead">Next</h3>

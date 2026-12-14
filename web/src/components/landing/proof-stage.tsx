@@ -14,14 +14,19 @@
  *                   into objects and the counter locks at the run's count
  * Every number shown is read from the run; nothing here is invented or re-scored.
  *
+ * The chapters follow the page scroll: as the stage moves through the viewport the tour advances
+ * 01 to 04 (one passive scroll listener, read in a frame; React state changes only when the chapter
+ * does). Clicking a chapter holds it until the visitor scrolls into another chapter's band, and
+ * "Try it now" hands the scene over at once. The active chapter's sightlines and crops pulse.
+ *
  * The canvas renders only near the viewport and takes pointer input only after "Try it now", so the
- * page keeps scrolling on every device. Reduced motion: no orbit, the tour opens on its last step
- * and only moves when a chapter is chosen.
+ * page keeps scrolling on every device. Reduced motion: no orbit, no pulse, and the tour opens on its
+ * last step and only moves when a chapter is chosen.
  */
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import type { ViewCommand } from "@/components/result-view/viewer";
 import { PhotoCrop } from "@/components/result-view/photo-crop";
@@ -41,8 +46,20 @@ const Viewer = dynamic(() => import("@/components/result-view/viewer"), {
 const NO_OUTLIERS = new Set<number>();
 
 export const CHAPTERS = ["Capture", "Detect", "Triangulate", "Verify"] as const;
-/** How long each chapter holds in the guided loop. */
-const CHAPTER_MS = [3600, 3600, 4600, 6400];
+
+/**
+ * Scroll progress through the stage, 0..1: 0 when its top reaches 65% of the viewport height, 1 when
+ * its bottom reaches the bottom of the viewport. Pure, so the mapping is unit-tested.
+ */
+export function stageProgress(top: number, height: number, viewport: number): number {
+  const span = Math.max(1, height - 0.35 * viewport);
+  return Math.min(1, Math.max(0, (0.65 * viewport - top) / span));
+}
+
+/** The chapter whose band contains scroll progress `p` (four equal bands). */
+export function chapterAt(p: number): number {
+  return Math.min(CHAPTERS.length - 1, Math.floor(p * CHAPTERS.length));
+}
 
 function StageLoading({ text }: { text: string }) {
   return (
@@ -114,12 +131,42 @@ export function ProofStage({
   /** Reduced motion opens the tour on its last chapter and holds there until one is chosen. */
   const shown = reduced && touring ? CHAPTERS.length - 1 : chapter;
 
-  // The guided loop: advances while the stage is on screen and nobody has taken over.
+  /** The chapter band the stage is in right now (read synchronously, so a click never races a frame). */
+  const bandNow = useCallback(() => {
+    const el = root.current;
+    if (!el) return 0;
+    const r = el.getBoundingClientRect();
+    return chapterAt(stageProgress(r.top, r.height, window.innerHeight));
+  }, []);
+  /** The band a chapter was clicked in; scroll takes the tour back once it leaves that band. */
+  const heldIn = useRef<number | null>(null);
+
+  // The tour follows the scroll until "Try it now".
   useEffect(() => {
-    if (!touring || live || !pts.data || !onScreen || reduced) return;
-    const t = window.setTimeout(() => setChapter((c) => (c + 1) % CHAPTERS.length), CHAPTER_MS[chapter]);
-    return () => window.clearTimeout(t);
-  }, [chapter, touring, live, pts.data, onScreen, reduced]);
+    if (live || reduced) return;
+    let raf = 0;
+    const read = () => {
+      raf = 0;
+      const band = bandNow();
+      if (heldIn.current !== null) {
+        if (band === heldIn.current) return;
+        heldIn.current = null;
+        setTouring(true);
+      }
+      setChapter((c) => (c === band ? c : band));
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(read);
+    };
+    read();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [live, reduced, bandNow]);
 
   // Each chapter's merge state: sightings apart, then collapsing into objects once the refused
   // sightline has been seen in Verify.
@@ -133,6 +180,7 @@ export function ProofStage({
   }, [shown, live, pts.data, reduced, merge]);
 
   const pickChapter = (c: number) => {
+    heldIn.current = bandNow();
     setTouring(false);
     setChapter(c);
   };
@@ -146,9 +194,10 @@ export function ProofStage({
     setSelected(shown >= 2 && merged ? merged.id : (selected ?? merged?.id ?? null));
   };
   const replay = () => {
+    heldIn.current = null;
     setLive(false);
     setTouring(true);
-    setChapter(0);
+    setChapter(reduced ? 0 : bandNow());
     setMode("sightings");
     setHover(null);
     setCamera(null);
@@ -256,6 +305,7 @@ export function ProofStage({
                   autoRotate={!live && !reduced}
                   camerasLit={!live && shown === 0}
                   refusalsShown={refusalsShown}
+                  pulseRays={!live && shown >= 2}
                   frustumScale={1.6}
                   paused={!onScreen}
                 />
@@ -274,13 +324,19 @@ export function ProofStage({
           {/* Tour: chapter steps and what this chapter shows. */}
           {!live && (
             <div className="stage-tour">
-              <ol className="stage-chapters" aria-label="Simulation chapters">
+              <ol
+                className="stage-chapters"
+                aria-label="Simulation chapters"
+                data-testid="stage-chapters"
+                style={{ "--stage-step": shown / (CHAPTERS.length - 1) } as CSSProperties}
+              >
                 {CHAPTERS.map((c, i) => (
                   <li key={c}>
                     <button
                       type="button"
                       data-testid={`stage-chapter-${i + 1}`}
                       aria-current={shown === i ? "step" : undefined}
+                      data-done={i < shown ? "true" : undefined}
                       onClick={() => pickChapter(i)}
                       className="stage-chapter"
                     >
@@ -290,7 +346,8 @@ export function ProofStage({
                   </li>
                 ))}
               </ol>
-              <p className="stage-caption" aria-live="polite" data-testid="stage-caption">
+              <p key={shown} className="stage-caption" aria-live="polite" data-testid="stage-caption">
+                <span className="stage-caption-step tabular">0{shown + 1}</span>
                 {chapterText?.[shown] ?? caption[shown]}
               </p>
             </div>
@@ -391,7 +448,11 @@ export function ProofStage({
                           setCamera(c.view);
                           run("camera", c.view);
                         }}
-                        className={cn("stage-crop", c.tone === "kept" ? "ring-emerald/50" : "ring-coral/50")}
+                        className={cn(
+                          "stage-crop",
+                          c.tone === "kept" ? "ring-emerald/50" : "ring-coral/50",
+                          !live && ((shown === 2 && c.tone === "kept") || (shown === 3 && c.tone === "refused")) && "stage-crop-pulse",
+                        )}
                         aria-label={`Photo ${c.view + 1}, ${c.tone === "kept" ? "kept" : "refused"} sighting, ${c.note}. Stand where it was taken.`}
                       >
                         <PhotoCrop src={src} uv={c.uv} width={cam.width} height={cam.height} tone={c.tone} />

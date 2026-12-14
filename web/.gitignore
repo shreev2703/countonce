@@ -9,3 +9,6 @@ coverage/
 
 # Previous hero film kept for comparison (the source film is ignored at the repo root)
 public/hero/hero.prev.mp4
+
+# Written and re-added by `next dev` (Next.js agent rules); local only
+AGENTS.md

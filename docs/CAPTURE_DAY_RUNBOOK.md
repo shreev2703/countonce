@@ -3,7 +3,7 @@
 The one page to follow on the day you shoot your own scenes. How to shoot and hand-count is in
 [CAPTURE_GUIDE](CAPTURE_GUIDE.md); this page is the order of operations and the commands, from
 an empty `data/scenes/` to a scored G-C table. Related: [GATES](GATES.md), [INTERVIEWS](INTERVIEWS.md),
-[TOP1_PROGRESS](TOP1_PROGRESS.md).
+[TOP1_PROGRESS](archive/TOP1_PROGRESS.md).
 
 **Why this day matters.** Every real-data number so far comes from 9 FruitNeRF trees that v4 was also
 tuned on (leave-one-scene-out only). Your captures are the first real scenes the engine has never seen,

@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use CountOnce, please cite it as below."
+title: "CountOnce: counting objects in 3D from a few photos, without counting any object twice"
+type: software
+authors:
+  - family-names: "Babu Sreegeetha"
+    given-names: "Shreevatson"
+    affiliation: "California Polytechnic State University, San Luis Obispo"
+repository-code: "https://github.com/shreev2703/countonce"
+license: Apache-2.0
+version: "0.1.0"
+abstract: >-
+  A research prototype that counts static objects from a handful of ordinary photos by placing
+  every detection in one reconstructed 3D scene, so an object seen in several photos is counted
+  once, with the geometry behind every merge kept for inspection. Model weights it uses carry
+  their own licences (VGGT-1B is CC BY-NC 4.0, non-commercial only); see docs/MODEL_CARD.md.
+keywords:
+  - object counting
+  - multi-view geometry
+  - 3D reconstruction
+  - computer vision

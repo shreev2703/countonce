@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="480" height="480">
+  <!-- CountOnce mark, vectorised from logo-mark.png: silver viewfinder, three squares from cobalt to lit cyan. For dark grounds. -->
+  <defs>
+    <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="0.9"/>
+    </filter>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="0.35"/>
+    </filter>
+  </defs>
+  <g fill="none" stroke-width="0.55" stroke-linecap="square">
+    <path d="M1.3 6.4V1.3h5.1M17.6 1.3h5.1v5.1M22.7 17.6v5.1h-5.1M6.4 22.7H1.3v-5.1" stroke="#ffffff" opacity="0.5" filter="url(#soft)"/>
+    <path d="M1.3 6.4V1.3h5.1M17.6 1.3h5.1v5.1M22.7 17.6v5.1h-5.1M6.4 22.7H1.3v-5.1" stroke="#d9dfeb"/>
+  </g>
+  <rect x="5.2" y="15" width="3.8" height="3.8" fill="#1f4dd7" opacity="0.7" filter="url(#glow)"/>
+  <rect x="5.2" y="15" width="3.8" height="3.8" fill="#1f4dd7"/>
+  <rect x="10.1" y="10.1" width="3.8" height="3.8" fill="#2968e9"/>
+  <rect x="15" y="5.2" width="3.8" height="3.8" fill="#3bb8fa" filter="url(#glow)"/>
+  <rect x="15" y="5.2" width="3.8" height="3.8" fill="#4cc3fb"/>
+</svg>

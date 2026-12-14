@@ -96,6 +96,8 @@ test.describe("viewer polish", () => {
     await page.goto("/demo/tiny");
     const bar = page.getByRole("toolbar", { name: "Viewer controls" });
     await expect(bar).toBeVisible();
+    // Measure rows with the real font: under load the fallback can still be up and wraps the bar.
+    await page.evaluate(() => document.fonts.ready);
     const tops = await bar.locator(":scope > button, :scope > div > button").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
     expect(new Set(tops).size).toBe(1);
     const more = page.getByTestId("toolbar-more");

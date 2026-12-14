@@ -1,4 +1,4 @@
-"""Typed run configuration (docs/PLAN.md section 8.11), loadable from YAML."""
+"""Typed run configuration (docs/archive/PLAN.md section 8.11), loadable from YAML."""
 
 from __future__ import annotations
 

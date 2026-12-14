@@ -48,8 +48,8 @@ for (const vp of VIEWPORTS) {
       const shown = () =>
         page.locator("[data-beat]").evaluateAll((els) => els.filter((e) => getComputedStyle(e).visibility === "visible" && Number(getComputedStyle(e).opacity) > 0.01).map((e) => e.getAttribute("data-beat")));
       const telemetry = page.getByTestId("hero-telemetry");
-      // The readout walks the real run: views, raw sightings, sightings collapsing into objects, the locked count.
-      for (const [f, beat, readout] of [[0.375, "1", "raw sightings"], [0.625, "2", "unique"], [1, "3", "unique"]] as const) {
+      // The readout walks the idea in plain words: the same apples seen again, merged, then the real run below.
+      for (const [f, beat, readout] of [[0.375, "1", "same apples seen again"], [0.625, "2", "counted once"], [1, "3", "real 3D run"]] as const) {
         await scrollHero(page, f);
         await expect(page.locator(`[data-beat="${beat}"]`)).toBeVisible();
         await expect.poll(shown).toEqual([beat]);
@@ -59,7 +59,7 @@ for (const vp of VIEWPORTS) {
       // One call to action on the last beat: down to the 3D stage.
       await expect(page.getByTestId("hero-cta")).toHaveAttribute("href", "#proof-stage");
       // The disclaimer moved to the footer.
-      await expect(page.getByTestId("film-disclaimer")).toContainText("atmospheric intro");
+      await expect(page.getByTestId("film-disclaimer")).toContainText("AI-rendered studio illustration");
       // Frames come straight from /hero, never through the image optimiser.
       expect(frames.some((u) => /\/hero\/frames-(desktop|mobile)\/frame_\d{4}\.webp$/.test(u))).toBe(true);
       expect(frames.filter((u) => u.includes("/_next/image"))).toEqual([]);

@@ -12,13 +12,17 @@ trees; the pre-registered FruitNeRF ablations (docs/ABLATIONS_V6.md) decide.
 
 from __future__ import annotations
 
+import importlib
 import sys
 import time
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 from scipy.spatial.transform import Rotation
+
+from countonce.types import Recon
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "results" / "v6_synthetic"
@@ -36,7 +40,7 @@ ARMS = {
 }
 
 
-def perturb(recon, deg: float, seed: int):
+def perturb(recon: Recon, deg: float, seed: int) -> Recon:
     rng = np.random.default_rng(seed)
     ext = recon.extrinsics.copy()
     for v in range(len(ext)):
@@ -50,13 +54,15 @@ def perturb(recon, deg: float, seed: int):
 
 def main() -> int:
     sys.path.insert(0, str(ROOT / "tests"))
-    from test_triangulate_v4 import lifted_scene, make_recon, objects
+    # tests/ is not a package; load the synthetic-scene helpers from it by name.
+    tv4 = importlib.import_module("test_triangulate_v4")
+    lifted_scene, make_recon, objects = tv4.lifted_scene, tv4.make_recon, tv4.objects
 
     from countonce.io_atomic import atomic_write_csv
     from countonce.merge.triangulate import V4Associator, V4Config
     from countonce.merge.v6 import V6Associator, V6Config
 
-    rows = []
+    rows: list[dict[str, Any]] = []
     for k in KS:
         for sigma in SIGMAS:
             for seed in SEEDS:

@@ -17,9 +17,11 @@
  *  - Reticles, the counter and the beat copy are plain DOM nodes written through refs, and only
  *    `transform` and `opacity` change per frame. React state changes on the four beat boundaries.
  *
- * The film and its reticles are an atmospheric intro (colour-segmented apples in a studio render,
- * scripts/extract-hero-hud.mjs), not pipeline output; the footer says so. The counter's numbers
- * come from the real FruitNeRF tree 1 run and the readout names it.
+ * The film is an AI-rendered studio illustration of the multi-view idea and its reticles are drawn
+ * from colour-segmented apples in that render (scripts/extract-hero-hud.mjs); none of it is pipeline
+ * output. So the overlay carries no real-run numbers: the readout is labelled "Concept illustration"
+ * and narrates the idea in one plain line per beat, and the caption says where the real FruitNeRF tree 1
+ * run starts (the contact sheet and 3D stage right below). The footer repeats this.
  *
  * Reduced motion is reduced, not zero: the scroll-scrubbed film stays on (it moves only as the
  * visitor scrolls), the copy crossfades instead of sliding, and a "Pause film" toggle (kept in
@@ -40,12 +42,11 @@ interface Sequence {
 /** [track id, x, y, r]: apple centre and radius as shares of the frame (r of its width). */
 type Reticle = [number, number, number, number];
 
+/** The real run below the film (FruitNeRF tree 1), named only in the caption, never on the film. */
 export interface CinemaFacts {
   photos: number;
   sightings: number;
   unique: number;
-  sum: number;
-  hand: number | null;
 }
 
 const PORTRAIT = "(max-aspect-ratio: 1/1)";
@@ -106,8 +107,6 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 const frameUrl = (seq: Sequence, i: number) => seq.pattern.replace("{i}", String(i).padStart(4, "0"));
-const pad2 = (n: number) => String(n).padStart(2, "0");
-const pad3 = (n: number) => String(n).padStart(3, "0");
 
 /**
  * Fetch order: every 4th frame (plus the last, so the whole runway answers at once), then every
@@ -154,26 +153,15 @@ export function beatState(i: number, p: number, still = false): { opacity: numbe
 }
 
 /**
- * The live readout at progress `p`, from the real run's numbers: the photos and a frame counter
- * while capturing, sightings ticking up while detecting, sightings collapsing into objects while
- * merging, and the locked count at the end.
+ * The readout at progress `p`: one plain line per beat. The film is a concept illustration, so this
+ * describes the idea (how many photos a capture takes) and never a run's sightings or counts; the
+ * real run is the 3D stage below.
  */
-export function telemetry(
-  p: number,
-  f: Pick<CinemaFacts, "photos" | "sightings" | "unique" | "hand">,
-  frame: { index: number; count: number },
-): { label: string; main: string; delta: string | null } {
-  if (p < 0.25) return { label: "Capture", main: `${f.photos} views · frame ${pad3(frame.index + 1)} / ${frame.count}`, delta: null };
-  if (p < 0.5) {
-    const n = Math.round(f.sightings * smooth(0.27, 0.44, p));
-    return { label: "Detect", main: `${f.photos} views · ${n} raw sightings`, delta: null };
-  }
-  const merged = f.sightings - f.unique;
-  if (p < 0.75) {
-    const m = Math.round(merged * smooth(0.55, 0.68, p));
-    return { label: "Merge", main: `${f.sightings} sightings → ${f.sightings - m} unique`, delta: m ? `−${m} merged` : null };
-  }
-  return { label: "Locked", main: `${f.unique} unique${f.hand !== null ? ` · ${f.hand} by hand` : ""}`, delta: `−${merged} merged` };
+export function telemetry(p: number, photos: number): { label: string; main: string; delta: string | null } {
+  if (p < 0.25) return { label: "01 Capture", main: `${photos} photos · 360° around one tree`, delta: null };
+  if (p < 0.5) return { label: "02 Detect", main: `${photos} photos · same apples seen again`, delta: null };
+  if (p < 0.75) return { label: "03 Merge", main: "Overlaps merged · counted once", delta: null };
+  return { label: "04 Explore", main: "Scroll below for the real 3D run", delta: null };
 }
 
 /** Reticle choreography at progress `p`. */
@@ -253,13 +241,17 @@ function Slot() {
       <div className="ret-ghost" data-ghost>
         <Brackets className="ret-b ret-b-ghost" />
         <Brackets className="ret-b ret-b-refused" />
-        <span className="ret-tag ret-tag-ghost" data-ghost-tag />
+        <span className="ret-tag ret-tag-ghost" data-ghost-tag>
+          seen again
+        </span>
         <span className="ret-tag ret-tag-refused">✕ refused</span>
       </div>
       <div className="ret-fill" />
       <Brackets className="ret-b ret-b-main" />
       <Brackets className="ret-b ret-b-merged" />
-      <span className="ret-tag ret-tag-main" data-main-tag />
+      <span className="ret-tag ret-tag-main" data-main-tag>
+        sighting
+      </span>
       <span className="ret-tag ret-tag-merged">1 object</span>
     </div>
   );
@@ -485,8 +477,6 @@ export function CinemaHero({ facts, stageHref }: { facts: CinemaFacts; stageHref
             s.size = size;
             s.node.style.width = s.node.style.height = `${size}px`;
           }
-          s.mainTag.textContent = `V${pad2(((id * 5) % facts.photos) + 1)}`;
-          s.ghostTag.textContent = `V${pad2(((id * 5 + 7) % facts.photos) + 1)}`;
         }
         const t = tracks.get(id)!;
         const life = (t.first > 0 ? smooth(t.first - 1, t.first + 3, at) : 1) * (t.last < dets.length - 1 ? 1 - smooth(t.last - 3, t.last + 1, at) : 1);
@@ -533,7 +523,7 @@ export function CinemaHero({ facts, stageHref }: { facts: CinemaFacts; stageHref
       }
     };
 
-    const choreograph = (p: number, at: number) => {
+    const choreograph = (p: number) => {
       beats.forEach((b, i) => {
         const { opacity, y } = beatState(i, p, reduced);
         const c = rootCache;
@@ -542,7 +532,7 @@ export function CinemaHero({ facts, stageHref }: { facts: CinemaFacts; stageHref
         write(b, c, `bv${i}`, "visibility", opacity < 0.01 ? "hidden" : "visible");
         b.inert = opacity < 0.5;
       });
-      const t = telemetry(p, facts, { index: at, count: seq.count });
+      const t = telemetry(p, facts.photos);
       text(rLabel, t.label);
       text(rMain, t.main);
       if (rDelta) {
@@ -569,7 +559,7 @@ export function CinemaHero({ facts, stageHref }: { facts: CinemaFacts; stageHref
       }
       draw(at);
       reticles(current, at);
-      choreograph(current, at);
+      choreograph(current);
       if (current !== target) raf = requestAnimationFrame(tick);
       else last = 0;
     };
@@ -633,8 +623,6 @@ export function CinemaHero({ facts, stageHref }: { facts: CinemaFacts; stageHref
     [still, reduced],
   );
 
-  const n = (v: number | null) => <span className="tabular">{v ?? "n/a"}</span>;
-  const merged = facts.sightings - facts.unique;
 
   return (
     <section aria-label="Count it once" data-testid="hero" data-film={still ? "static" : "scroll"} data-nav-theme="dark" data-nav-opener className="cinema theme-film relative">
@@ -653,22 +641,24 @@ export function CinemaHero({ facts, stageHref }: { facts: CinemaFacts; stageHref
             ))}
           </div>
 
-          {/* The real run's numbers, ticking with the scroll. */}
-          <div ref={readout} className="cinema-readout" data-testid="hero-telemetry" aria-hidden>
+          {/* Labelled as what it is: the film is an illustration, so the readout narrates the idea. */}
+          <div ref={readout} className="cinema-readout" data-testid="hero-telemetry" data-nav-text aria-hidden>
             <span className="cinema-readout-label">
-              <span className="cinema-readout-dot" />
-              <span data-label>Capture</span>
-              <span className="cinema-readout-src">Real run · FruitNeRF tree 1</span>
+              <span className="cinema-readout-src" data-testid="hero-film-label">
+                Concept illustration
+              </span>
+              <span className="cinema-readout-sep" />
+              <span data-label>01 Capture</span>
             </span>
             <span className="cinema-readout-main tabular">
-              <span data-main>{facts.photos} views</span>
+              <span data-main>{facts.photos} photos · 360° around one tree</span>
               <span data-delta className="cinema-readout-delta" hidden />
             </span>
           </div>
 
           <div ref={copy} className="cinema-copy">
             <div className="cinema-beats">
-              <div data-beat={0} className="cinema-beat">
+              <div data-beat={0} data-nav-text className="cinema-beat">
                 <p className="cinema-eyebrow">
                   <span className="tabular">01</span> Capture
                 </p>
@@ -678,37 +668,34 @@ export function CinemaHero({ facts, stageHref }: { facts: CinemaFacts; stageHref
                   same object, and keeps the proof for every merge.
                 </p>
               </div>
-              <div data-beat={1} className="cinema-beat" inert>
+              <div data-beat={1} data-nav-text className="cinema-beat" inert>
                 <p className="cinema-eyebrow">
                   <span className="tabular">02</span> Detect
                 </p>
                 <h2 className="cinema-title">Every photo sees the same apple again.</h2>
                 <p className="cinema-lede">
-                  {n(facts.photos)} photos of one real tree give {n(facts.sightings)} sightings. Neighbouring shots overlap, so add
-                  them up and every repeat is counted twice.
+                  Neighbouring shots overlap, so the same apple turns up in several photos. Add up the per-photo counts and every
+                  repeat is counted twice.
                 </p>
               </div>
-              <div data-beat={2} className="cinema-beat" inert>
+              <div data-beat={2} data-nav-text className="cinema-beat" inert>
                 <p className="cinema-eyebrow">
                   <span className="tabular">03</span> Merge
                 </p>
                 <h2 className="cinema-title">Rebuild the scene. Merge what lines up.</h2>
                 <p className="cinema-lede">
-                  Sightlines from different photos that meet in 3D within a few pixels become one object. On this tree{" "}
-                  {n(merged)} sightings merged, leaving {n(facts.unique)}. A match that misses is refused, with the reason kept.
+                  Sightlines from different photos that meet in 3D within a few pixels become one object. A match that misses is
+                  refused, with the reason kept.
                 </p>
               </div>
-              <div data-beat={3} className="cinema-beat" inert>
+              <div data-beat={3} data-nav-text className="cinema-beat" inert>
                 <p className="cinema-eyebrow">
                   <span className="tabular">04</span> Explore
                 </p>
-                <h2 className="cinema-title">
-                  {n(facts.unique)} counted.
-                  {facts.hand !== null && <span className="cinema-title-dim"> {n(facts.hand)} by hand.</span>}
-                </h2>
+                <h2 className="cinema-title">Each object, counted once.</h2>
                 <p className="cinema-lede">
-                  A research prototype, under-counting this tree; adding up the per-photo counts gives {n(facts.sum)}. Below is the
-                  real reconstruction.
+                  That is the idea. Below is a real run on one FruitNeRF tree, with the 3D proof behind every merge, and where this
+                  research prototype still under-counts.
                 </p>
                 <a href={stageHref} className="cinema-cta" data-testid="hero-cta">
                   Try the 3D demo
@@ -719,7 +706,7 @@ export function CinemaHero({ facts, stageHref }: { facts: CinemaFacts; stageHref
               </div>
             </div>
 
-            <div className="cinema-foot">
+            <div className="cinema-foot" data-nav-text>
               <nav aria-label="Film steps" className="cinema-chips" data-testid="hero-chips">
                 {STEPS.map((s, i) => (
                   <button
@@ -748,6 +735,14 @@ export function CinemaHero({ facts, stageHref }: { facts: CinemaFacts; stageHref
                   {paused ? "Play film" : "Pause film"}
                 </button>
               )}
+              <p className="cinema-caption" data-testid="hero-caption">
+                <span className="cinema-caption-tag">Illustration</span> An AI-rendered studio scene of the multi-view idea, not
+                pipeline output. The real run, FruitNeRF tree 1 (
+                <span className="tabular">
+                  {facts.photos} views · {facts.sightings} sightings → {facts.unique} unique
+                </span>
+                ), starts just below.
+              </p>
             </div>
           </div>
         </div>

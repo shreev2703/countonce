@@ -1,4 +1,4 @@
-"""Core data model (docs/PLAN.md section 7), shared across the pipeline.
+"""Core data model (docs/archive/PLAN.md section 7), shared across the pipeline.
 
 Plain dataclasses with numpy arrays. Serialization to the strict wire format
 lives in ``countonce/schemas/``; ``CountResult.to_dict`` is a light helper only.

@@ -75,7 +75,7 @@ with `bench.evaluate` first.
 ## Commits and PRs
 
 Small, focused commits with a message that says what and why. Fill in the PR template. Note any
-departure from `docs/PLAN.md` in `docs/DEVIATIONS.md`.
+departure from `docs/archive/PLAN.md` in `docs/DEVIATIONS.md`.
 
 ## License
 

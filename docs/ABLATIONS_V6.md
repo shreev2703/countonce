@@ -3,7 +3,7 @@
 Registered 2026-12-12 on branch `overnight/20261211`, **before any of these ran on real data**.
 The configs and decision rules below are committed in the same commit as this file; changing any
 of them after a run starts makes that run exploratory. Related: [V4_K20_DIAGNOSIS](V4_K20_DIAGNOSIS.md),
-[TOP_1_PERCENT_ROADMAP](TOP_1_PERCENT_ROADMAP.md), [GATES](GATES.md), [ARCHITECTURE_AUDIT](ARCHITECTURE_AUDIT.md).
+[TOP_1_PERCENT_ROADMAP](archive/TOP_1_PERCENT_ROADMAP.md), [GATES](GATES.md), [ARCHITECTURE_AUDIT](ARCHITECTURE_AUDIT.md).
 
 **Nothing here is a result.** Gate G-A part 1 and part 2 are both NOT met, and nothing below changes that until the
 runs finish and are scored by these rules.

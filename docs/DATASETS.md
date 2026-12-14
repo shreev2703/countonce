@@ -1,6 +1,6 @@
 # DATASETS
 
-Availability, license, format and size for every dataset in `docs/PLAN.md` §9.1.
+Availability, license, format and size for every dataset in `docs/archive/PLAN.md` §9.1.
 Researched 2026-11-24 from web search snippets only (no files downloaded, no landing pages read in full).
 Anything not confirmed from a primary source is marked `TODO: verify`. Licenses that conflict between
 sources are listed as conflicts; resolve against the primary record before any release (PLAN §Track I).

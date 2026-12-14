@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { PageShell } from "@/components/chrome/site-chrome";
 
@@ -71,6 +72,18 @@ export default function Privacy() {
             </ul>
           </section>
         ))}
+        <section id="contact" className="mt-8" aria-labelledby="privacy-contact">
+          <h2 id="privacy-contact" className="text-xl font-semibold">
+            Questions and requests
+          </h2>
+          <p className="mt-2">
+            To ask what is stored about you, or to have a job or its corrections removed, use the routes on{" "}
+            <Link href="/about#support" className="underline underline-offset-4">
+              Support
+            </Link>
+            . Do not attach photos to a public issue; describe the job (when it ran and what was counted) instead.
+          </p>
+        </section>
       </div>
     </PageShell>
   );

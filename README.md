@@ -105,7 +105,7 @@ made from a working tree with uncommitted changes. Fuji-SfM images are not shown
 
 ## Roadmap
 
-Planned, **not done**. Details in [docs/PLAN.md](docs/PLAN.md).
+Planned, **not done**. Current state per component: [docs/STATUS.md](docs/STATUS.md).
 
 1. Capture 20-30 real scenes, including scenes with none of the target, and hand-count them
    ([capture guide](docs/CAPTURE_GUIDE.md)).
@@ -142,9 +142,8 @@ count = number of instances, plus a sensitivity range, quality warnings,
 overlays, counts.csv, scene.ply, result.json                              countonce/export/
 ```
 
-A longer walk-through is in [docs/EXPLAINER.md](docs/EXPLAINER.md). The full plan is in
-[docs/PLAN.md](docs/PLAN.md); deviations from it are logged in
-[docs/DEVIATIONS.md](docs/DEVIATIONS.md).
+A longer walk-through is in [docs/EXPLAINER.md](docs/EXPLAINER.md). Deviations from the original
+plan are logged in [docs/DEVIATIONS.md](docs/DEVIATIONS.md).
 
 ## Limitations
 
@@ -260,6 +259,23 @@ With `VERCEL_TOKEN` exported (create one at vercel.com/account/tokens, optionall
 runs `vercel deploy --temporary`, a throwaway preview that needs no login. Requires the CLI:
 `npm i -g vercel`. For uploads and the API without Vercel, see
 [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md).
+
+## Documentation
+
+| Read | For |
+|---|---|
+| [docs/STATUS.md](docs/STATUS.md) | What has and has not been run, per component |
+| [docs/REPORT.md](docs/REPORT.md) | Full results, every number tied to a committed file |
+| [docs/EXPLAINER.md](docs/EXPLAINER.md) | How the method works, in plain words |
+| [docs/GATES.md](docs/GATES.md) | Decision gates and the evidence for each |
+| [docs/DEVIATIONS.md](docs/DEVIATIONS.md) | Where the work departed from the plan, and why |
+| [docs/MODEL_CARD.md](docs/MODEL_CARD.md) | Models used and their licences |
+| [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md), [docs/DEPLOY.md](docs/DEPLOY.md) | Running the site, API and worker |
+| [docs/API.md](docs/API.md), [docs/MCP.md](docs/MCP.md) | The REST API and the MCP tool |
+| [docs/CAPTURE_GUIDE.md](docs/CAPTURE_GUIDE.md) | Taking photos that count well |
+
+Superseded plans and roadmaps are in [docs/archive/](docs/archive/README.md). To cite CountOnce,
+use [CITATION.cff](CITATION.cff).
 
 ## Development
 

@@ -1,4 +1,4 @@
-"""Shared associator interface (docs/PLAN.md §8.7).
+"""Shared associator interface (docs/archive/PLAN.md §8.7).
 
 v1 (clustering), v2 (geometric matching) and the future v3 (learned) all expose
 ``associate(lifted, recon, frames) -> ClusterResult``.

@@ -1,4 +1,4 @@
-"""Synthetic geometry and cannot-link tests (docs/PLAN.md §18)."""
+"""Synthetic geometry and cannot-link tests (docs/archive/PLAN.md §18)."""
 
 import numpy as np
 import pytest

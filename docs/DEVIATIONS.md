@@ -1,6 +1,6 @@
 # Deviations
 
-Where the real code or an engineering judgment call differs from `docs/PLAN.md`.
+Where the real code or an engineering judgment call differs from `docs/archive/PLAN.md`.
 One entry per decision: date, what the plan said, what was done, why.
 
 ## 2026-11-24: Bootstrap

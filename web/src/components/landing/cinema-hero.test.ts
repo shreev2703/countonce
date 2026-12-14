@@ -60,14 +60,12 @@ describe("damp", () => {
 });
 
 describe("telemetry", () => {
-  const facts = { photos: 12, sightings: 171, unique: 156, hand: 179 };
-  it("walks the real numbers from capture to the locked count", () => {
-    expect(telemetry(0.1, facts, { index: 4, count: 145 })).toMatchObject({ label: "Capture", main: "12 views · frame 005 / 145" });
-    expect(telemetry(0.3, facts, { index: 0, count: 145 }).label).toBe("Detect");
-    expect(telemetry(0.49, facts, { index: 0, count: 145 }).main).toBe("12 views · 171 raw sightings");
-    expect(telemetry(0.6, facts, { index: 0, count: 145 }).label).toBe("Merge");
-    expect(telemetry(0.74, facts, { index: 0, count: 145 }).main).toBe("171 sightings → 156 unique");
-    expect(telemetry(0.9, facts, { index: 0, count: 145 })).toEqual({ label: "Locked", main: "156 unique · 179 by hand", delta: "−15 merged" });
+  it("gives one plain line per beat, with no frame counter and no run counts", () => {
+    expect(telemetry(0.1, 12)).toEqual({ label: "01 Capture", main: "12 photos · 360° around one tree", delta: null });
+    expect(telemetry(0.3, 12)).toEqual({ label: "02 Detect", main: "12 photos · same apples seen again", delta: null });
+    expect(telemetry(0.6, 12)).toEqual({ label: "03 Merge", main: "Overlaps merged · counted once", delta: null });
+    expect(telemetry(0.9, 12)).toEqual({ label: "04 Explore", main: "Scroll below for the real 3D run", delta: null });
+    for (let p = 0; p <= 1; p += 0.01) expect(telemetry(p, 12).main).not.toMatch(/frame|sighting|unique|\/ \d/i);
   });
   it("marks the refusal only after the merge has started", () => {
     expect(reticleState(0.1).show).toBe(0);

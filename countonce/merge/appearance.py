@@ -1,4 +1,4 @@
-"""Pluggable appearance features for the v2 associator (docs/PLAN.md §8.6 step 2).
+"""Pluggable appearance features for the v2 associator (docs/archive/PLAN.md §8.6 step 2).
 
 ``FeatureExtractor`` is the interface; ``DinoV2Extractor`` imports torch lazily and is
 never needed by the tests (they use in-memory fakes).

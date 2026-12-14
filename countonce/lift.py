@@ -1,4 +1,4 @@
-"""Lift 2D detections into 3D using a dense reconstruction (docs/PLAN.md §8.4).
+"""Lift 2D detections into 3D using a dense reconstruction (docs/archive/PLAN.md §8.4).
 
 Region: mask, else central 50% of the box, else a small disk around the point.
 ``xyz`` is the per-axis median of confident, unmasked ``world_points``; ``size``

@@ -5,13 +5,25 @@ import { join } from "node:path";
 
 const finding = JSON.parse(readFileSync(join(process.cwd(), "content", "pivot_a_v4", "finding.json"), "utf8")).finding as string;
 
-test("home shows the verified finding sentence, a real tree poster and the limits box", async ({ page }) => {
+test("home stays positive: no limits there, and the footer labels the hero film as an illustration", async ({ page }) => {
   await page.goto("/");
-  // The landing page shows the first sentence of finding.json under its chart; /research shows all of it.
-  await expect(page.getByText(finding.split(". ")[0]!, { exact: false }).first()).toBeVisible();
-  // The opening film is labelled as an atmospheric intro, not a result.
-  // The disclaimer lives in the footer now, out of the film's way.
-  await expect(page.getByTestId("film-disclaimer")).toContainText("atmospheric intro");
+  for (const id of ["limits-box", "gate-ga", "bench-kpis"]) await expect(page.getByTestId(id)).toHaveCount(0);
+  // The opening film is labelled as an AI illustration, not a result; the disclaimer lives in the footer.
+  await expect(page.getByTestId("film-disclaimer")).toContainText("AI-rendered studio illustration");
+  await expect(page.getByTestId("hero-caption")).toContainText("171 sightings → 156 unique");
+});
+
+test("research: Current Limits & Next Engineering Steps carries gate G-A, the evidence numbers and the limits box", async ({ page }) => {
+  await page.goto("/research#limitations");
+  await expect(page.getByRole("heading", { level: 2, name: "Current Limits & Next Engineering Steps" })).toBeVisible();
+  const kpis = page.getByTestId("bench-kpis");
+  for (const v of ["47.5%", "72.9%", "140.1%", "97.3%", "125.6%", "70 synthetic scenes"]) await expect(kpis).toContainText(v);
+  await expect(page.getByTestId("gate-ga")).toContainText(/not met/i);
+  await expect(page.getByTestId("roadmap-note")).toContainText("not yet measured");
+  const chart = page.getByTestId("by-k-chart");
+  await chart.getByRole("button", { name: "k=10" }).click();
+  await expect(chart.getByTestId("k-tooltip")).toContainText("10 photos");
+  await expect(chart.getByTestId("k-tooltip")).toContainText("47.5%");
   const box = page.getByTestId("limits-box");
   await expect(box.getByRole("heading", { name: "What CountOnce can't do yet" })).toBeVisible();
   for (const t of ["Static scenes only", "above about 300 objects", "mango and plum", "More than 10 photos", "gate G-A: not yet met"]) {
@@ -53,7 +65,7 @@ test("research page order, no empty panels, single limits section, collapsed Fuj
     els.map((e) => e.getAttribute("data-testid") ?? e.getAttribute("aria-labelledby")),
   );
   // Overview, then every benchmark, then the failure autopsy (v5, G7), then the limits.
-  const order = ["overview-title", "why-worse", "v4-results", "nbv-results", "benchmarks", "pivot-a", "fuji-appendix", "v5-result", "g7-result", "limits-box"].map((id) =>
+  const order = ["overview-title", "why-worse", "v4-results", "nbv-results", "benchmarks", "pivot-a", "fuji-appendix", "v5-result", "g7-result", "limitations-title", "limits-box"].map((id) =>
     ids.indexOf(id),
   );
   expect(order.every((i) => i >= 0)).toBe(true);
@@ -68,7 +80,7 @@ test("research page order, no empty panels, single limits section, collapsed Fuj
 test("research jump bar links every part and follows the reader", async ({ page }) => {
   await page.goto("/research");
   const bar = page.getByRole("navigation", { name: "On this page" });
-  for (const [name, id] of [["Overview", "overview"], ["Benchmarks", "benchmarks"], ["Failure autopsy", "failure-autopsy"], ["Limitations", "limitations"]] as const)
+  for (const [name, id] of [["Overview", "overview"], ["Benchmarks", "benchmarks"], ["Failure autopsy", "failure-autopsy"], ["Limits & next steps", "limitations"]] as const)
     await expect(bar.getByRole("link", { name: new RegExp(name) })).toHaveAttribute("href", `#${id}`);
   await bar.getByRole("link", { name: /Failure autopsy/ }).click();
   await expect(page).toHaveURL(/#failure-autopsy$/);

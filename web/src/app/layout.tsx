@@ -1,6 +1,6 @@
 import { publicOrigin } from "@/lib/public-origin";
 import type { Metadata, Viewport } from "next";
-import { Archivo, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/components/providers";
@@ -8,9 +8,21 @@ import { Providers } from "@/components/providers";
 import "./globals.css";
 
 // One family, used across its width axis: wide for display (film-box lettering), normal for reading,
-// condensed for frame numbers and captions. Mono is kept for code only.
-const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", display: "swap" });
-const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", display: "swap" });
+// condensed for frame numbers and captions. Mono is kept for code only. Both are self-hosted variable
+// woff2 files (src/app/fonts/README.md), so builds work offline and behind proxies.
+const archivo = localFont({
+  src: "./fonts/archivo-latin-wdth-normal.woff2",
+  variable: "--font-archivo",
+  display: "swap",
+  weight: "100 900",
+  declarations: [{ prop: "font-stretch", value: "62% 125%" }],
+});
+const mono = localFont({
+  src: "./fonts/jetbrains-mono-latin-wght-normal.woff2",
+  variable: "--font-jetbrains",
+  display: "swap",
+  weight: "100 800",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(publicOrigin()),

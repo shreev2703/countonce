@@ -1,6 +1,6 @@
 # Deploying CountOnce on Vercel
 
-Two Vercel projects plus a worker that is not on Vercel. Related: [PLAN](PLAN.md) §0.2 (M18),
+Two Vercel projects plus a worker that is not on Vercel. Related: [PLAN](archive/PLAN.md) §0.2 (M18),
 [DEVIATIONS](DEVIATIONS.md).
 
 | Piece | Where | Root directory | Does |
@@ -95,7 +95,7 @@ Local equivalent without Vercel: see `web/README.md` (fake worker + dev sign-in)
 ## Vercel production checklist (F3)
 
 - `COUNTONCE_PUBLIC_URL`: set to the production origin (for example `https://countonce.vercel.app`, no trailing slash) in the Production environment, then redeploy. It feeds `metadataBase`, so `og:image` / `twitter:image` URLs on `/s/<token>` are absolute and link-preview crawlers can fetch them. If unset, the site falls back to `VERCEL_PROJECT_PRODUCTION_URL`, then to `http://localhost:3000` (which breaks previews, so set it).
-- `/new` shows "coming soon" until `NEXT_PUBLIC_WORKER_URL` (GPU worker) or `NEXT_PUBLIC_UPLOADS_ENABLED=1` (self-hosted API) is set at build time. Leave both unset on Vercel until a worker is deployed.
+- With neither `NEXT_PUBLIC_WORKER_URL` (GPU worker) nor `NEXT_PUBLIC_UPLOADS_ENABLED=1` (self-hosted API) set at build time, the site runs in showcase mode: `/new` and `/status` show "Showcase mode · local replay" ("No GPU worker is attached") with the steps to attach one, no photo is sent anywhere, and the demo scenes, 3D workbench and developer sandbox keep replaying recorded runs. Leave both unset on Vercel until a worker is deployed.
 - Fuji numbers stay labeled "Pre-fix alignment — rerun in progress" until R1 to R5 finish (`docs/REPORT.md`, "R1 readiness"); Pivot A numbers come from `web/content/pivot_a/finding.json`, copied from `results/pivot_a/finding.json` after `python -m bench.pivot_a_report`.
 
 ## Modal API and worker (B1/B3)
