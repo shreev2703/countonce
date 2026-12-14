@@ -7,7 +7,7 @@ const REPO = "https://github.com/shreev2703/countonce";
 export function LeaderboardSection({ board }: { board: Leaderboard | null }) {
   return (
     <section aria-labelledby="leaderboard" className="mt-12" data-testid="leaderboard">
-      <h2 id="leaderboard" className="text-2xl font-semibold">SparseCount leaderboard</h2>
+      <h2 id="leaderboard" className="subhead !text-[1.625rem]">SparseCount leaderboard</h2>
       {board ? (
         <>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">

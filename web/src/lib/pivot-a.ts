@@ -63,7 +63,7 @@ export function parsePerTree(csv: string): HeatRow[] {
 }
 
 /**
- * Heat colour for a MAPE on the dark ground: 0 sits near the surface, 1.0 (100% error) and above is
+ * Heat colour for a MAPE (cells carry their own fixed text colours, so this reads on either ground): 0 sits near the surface, 1.0 (100% error) and above is
  * the brightest blue, so the worst cells glow. `dark` means the cell is dark and takes light text.
  */
 export function heatShade(mape: number): { bg: string; dark: boolean } {

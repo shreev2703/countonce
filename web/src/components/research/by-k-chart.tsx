@@ -29,7 +29,7 @@ export function ByKChart() {
     { value: "Not met", label: "engine gate G-A" },
   ];
   return (
-    <figure className="viz mt-8 overflow-hidden rounded-[22px] border border-border bg-card" data-testid="by-k-chart">
+    <figure className="viz mt-8 overflow-hidden rounded-[6px] border border-border bg-card" data-testid="by-k-chart">
       <div className="grid gap-px bg-border lg:grid-cols-[1fr_16rem]">
         <div className="bg-card p-5 sm:p-7">
           <figcaption className="text-lg font-semibold tracking-[-0.02em]">FruitNeRF: count error against number of photos</figcaption>

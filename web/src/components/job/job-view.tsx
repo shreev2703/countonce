@@ -36,7 +36,7 @@ export function JobView({ id, initial, initialResult, initialParsed, initialCorr
   return (
     <div className="flex flex-col gap-4">
       <header>
-        <h1 className="text-2xl font-semibold">Counting: {job.prompt}</h1>
+        <h1 className="display-lg">Counting: {job.prompt}</h1>
         <p className="text-sm text-muted-foreground" data-testid="job-status" data-status={job.status}>
           Status: {job.status}
         </p>

@@ -599,7 +599,7 @@ export function CinemaHero({ facts, workbenchHref, stageHref }: { facts: CinemaF
   const merged = facts.sightings - facts.unique;
 
   return (
-    <section aria-label="Count it once" data-testid="hero" data-motion={optIn ? "on" : "auto"} className="cinema relative">
+    <section aria-label="Count it once" data-testid="hero" data-motion={optIn ? "on" : "auto"} className="cinema theme-film relative">
       <div ref={track} id="hero-film" data-hero-track className="cinema-track">
         <div data-hero-sticky className="cinema-sticky [container-type:size]">
           <picture className="cinema-poster">
@@ -655,18 +655,15 @@ export function CinemaHero({ facts, workbenchHref, stageHref }: { facts: CinemaF
 
           <div ref={copy} className="cinema-copy">
             <div className="cinema-beats">
-              <Beat n={0} eyebrow="Multi-view 3D deduplication · open research">
+              <Beat n={0} eyebrow="Multi-view counting, open research">
                 <h1 className="cinema-display mt-5 text-ink">Count it once.</h1>
                 <p className="mt-5 max-w-[33rem] text-[0.9375rem] leading-relaxed text-ink/80 sm:mt-6 sm:text-lg">
                   Walk around anything and take a few photos. CountOnce rebuilds the scene in 3D, works out which sightings
                   are the same object, and keeps the proof for every merge.
                 </p>
                 <div className="mt-7 flex flex-wrap items-center gap-2.5 sm:mt-8 sm:gap-3">
-                  <Link href={workbenchHref} className="btn btn-primary btn-glow max-sm:h-10 max-sm:px-4 max-sm:text-[0.8125rem]">
+                  <Link href={workbenchHref} className="btn btn-primary max-sm:h-10 max-sm:px-4 max-sm:text-[0.8125rem]">
                     Launch 3D workbench
-                    <svg aria-hidden viewBox="0 0 16 16" className="size-3.5">
-                      <path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
                   </Link>
                   <Link href="/research" className="btn btn-secondary max-sm:h-10 max-sm:px-4 max-sm:text-[0.8125rem]">
                     Read the research

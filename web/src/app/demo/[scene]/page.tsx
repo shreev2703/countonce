@@ -18,7 +18,7 @@ export function generateStaticParams() {
 export default async function DemoPage({ params }: { params: Promise<{ scene: string }> }) {
   const { scene } = await params;
   return (
-    <PageShell obsidian auth={false}>
+    <PageShell film auth={false}>
       <ResultsExperience scene={loadDemoSceneServer(scene)} />
     </PageShell>
   );

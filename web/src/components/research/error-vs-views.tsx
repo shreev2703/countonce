@@ -122,7 +122,7 @@ function Plot({
 /** One dataset: a phone-sized plot (larger type) and a wide one, so labels never shrink below ~11px. */
 function Panel({ panel, methods }: { panel: ErrorViewsPanel; methods: ErrorViews["methods"] }) {
   return (
-    <figure className="surface rounded-[22px] p-5">
+    <figure className="surface rounded-[6px] p-5">
       <figcaption className="text-lg font-semibold tracking-[-0.02em]">{panel.title}</figcaption>
       {panel.dataset === "fuji_sfm" && <PreFixNotice className="mt-3" />}
       <Plot panel={panel} methods={methods} W={330} H={260} font={12} className="mt-3 w-full sm:hidden" />
@@ -135,7 +135,7 @@ export function ErrorVsViews({ data }: { data: ErrorViews | null }) {
   const panels = (data?.panels ?? []).filter((p) => p.points.length > 0);
   if (!data || panels.length === 0) {
     return (
-      <p className="mt-6 rounded-[22px] border border-dashed border-border p-6 text-muted-foreground">
+      <p className="mt-6 rounded-[6px] border border-dashed border-border p-6 text-muted-foreground">
         The error-versus-photos chart appears here once the benchmark summary
         has results to plot.
       </p>
@@ -181,7 +181,7 @@ export function ErrorVsViews({ data }: { data: ErrorViews | null }) {
               Table: {p.title}
             </summary>
             <div
-              className="surface mt-2 overflow-x-auto rounded-[22px]"
+              className="surface mt-2 overflow-x-auto rounded-[6px]"
               tabIndex={0}
               role="region"
               aria-label={`${p.title} values`}

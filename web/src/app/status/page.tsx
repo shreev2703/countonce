@@ -12,7 +12,7 @@ export default function StatusPage() {
   return (
     <PageShell>
       <div className="mx-auto max-w-3xl px-4 py-10">
-        <h1 className="font-display text-4xl font-semibold sm:text-5xl">Status</h1>
+        <h1 className="display-xl">Status</h1>
         <p className="mt-2 text-muted-foreground">
           Photos are processed by a single GPU worker that is not always switched on. This page refreshes by itself.
         </p>

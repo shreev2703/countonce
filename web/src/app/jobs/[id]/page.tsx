@@ -11,7 +11,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
   const session = await requireSession(`/jobs/${id}`);
   const bundle = await fetchJobBundle(id, session.apiKey);
   return (
-    <PageShell>
+    <PageShell film>
       <div className="mx-auto max-w-3xl px-4 py-8">
         <JobView id={id} initial={bundle.job} initialResult={bundle.result} initialParsed={bundle.parsed} initialCorrections={bundle.corrections} />
       </div>

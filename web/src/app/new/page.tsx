@@ -13,7 +13,7 @@ export default async function NewPage() {
     return (
       <PageShell>
         <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-8" data-testid="new-coming-soon">
-          <h1 className="text-2xl font-semibold">New count: coming soon</h1>
+          <h1 className="display-lg">New count: coming soon</h1>
           <p className="text-muted-foreground">
             Counting your own photos needs a GPU worker, and none is deployed yet. Nothing you upload here would be
             processed. Meanwhile, browse the recorded demo scenes and the research results.
@@ -30,7 +30,7 @@ export default async function NewPage() {
   return (
     <PageShell>
       <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-8">
-        <h1 className="text-2xl font-semibold">New count</h1>
+        <h1 className="display-lg">New count</h1>
         <NewJobForm />
       </div>
     </PageShell>

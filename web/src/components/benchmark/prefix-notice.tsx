@@ -8,7 +8,7 @@ export function PreFixNotice({ className = "" }: { className?: string }) {
   return (
     <p
       role="note"
-      className={`rounded-xl border border-coral/35 bg-coral/[0.07] px-3 py-2 text-sm text-foreground ${className}`}
+      className={`rounded-[6px] border border-coral/35 bg-coral/[0.07] px-3 py-2 text-sm text-foreground ${className}`}
     >
       <strong className="font-semibold">{PREFIX_LABEL}.</strong> These Fuji numbers were measured before a window
       alignment bug was fixed and are not final.{" "}

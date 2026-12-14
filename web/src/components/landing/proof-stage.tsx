@@ -124,22 +124,22 @@ export function ProofStage({ data, workbenchHref }: { data: StageData; workbench
 
   return (
     <section ref={root} id="proof-stage" aria-labelledby="stage-title" data-testid="proof-stage" className="stage-shell">
-      <div aria-hidden className="stage-glow" />
-      <div className="stage-frame">
-        <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 px-5 pt-5 sm:px-7 sm:pt-6">
-          <div className="min-w-0">
-            <p className="eyebrow flex items-center gap-2 !text-emerald">
-              <span aria-hidden className="size-1.5 rounded-full bg-emerald shadow-[0_0_10px_var(--emerald)]" />
-              Real pipeline output<span className="max-sm:hidden"> · FruitNeRF tree 1</span>
-            </p>
-            <h2 id="stage-title" className="mt-2.5 text-[1.75rem] font-semibold leading-tight tracking-[-0.035em] sm:text-4xl">
-              The proof stage
-            </h2>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-              {data.counts.photos} photos floating where they were taken. Pick an apple and its sightlines fire back to the
-              photos that saw it; the dock shows the exact pixels.
-            </p>
-          </div>
+      <header className="pb-8">
+        <h2 id="stage-title" className="display-lg max-w-3xl">
+          Pick any apple. See every photo that saw it.
+        </h2>
+        <p className="lede mt-4">
+          The real reconstruction of the tree, with its {data.counts.photos} photos hanging where they were taken. Sightlines that
+          met become one apple; the ones that missed are drawn too, with the distance they missed by.
+        </p>
+      </header>
+      <div className="stage-frame theme-film xl:-mx-10">
+        <div aria-hidden className="film-sprockets" />
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 pt-3 sm:px-6">
+          <p className="eyebrow flex items-center gap-2">
+            <span aria-hidden className="size-1.5 rounded-full bg-emerald" />
+            Real pipeline output, FruitNeRF tree 1
+          </p>
           <div role="group" aria-label="What to show" data-testid="stage-mode" data-mode={mode} className="stage-toggle">
             {(
               [
@@ -147,8 +147,8 @@ export function ProofStage({ data, workbenchHref }: { data: StageData; workbench
                 ["merged", "CountOnce merged", "Merged", data.counts.unique],
               ] as const
             ).map(([key, label, short, n]) => (
-              <button key={key} type="button" aria-pressed={mode === key} data-testid={`stage-mode-${key}`} onClick={() => chooseMode(key)} className={cn("relative rounded-full px-3.5 py-1.5 text-[0.8125rem] font-medium transition-colors sm:px-4", mode === key ? "text-ground" : "text-ink-2 hover:text-ink")}>
-                {mode === key && <m.span aria-hidden layoutId="stage-mode-pill" className="absolute inset-0 rounded-full bg-ink shadow-[0_6px_20px_-6px_rgb(142_174_255/0.6)]" transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
+              <button key={key} type="button" aria-pressed={mode === key} data-testid={`stage-mode-${key}`} onClick={() => chooseMode(key)} className={cn("relative rounded-[3px] px-3.5 py-1.5 text-[0.8125rem] font-semibold transition-colors sm:px-4", mode === key ? "text-ground" : "text-ink-2 hover:text-ink")}>
+                {mode === key && <m.span aria-hidden layoutId="stage-mode-pill" className="absolute inset-0 rounded-[3px] bg-ink" transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
                 <span className="relative whitespace-nowrap">
                   <span className="max-sm:hidden">{label}</span>
                   <span className="sm:hidden">{short}</span> <span className="tabular">({n})</span>
@@ -156,7 +156,7 @@ export function ProofStage({ data, workbenchHref }: { data: StageData; workbench
               </button>
             ))}
           </div>
-        </header>
+        </div>
 
         <div className="mt-5 grid gap-px border-t border-white/[0.08] bg-white/[0.06] lg:grid-cols-[minmax(0,1fr)_19.5rem]">
           <div className="relative min-w-0 bg-ground">
@@ -238,11 +238,11 @@ export function ProofStage({ data, workbenchHref }: { data: StageData; workbench
               {/* Rolling count while the toggle animates. */}
               <div className="pointer-events-none absolute bottom-3 left-3 z-10 sm:bottom-4 sm:left-4">
                 <div className="stage-readout" aria-live="polite" data-testid="stage-count">
-                  <span className="eyebrow !text-[0.625rem]">{mode === "merged" ? "Counted once" : "Every photo's sightings"}</span>
+                  <span className="eyebrow !text-[0.8125rem]">{mode === "merged" ? "Counted once" : "Every photo's sightings"}</span>
                   <span className="tabular text-2xl font-medium leading-none tracking-[-0.04em] text-ink sm:text-[1.75rem]">{rolling}</span>
                 </div>
               </div>
-              <p className="pointer-events-none absolute bottom-4 right-4 z-10 hidden text-xs text-ink-2 sm:block">Drag to orbit · click an apple</p>
+              <p className="pointer-events-none absolute bottom-4 right-4 z-10 hidden text-xs text-ink-2 sm:block">Drag to orbit, click an apple</p>
 
               {coarse && !engaged && pts.data && (
                 // The canvas is already inert until engaged; only the button catches taps, so the chips stay usable.
@@ -318,7 +318,7 @@ export function ProofStage({ data, workbenchHref }: { data: StageData; workbench
                   })}
                 </ul>
                 <div className="mt-auto pt-4">
-                  <p className="eyebrow !text-[0.625rem]">All {data.counts.photos} photos</p>
+                  <p className="eyebrow !text-[0.8125rem]">All {data.counts.photos} photos</p>
                   <ol className="mt-2 grid grid-cols-6 gap-1" aria-label="Photos that saw this object">
                     {data.frames.map((f, v) => {
                       const tone = lit.get(v);
@@ -365,18 +365,16 @@ export function ProofStage({ data, workbenchHref }: { data: StageData; workbench
               [data.counts.hand ?? "n/a", "apples by hand"],
             ].map(([v, label, accent]) => (
               <div key={String(label)} className="flex items-baseline gap-2">
-                <dd className={cn("tabular text-lg font-medium tracking-[-0.03em]", accent ? "text-optic" : "text-ink")}>{v}</dd>
+                <dd className={cn("tabular text-lg font-medium tracking-[-0.03em]", accent ? "text-marker" : "text-ink")}>{v}</dd>
                 <dt className="order-last text-muted-foreground">{label}</dt>
               </div>
             ))}
           </dl>
-          <Link href={selected !== null ? `${workbenchHref}?obj=${selected + 1}&rays=1` : workbenchHref} className="btn btn-primary btn-sm btn-glow" data-testid="stage-open">
+          <Link href={selected !== null ? `${workbenchHref}?obj=${selected + 1}&rays=1` : workbenchHref} className="btn btn-primary btn-sm" data-testid="stage-open">
             Open full workbench
-            <svg aria-hidden viewBox="0 0 16 16" className="size-3.5">
-              <path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
           </Link>
         </footer>
+        <div aria-hidden className="film-sprockets" />
       </div>
     </section>
   );

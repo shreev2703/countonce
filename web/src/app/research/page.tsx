@@ -78,7 +78,7 @@ export default function ResearchOverview() {
         />
 
         <section aria-labelledby="pipeline" className="mt-16">
-          <h2 id="pipeline" className="font-display text-3xl font-semibold">
+          <h2 id="pipeline" className="display-lg">
             The pipeline
           </h2>
           <ol className="mt-8 divide-y divide-border border-y border-border">
@@ -101,7 +101,7 @@ export default function ResearchOverview() {
         <PivotFinding className="mt-20" />
 
         <section aria-labelledby="why-worse" className="mt-20" data-testid="why-worse">
-          <h2 id="why-worse" className="font-display text-3xl font-semibold">
+          <h2 id="why-worse" className="display-lg">
             Why more photos made it worse
           </h2>
           <ul className="mt-4 max-w-2xl list-disc space-y-2 pl-5">
@@ -111,7 +111,7 @@ export default function ResearchOverview() {
           </ul>
           <Cite files="results/k20_diagnosis/summary.csv" />
           <figure className="mt-6">
-            <a href="/figures/k20_diagnosis.png" className="block overflow-hidden rounded-[22px] border border-border bg-surface-1 p-3" aria-label="Open the diagnosis figure at full size">
+            <a href="/figures/k20_diagnosis.png" className="block overflow-hidden rounded-[6px] border border-border bg-surface-1 p-3" aria-label="Open the diagnosis figure at full size">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/figures/k20_diagnosis.png"
@@ -121,7 +121,7 @@ export default function ResearchOverview() {
                 loading="lazy"
                 decoding="async"
                 /* A light matplotlib figure, shown dark: inverted, then hue-rotated so the series keep their colours. */
-                className="w-full rounded-xl bg-white p-2 [filter:invert(0.93)_hue-rotate(180deg)_saturate(1.3)]"
+                className="w-full rounded-[6px] bg-white p-2 [filter:invert(0.93)_hue-rotate(180deg)_saturate(1.3)]"
               />
             </a>
             <figcaption className="mt-2 max-w-2xl text-xs text-muted-foreground">
@@ -132,7 +132,7 @@ export default function ResearchOverview() {
         </section>
 
         <section aria-labelledby="v4" className="mt-20" data-testid="v4-results">
-          <h2 id="v4" className="font-display text-3xl font-semibold">
+          <h2 id="v4" className="display-lg">
             The v4 fix
           </h2>
           <p className="mt-3 max-w-2xl text-muted-foreground">
@@ -140,7 +140,7 @@ export default function ResearchOverview() {
             instead of trusting one photo&apos;s depth. It removes most of the blow-up at 20 photos, but it is worse than v2 at 3
             and 5 photos, and engine gate G-A is not yet met.
           </p>
-          <dl className="mt-6 grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
+          <dl className="mt-6 grid gap-px overflow-hidden rounded-[6px] border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
             {pivotRows().map((r) => (
               <div key={r.k} className="bg-card p-5">
                 <dt className="text-sm text-muted-foreground">{r.k} photos</dt>
@@ -157,7 +157,7 @@ export default function ResearchOverview() {
         <MatchedSynth pooled={loadSynthPooled()} compact className="mt-20" />
 
         <section aria-labelledby="nbv" className="mt-20" data-testid="nbv-results">
-          <h2 id="nbv" className="font-display text-3xl font-semibold">
+          <h2 id="nbv" className="display-lg">
             Choosing the next photo
           </h2>
           <p className="mt-3 max-w-2xl text-muted-foreground">
@@ -199,7 +199,7 @@ export default function ResearchOverview() {
             </p>
             {fuji && <PreFixNotice className="mt-4 max-w-2xl" />}
             {fuji ? (
-              <div className="surface mt-6 overflow-x-auto rounded-[22px]" tabIndex={0} role="region" aria-label="Results by number of photos">
+              <div className="surface mt-6 overflow-x-auto rounded-[6px]" tabIndex={0} role="region" aria-label="Results by number of photos">
                 <table className="tabular w-full min-w-[36rem] text-sm">
                   <thead>
                     <tr className="border-b border-border text-left text-muted-foreground">
@@ -232,7 +232,7 @@ export default function ResearchOverview() {
                 </table>
               </div>
             ) : (
-              <p className="mt-6 rounded-[22px] border border-dashed border-border p-6 text-muted-foreground">
+              <p className="mt-6 rounded-[6px] border border-dashed border-border p-6 text-muted-foreground">
                 Benchmark in progress. Numbers appear here once a run has produced them.
               </p>
             )}
@@ -247,8 +247,8 @@ export default function ResearchOverview() {
           </details>
         </section>
 
-        <section aria-labelledby="code" className="surface mt-20 rounded-[22px] p-8 sm:p-10">
-          <h2 id="code" className="font-display text-3xl font-semibold">
+        <section aria-labelledby="code" className="surface mt-20 rounded-[6px] p-8 sm:p-10">
+          <h2 id="code" className="display-lg">
             Code and data
           </h2>
           <p className="mt-3 max-w-2xl text-muted-foreground">

@@ -28,7 +28,7 @@ export function MatchedSynth({ pooled, compact = false, className = "" }: { pool
   const maxMape = Math.max(...rows.map((r) => r.mape), 1);
   return (
     <section aria-labelledby="matched" className={className} data-testid="matched-synth">
-      <h2 id="matched" className={compact ? "font-display text-3xl font-semibold" : "text-2xl font-semibold"}>
+      <h2 id="matched" className={compact ? "display-lg" : "subhead !text-[1.625rem]"}>
         Seven synthetic domains: the same {n} scenes
       </h2>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
@@ -62,7 +62,7 @@ export function MatchedSynth({ pooled, compact = false, className = "" }: { pool
                   </th>
                   <td className="py-2.5 pr-4">{r.mape.toFixed(1)}%</td>
                   <td className="hidden w-[38%] py-2.5 pr-4 sm:table-cell" aria-hidden>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+                    <div className="h-1.5 overflow-hidden rounded-full bg-ink/[0.08]">
                       <div className={`h-full rounded-full ${ours ? "bg-ink-2/60" : "bg-optic"}`} style={{ width: `${(100 * r.mape) / maxMape}%` }} />
                     </div>
                   </td>

@@ -59,7 +59,7 @@ export default function Privacy() {
   return (
     <PageShell>
       <div className="mx-auto max-w-3xl px-4 py-10">
-        <h1 className="font-display text-4xl font-semibold sm:text-5xl">Privacy</h1>
+        <h1 className="display-xl">Privacy</h1>
         <p className="mt-2 text-muted-foreground">What happens to your data today, in plain words.</p>
         {SECTIONS.map((s) => (
           <section key={s.title} className="mt-8">

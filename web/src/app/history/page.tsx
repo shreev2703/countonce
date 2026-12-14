@@ -10,7 +10,7 @@ export default async function HistoryPage() {
   return (
     <PageShell>
       <div className="mx-auto max-w-3xl px-4 py-8">
-        <h1 className="mb-4 text-2xl font-semibold">History</h1>
+        <h1 className="display-lg mb-6">History</h1>
         <HistoryList />
       </div>
     </PageShell>

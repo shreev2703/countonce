@@ -56,7 +56,7 @@ const MCP = `{
 
 function Code({ label, children }: { label: string; children: string }) {
   return (
-    <figure className="mt-3 overflow-hidden rounded-xl border border-border bg-[#070a12]">
+    <figure className="theme-film mt-3 overflow-hidden rounded-[6px] border border-border bg-ground">
       <figcaption className="flex items-center justify-between border-b border-border px-4 py-2">
         <span className="eyebrow !text-[0.6875rem]">{label}</span>
         <span aria-hidden className="flex gap-1.5">
@@ -74,7 +74,7 @@ function Code({ label, children }: { label: string; children: string }) {
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section className="mt-16 border-t border-border pt-10" aria-labelledby={id}>
-      <h2 id={id} className="text-2xl font-semibold tracking-[-0.03em]">{title}</h2>
+      <h2 id={id} className="subhead !text-[1.625rem]">{title}</h2>
       {children}
     </section>
   );
@@ -84,9 +84,8 @@ export default function Developers() {
   return (
     <PageShell>
       <div className="mx-auto max-w-4xl px-5 py-16 sm:px-6">
-        <p className="eyebrow">REST · MCP · zero-backend replay</p>
-        <h1 className="display-lg mt-4">Developers</h1>
-        <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+        <h1 className="display-xl">Developers</h1>
+        <p className="lede mt-5">
           Send a few photos of one scene and get back one count, with a range and warnings. The same service
           is available as a REST API and as an MCP tool for assistants such as Claude Desktop.
         </p>

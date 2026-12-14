@@ -28,18 +28,17 @@ export default async function DemoGallery({
   return (
     <PageShell>
       <div className="mx-auto max-w-[76rem] px-5 py-16 sm:px-6">
-        <p className="eyebrow">Precomputed runs</p>
-        <h1 className="display-lg mt-4">
+        <h1 className="display-xl">
           Demo gallery
         </h1>
-        <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+        <p className="lede mt-5">
           Precomputed runs of the real pipeline. Open one to orbit the 3D scene,
           stand where each photo was taken, and see why every object was counted
           once. No sign-in needed. These runs use v2 matching, the live default, not the
           newer v4 evaluated on the research page.
         </p>
         {all.length === 0 ? (
-          <p className="mt-10 rounded-[22px] border border-dashed border-border p-6 text-muted-foreground">
+          <p className="mt-10 rounded-[6px] border border-dashed border-border p-6 text-muted-foreground">
             No demo scenes have been exported yet. Run{" "}
             <code>scripts/build_demo.py</code>.
           </p>
@@ -51,7 +50,7 @@ export default async function DemoGallery({
                   key={d ?? "all"}
                   href={d ? `/demo?domain=${encodeURIComponent(d)}` : "/demo"}
                   aria-current={d === active ? "true" : undefined}
-                  className={`rounded-full border px-4 py-1.5 text-sm transition-colors ${d === active ? "border-transparent bg-ink text-ground" : "border-border text-muted-foreground hover:border-hairline-strong hover:text-foreground"}`}
+                  className={`rounded-[4px] border px-4 py-1.5 text-sm transition-colors ${d === active ? "border-transparent bg-ink text-ground" : "border-border text-muted-foreground hover:border-hairline-strong hover:text-foreground"}`}
                 >
                   {d ?? "All domains"}
                 </Link>
@@ -83,7 +82,7 @@ export default async function DemoGallery({
             <ul className={`mt-6 grid gap-5 ${synthetic.length > 1 ? "sm:grid-cols-2 lg:grid-cols-3" : ""}`}>
               {synthetic.map((s) => (
                 <li key={s.id}>
-                  <DemoSceneCard scene={s} wide={synthetic.length === 1} />
+                  <DemoSceneCard scene={s} wide={synthetic.length === 1} eager />
                 </li>
               ))}
             </ul>

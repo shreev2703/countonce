@@ -10,7 +10,7 @@ const TABS = [
 export function ResearchHeader({ current, title, intro }: { current: (typeof TABS)[number][0]; title: string; intro: string }) {
   return (
     <header>
-      <nav aria-label="Research sections" className="inline-flex gap-1 rounded-full border border-border bg-card p-1 text-sm">
+      <nav aria-label="Research sections" className="flex gap-7 border-b border-border text-[0.9375rem]">
         {TABS.map(([href, label]) => (
           <Link
             key={href}
@@ -18,16 +18,16 @@ export function ResearchHeader({ current, title, intro }: { current: (typeof TAB
             aria-current={href === current ? "page" : undefined}
             className={
               href === current
-                ? "rounded-full bg-surface-2 px-4 py-1.5 font-medium text-ink shadow-[inset_0_0_0_1px_var(--hairline-strong)]"
-                : "rounded-full px-4 py-1.5 font-medium text-muted-foreground hover:text-foreground"
+                ? "nav-link font-semibold text-ink"
+                : "nav-link font-semibold"
             }
           >
             {label}
           </Link>
         ))}
       </nav>
-      <h1 className="display-lg mt-10 max-w-4xl">{title}</h1>
-      <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">{intro}</p>
+      <h1 className="display-xl mt-10 max-w-4xl">{title}</h1>
+      <p className="lede mt-5">{intro}</p>
     </header>
   );
 }

@@ -22,7 +22,7 @@ export function PivotFinding({ headingId = "pivot-a", chart = true, className = 
   const rows = pivotRows();
   return (
     <section aria-labelledby={headingId} className={className}>
-      <h2 id={headingId} className="font-display text-3xl font-semibold">
+      <h2 id={headingId} className="display-lg">
         Where 3D merging beats the biggest photo
       </h2>
       <p className="mt-3 max-w-2xl text-muted-foreground">{pivotA.finding}</p>

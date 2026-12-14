@@ -20,7 +20,7 @@ export default function About() {
   return (
     <PageShell>
       <div className="mx-auto max-w-3xl px-4 py-10">
-        <h1 className="font-display text-4xl font-semibold sm:text-5xl">About</h1>
+        <h1 className="display-xl">About</h1>
         <p className="mt-3">
           CountOnce is a research project by Shreevatson Babu Sreegeetha. It counts objects from a few photos by
           placing every detection in one 3D scene, so that an object seen in several photos is counted once.
@@ -38,7 +38,7 @@ export default function About() {
           ))}
         </ul>
         <section className="mt-10" aria-labelledby="licences">
-          <h2 id="licences" className="text-xl font-semibold">Model licences</h2>
+          <h2 id="licences" className="subhead">Model licences</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             <strong>Non-commercial:</strong> the VGGT-1B weights (facebook/VGGT-1B) that CountOnce uses to
             recover cameras and depth are released under CC BY-NC 4.0, so this demo and its results are for
@@ -48,7 +48,7 @@ export default function About() {
           </p>
         </section>
         <section className="mt-10" aria-labelledby="credits">
-          <h2 id="credits" className="text-xl font-semibold">Photo credits</h2>
+          <h2 id="credits" className="subhead">Photo credits</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             The real-tree demo scenes use photographs and hand counts from the FruitNeRF dataset
             (Zenodo 10.5281/zenodo.10869455). The counts shown next to them are CountOnce results, not the authors’ own.

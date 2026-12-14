@@ -44,23 +44,23 @@ export function LimitsBox({ className = "", variant = "grid" }: { className?: st
     return (
       <section aria-labelledby="cant-do" data-testid="limits-box" className={className}>
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h3 id="cant-do" className="text-lg font-semibold tracking-[-0.02em]">
+          <h3 id="cant-do" className="subhead">
             What CountOnce can&apos;t do yet
           </h3>
-          <p className="text-xs text-muted-foreground">Open any line for the evidence.</p>
+          <p className="caption">Open any line for the evidence.</p>
         </div>
-        <ul className="mt-4 grid gap-2 md:grid-cols-2">
+        <ul className="mt-4 grid gap-x-10 md:grid-cols-2">
           {items.map((i, n) => (
             <li key={i.title}>
-              <details className="limit-item group h-full rounded-2xl border border-border bg-surface-1/70 open:bg-surface-1">
-                <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 [&::-webkit-details-marker]:hidden">
-                  <span className="tabular text-xs text-coral">0{n + 1}</span>
-                  <span className="min-w-0 flex-1 text-sm font-medium text-ink">{i.title}</span>
+              <details className="limit-item group h-full border-t border-hairline-strong open:bg-surface-1">
+                <summary className="flex cursor-pointer list-none items-center gap-3 px-1 py-3.5 [&::-webkit-details-marker]:hidden">
+                  <span className="tabular w-5 text-sm font-semibold text-ink-2">{n + 1}</span>
+                  <span className="min-w-0 flex-1 font-semibold text-ink">{i.title}</span>
                   <svg aria-hidden viewBox="0 0 16 16" className="size-3.5 shrink-0 text-ink-2 transition-transform group-open:rotate-45">
                     <path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                   </svg>
                 </summary>
-                <p className="px-4 pb-4 pl-[2.6rem] text-sm leading-relaxed text-muted-foreground">{i.body}</p>
+                <p className="px-1 pb-4 pl-9 text-[0.9375rem] leading-relaxed text-ink-2">{i.body}</p>
                 {i.source && <Cite files={i.source} />}
               </details>
             </li>
@@ -70,13 +70,12 @@ export function LimitsBox({ className = "", variant = "grid" }: { className?: st
     );
   return (
     <section aria-labelledby="cant-do" data-testid="limits-box" className={className}>
-      <p className="eyebrow !text-coral">Limits</p>
-      <h2 id="cant-do" className="display-lg mt-4">
+      <h2 id="cant-do" className="display-lg">
         What CountOnce can&apos;t do yet
       </h2>
-      <ul className="mt-12 grid gap-px overflow-hidden rounded-[22px] border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((i, n) => (
-          <li key={i.title} className="bg-card p-6 sm:p-7">
+          <li key={i.title} className="finding">
             <p className="tabular text-xs text-ink-2">0{n + 1}</p>
             <h3 className="mt-3 font-semibold leading-snug tracking-[-0.01em]">{i.title}</h3>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{i.body}</p>

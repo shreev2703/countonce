@@ -56,7 +56,7 @@ function Plot({ ks, series, W, H, font, active, onActive, className, focus }: { 
         </text>
       ))}
       <path d={`M${x(0)},${y(0)} ${lead.values.map((v, i) => `L${x(i)},${y(v)}`).join(" ")} L${x(ks.length - 1)},${y(0)}Z`} fill={`url(#${focus}-area)`} />
-      {active !== null && <line x1={x(active)} x2={x(active)} y1={M.t - 6} y2={H - M.b} stroke="rgb(255 255 255 / 0.28)" strokeDasharray="3 3" />}
+      {active !== null && <line x1={x(active)} x2={x(active)} y1={M.t - 6} y2={H - M.b} stroke="var(--axis)" strokeOpacity="0.55" strokeDasharray="3 3" />}
       {[...series].reverse().map((s) => (
         <g key={s.id} opacity={active === null || s.id === lead.id ? 1 : 0.85}>
           <polyline fill="none" stroke={s.color} strokeWidth={s.width} strokeDasharray={s.dash} strokeLinejoin="round" strokeLinecap="round" points={s.values.map((v, i) => `${x(i)},${y(v)}`).join(" ")} />
@@ -96,7 +96,7 @@ export function KChart({ ks, series, note }: { ks: number[]; series: KSeries[]; 
           <div
             role="status"
             data-testid="k-tooltip"
-            className="glass pointer-events-none z-10 mt-2 rounded-xl p-3 text-xs sm:absolute sm:top-2 sm:mt-0 sm:w-[13.5rem]"
+            className="glass pointer-events-none z-10 mt-2 rounded-[5px] p-3 text-xs sm:absolute sm:top-2 sm:mt-0 sm:w-[13.5rem]"
             style={tipPlace(shown, ks.length)}
           >
             <p className="tabular font-medium text-ink">{ks[shown]} photos</p>
@@ -104,7 +104,7 @@ export function KChart({ ks, series, note }: { ks: number[]; series: KSeries[]; 
               {rows.map((r, i) => (
                 <li key={r.id} className="flex items-center justify-between gap-3">
                   <span className="flex min-w-0 items-center gap-1.5 text-ink-2">
-                    <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: r.color }} />
+                    <span aria-hidden className="h-[3px] w-3 shrink-0" style={{ background: r.color }} />
                     <span className={r.id === series[0]!.id ? "font-medium text-ink" : "truncate"}>{r.label}</span>
                   </span>
                   <span className={`tabular ${i === 0 ? "text-emerald" : "text-ink"}`}>{pct(r.v)}</span>
@@ -124,7 +124,7 @@ export function KChart({ ks, series, note }: { ks: number[]; series: KSeries[]; 
             aria-pressed={active === i}
             onClick={() => setActive(i)}
             onFocus={() => setActive(i)}
-            className={`tabular rounded-full border px-2.5 py-0.5 text-xs transition-colors ${active === i ? "border-optic/60 bg-optic/15 text-ink" : "border-border text-ink-2 hover:border-hairline-strong hover:text-ink"}`}
+            className={`tabular rounded-[3px] border px-2.5 py-0.5 text-xs transition-colors ${active === i ? "border-ink bg-ink text-ground" : "border-border text-ink-2 hover:border-hairline-strong hover:text-ink"}`}
           >
             k={k}
           </button>

@@ -11,6 +11,7 @@ import { MotionProvider } from "@/components/motion/motion-provider";
 import { byKSeries } from "@/components/research/by-k-chart";
 import { KChart } from "@/components/research/k-chart";
 import { PhotoCrop } from "@/components/result-view/photo-crop";
+import { CapturePlan, ContactSheet, sheetSubject, TriangulateSketch } from "@/components/landing/sheet";
 import { countingAvailable } from "@/lib/counting-available";
 import { loadSynthPooled } from "@/lib/benchmark";
 import { loadStageData } from "@/lib/hero/stage";
@@ -25,60 +26,20 @@ const AUDIENCES = [
   { id: "researchers", title: "For researchers", body: "The benchmark, the sweep over number of photos, the failures and the open problems are all published with the code.", href: "/research", cta: "Read the research" },
 ];
 
-/** Section opener: mono eyebrow, display headline, optional lede. */
-function Opener({ id, eyebrow, title, children }: { id: string; eyebrow: string; title: string; children?: ReactNode }) {
+/** Section opener: wide display headline and an optional lede. */
+function Opener({ id, title, children }: { id: string; title: string; children?: ReactNode }) {
   return (
     <header className="max-w-3xl">
-      <p className="eyebrow">{eyebrow}</p>
-      <h2 id={id} className="display-lg mt-4">
+      <h2 id={id} className="display-lg">
         {title}
       </h2>
-      {children && <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">{children}</p>}
+      {children && <p className="lede mt-5">{children}</p>}
     </header>
   );
 }
 
-/** 02: two cameras, the epipolar line one sighting draws in the other photo, and the rays meeting. */
-function EpipolarArt({ errorPx }: { errorPx: string }) {
-  return (
-    <svg viewBox="0 0 320 150" aria-hidden className="h-auto w-full">
-      <defs>
-        <linearGradient id="ray-a" x1="0" x2="1">
-          <stop offset="0" stopColor="var(--emerald)" stopOpacity="0.15" />
-          <stop offset="1" stopColor="var(--emerald)" stopOpacity="0.95" />
-        </linearGradient>
-        <radialGradient id="hit">
-          <stop offset="0" stopColor="var(--emerald)" stopOpacity="0.55" />
-          <stop offset="1" stopColor="var(--emerald)" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      {/* Image planes. */}
-      <path d="M28 52 L86 34 L86 104 L28 122 Z" fill="rgb(142 174 255 / 0.06)" stroke="var(--hairline-strong)" />
-      <path d="M234 34 L292 52 L292 122 L234 104 Z" fill="rgb(142 174 255 / 0.06)" stroke="var(--hairline-strong)" />
-      {/* Epipolar line in the right photo. */}
-      <line x1="238" y1="58" x2="288" y2="98" stroke="var(--optic)" strokeOpacity="0.7" strokeDasharray="3 3" />
-      <circle cx="263" cy="78" r="4.5" fill="none" stroke="var(--emerald)" strokeWidth="1.5" />
-      <circle cx="57" cy="74" r="4.5" fill="none" stroke="var(--emerald)" strokeWidth="1.5" />
-      {/* Rays through each sighting, meeting at the object. */}
-      <line x1="8" y1="88" x2="160" y2="40" stroke="url(#ray-a)" strokeWidth="1.5" />
-      <line x1="312" y1="88" x2="160" y2="40" stroke="var(--emerald)" strokeOpacity="0.8" strokeWidth="1.5" />
-      <circle cx="160" cy="40" r="20" fill="url(#hit)" />
-      <circle cx="160" cy="40" r="5" fill="var(--emerald)" />
-      {/* A refused candidate: its ray misses. */}
-      <line x1="312" y1="88" x2="190" y2="16" stroke="var(--coral)" strokeOpacity="0.85" strokeWidth="1.2" strokeDasharray="4 3" />
-      <circle cx="190" cy="16" r="3.5" fill="none" stroke="var(--coral)" strokeWidth="1.3" />
-      <text x="160" y="76" textAnchor="middle" fontSize="11" fill="var(--emerald)" className="tabular">
-        {errorPx}
-      </text>
-      <text x="57" y="140" textAnchor="middle" fontSize="10" fill="var(--ink-2)" className="tabular">
-        photo A
-      </text>
-      <text x="263" y="140" textAnchor="middle" fontSize="10" fill="var(--ink-2)" className="tabular">
-        photo B
-      </text>
-    </svg>
-  );
-}
+const photoNo = (v: number) => v + 1;
+const joinAnd = (xs: (string | number)[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 export default function Home() {
   const stage = loadStageData();
@@ -91,27 +52,25 @@ export default function Home() {
   const bestK = ks.reduce((a, b) => (at(String(a)).co_v4_vggt! <= at(String(b)).co_v4_vggt! ? a : b));
   const lastK = ks[ks.length - 1]!;
 
-  // The architecture strip's examples are the stage's own curated picks.
-  const pick = stage.picks.find((p) => p.kind === "merged") ?? stage.picks[0];
-  const proof = pick ? stage.proofs[pick.id] : undefined;
-  const refusedPick = stage.picks.find((p) => p.kind === "refused");
-  const refusedProof = refusedPick ? stage.proofs[refusedPick.id] : undefined;
+  const subject = sheetSubject(stage);
+  const proof = subject?.proof;
+  const refusal = subject?.refusal;
   const camOf = (v: number) => stage.cameras.find((c) => c.view === v);
   const photoOf = (v: number) => (stage.photoBase ? `${stage.photoBase}/${stage.frames[v]}.webp` : `${stage.base}/thumbs/${stage.frames[v]}.jpg`);
   const errorPx = proof?.meanErrorPx != null ? `${proof.meanErrorPx.toFixed(1)} px` : "";
+  const refusedPx = refusal ? `${refusal.reprojectionPx.toFixed(0)} px` : null;
 
-  const kpis = [
-    { value: pct(at(String(bestK)).co_v4_vggt!), label: `CountOnce v4 error at k=${bestK}, its best`, tone: "text-ink", src: "results/pivot_a_v4/finding.json" },
-    { value: pct(at(String(lastK)).co_v4_vggt!), label: `at k=${lastK}: more photos, worse again`, tone: "text-coral", src: "results/pivot_a_v4/finding.json" },
+  const findings = [
+    { value: pct(at(String(bestK)).co_v4_vggt!), text: `CountOnce v4's lowest count error, reached at ${bestK} photos.`, src: "results/pivot_a_v4/finding.json" },
+    { value: pct(at(String(lastK)).co_v4_vggt!), text: `At ${lastK} photos the error climbs again: past ${bestK}, more photos make v4 worse.`, src: "results/pivot_a_v4/finding.json" },
     synth("countonce-v4") !== undefined && synth("baseline-max") !== undefined
       ? {
           value: `${synth("countonce-v4")!.toFixed(1)}%`,
-          label: `v4 on the matched ${nSynth} Synth scenes, against ${synth("baseline-max")!.toFixed(1)}% for the biggest single photo (${synth("countonce-v4-knowncam")?.toFixed(1)}% with true cameras)`,
-          tone: "text-ink",
+          text: `v4 on the matched ${nSynth} synthetic scenes, against ${synth("baseline-max")!.toFixed(1)}% for simply taking the biggest single-photo count (${synth("countonce-v4-knowncam")?.toFixed(1)}% when v4 is given the true cameras).`,
           src: "bench/sparsecount/submissions/synth_only_pooled.csv",
         }
       : null,
-  ].filter(Boolean) as { value: string; label: string; tone: string; src: string }[];
+  ].filter(Boolean) as { value: string; text: string; src: string }[];
 
   return (
     <PageShell bleed>
@@ -119,153 +78,148 @@ export default function Home() {
         <CinemaHero facts={{ photos: stage.counts.photos, sightings: stage.counts.sightings, unique: stage.counts.unique, sum: stage.counts.sum, hand: stage.counts.hand }} workbenchHref={WORKBENCH} stageHref="#proof-stage" />
         <Cite files="web/public/demo/fruitnerf-tree-01/result.json, web/public/demo/fruitnerf-tree-01/comparison.json" />
 
-        <div className="relative z-[1] mx-auto max-w-[88rem] px-3 pt-2 sm:px-5">
-          <ProofStage data={stage} workbenchHref={WORKBENCH} />
-          <FruitNerfAttribution className="mt-3 px-2" />
-        </div>
-
         <div className="mx-auto max-w-[76rem] px-5 sm:px-6">
-          <section id="architecture" aria-labelledby="architecture-title" className="reveal scroll-mt-24 pt-24 sm:pt-32">
-            <Opener id="architecture-title" eyebrow="Method" title="Three steps, every one checkable">
-              No depth sensor, no markers. Ordinary photos go in; one count comes out with the geometry that justifies it.
+          <section id="sheet" aria-labelledby="sheet-title" className="pt-20 sm:pt-28">
+            <Opener id="sheet-title" title="Circle each apple once, across every photo.">
+              The tree was shot from {stage.counts.photos} positions, so most apples turn up in several frames. Add up the
+              per-photo counts and you get {stage.counts.sum}; a person counted {stage.counts.hand ?? "n/a"} by hand. CountOnce
+              works out which sightings are the same apple and counts each one once.
             </Opener>
-            <ol className="arch-strip mt-12" data-testid="architecture">
-              <li className="arch-step">
-                <div className="arch-art">
-                  <div className="arch-fan" aria-hidden>
-                    {stage.frames.slice(0, 7).map((f, i) => (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img key={f} src={`${stage.base}/thumbs/${f}.jpg`} alt="" width={160} height={107} loading="lazy" decoding="async" style={{ ["--i" as string]: i - 3 }} />
-                    ))}
-                  </div>
-                </div>
-                <div className="arch-body">
-                  <p className="tabular text-xs text-optic">01</p>
-                  <h3>Multi-view capture</h3>
-                  <p>
-                    Walk around and take a handful of phone photos. The demo tree uses <span className="tabular">{stage.counts.photos}</span>; three to
-                    ten is the range we have measured.
-                  </p>
-                </div>
-              </li>
-              <li className="arch-step">
-                <div className="arch-art">
-                  <EpipolarArt errorPx={errorPx} />
-                </div>
-                <div className="arch-body">
-                  <p className="tabular text-xs text-optic">02</p>
-                  <h3>3D epipolar triangulation</h3>
-                  <p>
-                    Cameras are recovered from the photos. Sightings are paired along epipolar lines and triangulated; a match that reprojects
-                    more than a few pixels off is refused.
-                  </p>
-                </div>
-              </li>
-              <li className="arch-step">
-                <div className="arch-art !items-stretch !p-4 sm:!p-5">
-                  {proof && pick && (
-                    <div className="arch-proof">
-                      <div className="flex items-center justify-between text-[0.6875rem]">
-                        <span className="tabular text-ink">Object {objectLabel(proof.id)}</span>
-                        <span className="rounded-full border border-emerald/40 bg-emerald/10 px-2 py-px text-emerald">counted once</span>
-                      </div>
-                      <div className="mx-auto mt-2.5 grid max-w-[15rem] grid-cols-3 gap-1.5">
-                        {proof.observations.map((o) => {
-                          const cam = camOf(o.view);
-                          const uv = stage.uv[o.det];
-                          return cam && uv ? (
-                            <figure key={o.det}>
-                              <PhotoCrop src={photoOf(o.view)} uv={uv} width={cam.width} height={cam.height} tone="kept" className="rounded-md" />
-                              <figcaption className="tabular mt-1 text-[0.625rem] text-emerald">P{String(o.view + 1).padStart(2, "0")} · {o.errorPx?.toFixed(1)} px</figcaption>
-                            </figure>
-                          ) : null;
-                        })}
-                        {proof.refusals.slice(0, 1).map((r) => {
-                          const cam = camOf(r.otherView);
-                          const uv = stage.uv[r.other];
-                          return cam && uv ? (
-                            <figure key={r.other}>
-                              <PhotoCrop src={photoOf(r.otherView)} uv={uv} width={cam.width} height={cam.height} tone="refused" className="rounded-md" />
-                              <figcaption className="tabular mt-1 text-[0.625rem] text-coral">P{String(r.otherView + 1).padStart(2, "0")} · refused</figcaption>
-                            </figure>
-                          ) : null;
-                        })}
-                      </div>
-                    </div>
+            <figure className="mt-10 sm:mt-12">
+              <ContactSheet stage={stage} />
+              {proof && subject && (
+                <figcaption className="caption mt-3 max-w-3xl">
+                  Circled: object {objectLabel(proof.id)}, kept in photos {joinAnd(subject.marks.filter((m) => m.kind === "kept").map((m) => photoNo(m.view)))}, where
+                  its sightlines meet within {errorPx}.
+                  {refusal && (
+                    <>
+                      {" "}
+                      Struck: a sighting in photo {photoNo(refusal.otherView)} that CountOnce refused, {refusal.reprojectionPx.toFixed(1)} px off.
+                    </>
                   )}
-                </div>
-                <div className="arch-body">
-                  <p className="tabular text-xs text-optic">03</p>
-                  <h3>Verifiable merge proof</h3>
-                  <p>
-                    Every merge keeps its pixels and its reprojection error, and every refusal its reason
-                    {refusedProof?.refusals[0] && (
-                      <>
-                        {" "}
-                        (the closest refused match on the demo tree missed by{" "}
-                        <span className="tabular">{refusedProof.refusals[0].reprojectionPx.toFixed(1)} px</span>)
-                      </>
-                    )}
-                    .
-                  </p>
-                </div>
-              </li>
-            </ol>
-            <p className="mt-5 flex items-start gap-2.5 text-sm text-muted-foreground" data-testid="roadmap-note">
-              <span aria-hidden className="mt-[0.45rem] size-1.5 shrink-0 rounded-full border border-ink-2" />
-              <span>
-                Roadmap: real photos are measured on fruit trees only. Shelves, boxes and row crops are planned next and not yet measured;
-                six non-fruit domains are measured in simulation only (below).
-              </span>
-            </p>
+                </figcaption>
+              )}
+            </figure>
           </section>
         </div>
 
-        <section id="benchmark" aria-labelledby="benchmark-title" className="bench-band reveal mt-24 scroll-mt-16 sm:mt-32">
-          <div className="mx-auto max-w-[76rem] px-5 py-20 sm:px-6 sm:py-24">
-            <Opener id="benchmark-title" eyebrow="Benchmark & failure autopsy" title="What we have measured, failures included">
-              Leave-one-scene-out on {pivotA.n_scenes} FruitNeRF scenes ({pivotA.n_synthetic} synthetic, {pivotA.n_real} real), plus a matched{" "}
-              {nSynth ?? "n/a"}-scene synthetic set. v4 is at its best at k={bestK} and gets worse again with more photos.
+        <div className="mx-auto max-w-[76rem] px-5 pt-24 sm:px-6 sm:pt-32">
+          <ProofStage data={stage} workbenchHref={WORKBENCH} />
+          <FruitNerfAttribution className="mt-3" />
+        </div>
+
+        <div className="mx-auto max-w-[76rem] px-5 sm:px-6">
+          <section id="architecture" aria-labelledby="architecture-title" className="scroll-mt-24 pt-24 sm:pt-32">
+            <Opener id="architecture-title" title="Three steps, every one checkable">
+              No depth sensor and no markers. Ordinary photos go in; one count comes out, with the geometry behind every merge.
+            </Opener>
+            <ol className="method mt-12" data-testid="architecture">
+              <li className="method-step">
+                <span className="method-num block" aria-hidden>1</span>
+                <div className="method-art p-3">
+                  <CapturePlan stage={stage} />
+                </div>
+                <h3 className="subhead">Take a handful of photos</h3>
+                <p>
+                  Walk around and shoot from different sides. Above: the {stage.counts.photos} positions the demo tree was shot from,
+                  around its {stage.counts.unique} counted apples. Three to ten photos is the range we have measured.
+                </p>
+              </li>
+              <li className="method-step">
+                <span className="method-num block" aria-hidden>2</span>
+                <div className="method-art p-3">
+                  <TriangulateSketch errorPx={errorPx} refusedPx={refusedPx} />
+                </div>
+                <h3 className="subhead">Rebuild the scene, line up the sightings</h3>
+                <p>
+                  The cameras are recovered from the photos themselves. Each sighting becomes a line of sight; where lines from
+                  different photos meet, that is one object. A match that misses by more than a few pixels is refused.
+                </p>
+              </li>
+              <li className="method-step">
+                <span className="method-num block" aria-hidden>3</span>
+                <div className="method-art grid place-items-center p-3">
+                  {proof && (
+                    <div className="grid w-full max-w-[17rem] grid-cols-3 gap-2">
+                      {proof.observations.map((o) => {
+                        const cam = camOf(o.view);
+                        const uv = stage.uv[o.det];
+                        return cam && uv ? (
+                          <figure key={o.det}>
+                            <PhotoCrop src={photoOf(o.view)} uv={uv} width={cam.width} height={cam.height} tone="kept" className="rounded-[3px]" />
+                            <figcaption className="tabular mt-1 text-[0.75rem] font-semibold [font-stretch:87.5%]">
+                              Photo {photoNo(o.view)}
+                              <span className="block font-normal text-ink-2">{o.errorPx?.toFixed(1)} px</span>
+                            </figcaption>
+                          </figure>
+                        ) : null;
+                      })}
+                      {proof.refusals.slice(0, 1).map((r) => {
+                        const cam = camOf(r.otherView);
+                        const uv = stage.uv[r.other];
+                        return cam && uv ? (
+                          <figure key={r.other}>
+                            <PhotoCrop src={photoOf(r.otherView)} uv={uv} width={cam.width} height={cam.height} tone="refused" className="rounded-[3px]" />
+                            <figcaption className="tabular mt-1 text-[0.75rem] font-semibold text-coral [font-stretch:87.5%]">
+                              Photo {photoNo(r.otherView)}
+                              <span className="block font-normal">refused</span>
+                            </figcaption>
+                          </figure>
+                        ) : null;
+                      })}
+                    </div>
+                  )}
+                </div>
+                <h3 className="subhead">Keep the proof</h3>
+                <p>
+                  Every merge keeps the pixels it came from and how closely its sightlines met; every refusal keeps its reason.
+                  Open any apple in the workbench and check it yourself.
+                </p>
+              </li>
+            </ol>
+            <p className="caption mt-10 max-w-3xl" data-testid="roadmap-note">
+              Real photos are measured on fruit trees only. Shelves, boxes and row crops are next and not yet measured; six
+              non-fruit domains are measured in simulation only.
+            </p>
+          </section>
+
+          <section id="benchmark" aria-labelledby="benchmark-title" className="scroll-mt-16 pt-24 sm:pt-32">
+            <Opener id="benchmark-title" title="What we have measured, failures included">
+              Leave-one-scene-out on {pivotA.n_scenes} FruitNeRF scenes ({pivotA.n_synthetic} synthetic, {pivotA.n_real} real), plus a
+              matched set of {nSynth ?? "n/a"} synthetic scenes. Lower is better on every chart here.
             </Opener>
             <Cite files="results/pivot_a_v4/finding.json" />
 
-            <div className="mt-12 grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-              <figure className="bench-card p-5 sm:p-7" data-testid="by-k-chart">
-                <figcaption className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="text-lg font-semibold tracking-[-0.02em]">Count error against number of photos</span>
-                  <span className="tabular text-xs text-ink-2">
-                    Pivot A v4 · {pivotA.n_scenes} FruitNeRF scenes · leave-one-scene-out
-                  </span>
+            <div className="mt-12 grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1fr)_21rem]">
+              <figure data-testid="by-k-chart">
+                <figcaption>
+                  <span className="subhead block">Count error against number of photos</span>
+                  <span className="caption mt-1 block">Pivot A v4, {pivotA.n_scenes} FruitNeRF scenes, leave-one-scene-out</span>
                 </figcaption>
-                <div className="mt-5">
-                  <KChart
-                    {...chart}
-                    note={`Verified finding: ${pivotA.finding.split(". ")[0]}. Lower is better.`}
-                  />
+                <div className="mt-6">
+                  <KChart {...chart} note={`Verified finding: ${pivotA.finding.split(". ")[0]}.`} />
                 </div>
               </figure>
 
-              <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1" data-testid="bench-kpis">
-                {kpis.map((k) => (
-                  <div key={k.label} className="bench-card flex flex-col p-5">
-                    <dd className={`tabular text-[2.5rem] font-medium leading-none tracking-[-0.05em] ${k.tone}`}>{k.value}</dd>
-                    <dt className="mt-2.5 text-sm leading-snug text-muted-foreground">{k.label}</dt>
-                    <Cite files={k.src} />
+              <div className="grid content-start gap-8" data-testid="bench-kpis">
+                {findings.map((f) => (
+                  <div key={f.text} className="finding">
+                    <p className="finding-num tabular">{f.value}</p>
+                    <p className="mt-2 leading-snug text-ink-2">{f.text}</p>
+                    <Cite files={f.src} />
                   </div>
                 ))}
-                <div className="bench-card flex flex-col p-5" data-testid="gate-ga">
-                  <dd className="flex items-center gap-2.5">
-                    <span className="rounded-full border border-coral/50 bg-coral/10 px-2.5 py-0.5 text-sm font-medium text-coral">Not met</span>
-                    <span className="tabular text-xs text-ink-2">engine gate G-A</span>
-                  </dd>
-                  <dt className="mt-2.5 text-sm leading-snug text-muted-foreground">
-                    Our own bar: no worse at k=20 than at k=10, and better than Sum and Max from k=5 on.
-                  </dt>
+                <div className="finding" data-testid="gate-ga">
+                  <p className="subhead">Gate G-A: not met</p>
+                  <p className="mt-2 leading-snug text-ink-2">
+                    Our own bar for the engine: no worse at 20 photos than at 10, and better than summing or taking the max from 5
+                    photos on.
+                  </p>
                 </div>
-              </dl>
+              </div>
             </div>
 
-            <LimitsBox variant="accordion" className="mt-12" />
+            <LimitsBox variant="accordion" className="mt-16" />
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/benchmark" className="btn btn-secondary btn-sm">
                 Full benchmark
@@ -274,18 +228,16 @@ export default function Home() {
                 Read the research
               </Link>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <div className="mx-auto max-w-[76rem] px-5 sm:px-6">
-          <section aria-label="Who it is for" className="reveal py-20 sm:py-28">
-            <div className="grid gap-10 md:grid-cols-3 md:gap-8">
+          <section aria-label="Who it is for" className="py-24 sm:py-32">
+            <div className="grid gap-10 md:grid-cols-3 md:gap-10">
               {AUDIENCES.map((a) => (
-                <div key={a.id} id={a.id} className="border-t border-border pt-6">
-                  <h2 className="text-2xl font-semibold tracking-[-0.03em]">{a.title}</h2>
-                  <p className="mt-3 leading-relaxed text-muted-foreground">{a.body}</p>
+                <div key={a.id} id={a.id} className="finding">
+                  <h2 className="subhead">{a.title}</h2>
+                  <p className="mt-3 leading-relaxed text-ink-2">{a.body}</p>
                   {a.href === "/new" && !countingAvailable() && (
-                    <p className="mt-2 text-sm text-muted-foreground">Uploads are not switched on for this site yet.</p>
+                    <p className="caption mt-2">Uploads are not switched on for this site yet.</p>
                   )}
                   <Link href={a.href} className="link mt-4 inline-flex">
                     {a.cta}

@@ -23,7 +23,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   return (
     <PageShell>
       <div className="mx-auto flex max-w-md flex-col gap-4 px-4 py-12">
-        <h1 className="text-2xl font-semibold">Sign in</h1>
+        <h1 className="display-lg">Sign in</h1>
         <p className="text-muted-foreground">Sign in to count your own photos and keep a history. The demo needs no account.</p>
         {error && (
           <p role="alert" className="rounded-md border border-status-rejected p-3 text-sm">

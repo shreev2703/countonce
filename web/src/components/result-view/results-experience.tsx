@@ -299,7 +299,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
               <span aria-hidden> / </span>
               <span>Proof workbench</span>
             </p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] first-letter:uppercase sm:text-4xl">{scene.manifest.label}</h1>
+            <h1 className="font-display mt-2 text-3xl first-letter:uppercase sm:text-[2.5rem] sm:leading-tight">{scene.manifest.label}</h1>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <p className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground" data-testid="honesty">
@@ -643,7 +643,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
         <section id="inspector" aria-labelledby="closer" className="surface min-w-0 rounded-[22px] p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 id="closer" className="font-display text-2xl font-semibold">
+              <h2 id="closer" className="subhead !text-[1.625rem]">
                 Why each one was counted once
               </h2>
             </div>

@@ -8,13 +8,18 @@ import { NavLink } from "./nav-link";
 
 const GITHUB = "https://github.com/shreev2703/countonce";
 
-/** The mark: two overlapping sightings resolving into one solid object. */
+/** The mark: one object, circled once in china marker. The loop overshoots its start, as a hand-drawn loop does. */
 export function Mark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 28 28" aria-hidden className={className}>
-      <circle cx="9" cy="14" r="6.5" fill="none" stroke="currentColor" strokeOpacity="0.3" strokeWidth="1.4" />
-      <circle cx="19" cy="14" r="6.5" fill="none" stroke="currentColor" strokeOpacity="0.3" strokeWidth="1.4" />
-      <circle cx="14" cy="14" r="6.5" fill="var(--optic)" />
+      <circle cx="14" cy="14.5" r="4.6" fill="currentColor" />
+      <path
+        d="M20.6 6.2C17.4 3.6 9.9 3.9 6.3 8.4 2.9 12.6 4.4 19.9 9.6 22.6c5.4 2.8 12.6.6 14.4-4.9 1.5-4.6-.5-9.6-5.1-11.8"
+        fill="none"
+        stroke="var(--marker)"
+        strokeWidth="2.3"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -30,9 +35,9 @@ function GitHubIcon({ className }: { className?: string }) {
 /** `auth={false}` keeps a page free of session requests (the demo works with no server APIs). */
 export function SiteHeader({ auth = true }: { auth?: boolean }) {
   return (
-    <header className="fixed inset-x-0 top-0 z-40 border-b border-border bg-[rgb(5_7_13/0.72)] backdrop-blur-md backdrop-saturate-150">
+    <header className="theme-film fixed inset-x-0 top-0 z-40 border-b border-border bg-ground">
       <div className="mx-auto flex h-14 max-w-[76rem] items-center gap-3 px-4 sm:h-16 sm:gap-6 sm:px-6">
-        <Link href="/" aria-label="CountOnce home" className="flex shrink-0 items-center gap-2 text-[0.95rem] font-semibold tracking-[-0.02em] text-ink">
+        <Link href="/" aria-label="CountOnce home" className="flex shrink-0 items-center gap-2 text-[1.0625rem] font-bold tracking-[-0.02em] text-ink [font-stretch:125%]">
           <Mark className="h-6 w-6 sm:h-7 sm:w-7" />
           <span className="hidden sm:inline">CountOnce</span>
         </Link>
@@ -70,10 +75,10 @@ export function SiteHeader({ auth = true }: { auth?: boolean }) {
 
 export function SiteFooter() {
   return (
-    <footer className="mt-32 border-t border-border">
+    <footer className="theme-film mt-32 border-t border-border bg-ground">
       <div className="mx-auto grid max-w-[76rem] gap-10 px-5 py-14 text-sm text-muted-foreground sm:px-6 md:grid-cols-[1fr_auto]">
         <div className="max-w-md">
-          <p className="flex items-center gap-2 text-base font-semibold tracking-[-0.02em] text-foreground">
+          <p className="flex items-center gap-2 text-lg font-bold tracking-[-0.02em] text-foreground [font-stretch:125%]">
             <Mark className="h-5 w-5" />
             CountOnce
           </p>
@@ -107,16 +112,19 @@ export function PageShell({
   children,
   auth = true,
   bleed = false,
+  film = false,
 }: {
   children: ReactNode;
-  /** @deprecated The site has one dark theme; kept so existing callers compile. */
+  /** Put the whole page on film (the 3D workbench): dark ground, film tokens. */
+  film?: boolean;
+  /** @deprecated Use a `theme-film` wrapper for dark pages; kept so existing callers compile. */
   obsidian?: boolean;
   auth?: boolean;
   /** Let the first section run under the fixed header (the home film). */
   bleed?: boolean;
 }) {
   return (
-    <div>
+    <div className={cn(film && "theme-film bg-ground")}>
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2"

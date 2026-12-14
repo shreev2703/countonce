@@ -13,7 +13,7 @@ test("home renders and has no serious accessibility violations", async ({ page }
 
 test("landing has the proof stage, method strip, benchmark band and no Fuji numbers", async ({ page }) => {
   await page.goto("/");
-  for (const name of ["The proof stage", "Three steps, every one checkable", "What we have measured, failures included", "For teams", "For developers", "For researchers"]) {
+  for (const name of ["Circle each apple once, across every photo.", "Pick any apple. See every photo that saw it.", "Three steps, every one checkable", "What we have measured, failures included", "For teams", "For developers", "For researchers"]) {
     await expect(page.getByRole("heading", { name })).toBeVisible();
   }
   await expect(page.getByTestId("by-k-chart")).toBeVisible();
@@ -31,12 +31,23 @@ test("benchmark band: matched 70-scene Synth numbers, gate G-A and chart read-ou
   await page.goto("/");
   const kpis = page.getByTestId("bench-kpis");
   await kpis.scrollIntoViewIfNeeded();
-  for (const v of ["47.5%", "72.9%", "140.1%", "97.3%", "125.6%", "70 Synth scenes"]) await expect(kpis).toContainText(v);
-  await expect(page.getByTestId("gate-ga")).toContainText("Not met");
+  for (const v of ["47.5%", "72.9%", "140.1%", "97.3%", "125.6%", "70 synthetic scenes"]) await expect(kpis).toContainText(v);
+  await expect(page.getByTestId("gate-ga")).toContainText("not met");
   const chart = page.getByTestId("by-k-chart");
   await chart.getByRole("button", { name: "k=10" }).click();
   await expect(chart.getByTestId("k-tooltip")).toContainText("10 photos");
   await expect(chart.getByTestId("k-tooltip")).toContainText("47.5%");
+});
+
+test("contact sheet: 12 photos, loops on one merged object and a struck refusal, caption from the run", async ({ page }) => {
+  await page.goto("/");
+  const sheet = page.getByTestId("contact-sheet");
+  await expect(sheet.locator("img")).toHaveCount(12);
+  await expect(sheet.locator('[data-mark="kept"]')).not.toHaveCount(0);
+  await expect(sheet.locator('[data-mark="refused"]')).toHaveCount(1);
+  const caption = page.locator("#sheet figcaption");
+  await expect(caption).toContainText(/Circled: object #\d+, kept in photos \d+ and \d+/);
+  await expect(caption).toContainText(/refused, \d+\.\d px off/);
 });
 
 test("proof stage: curated jumps light up the crop dock, and the toggle rolls 156 back to 171 sightings", async ({ page }) => {

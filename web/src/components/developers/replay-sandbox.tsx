@@ -49,7 +49,7 @@ export function ReplaySandbox({ traces }: { traces: Trace[] }) {
 
   return (
     <MotionProvider>
-      <div data-testid="sandbox" className="mt-4 min-w-0 overflow-hidden rounded-[22px] border border-border bg-[#070a12] p-4 shadow-[0_40px_80px_-40px_rgb(0_0_0/0.8)] sm:p-5">
+      <div data-testid="sandbox" className="theme-film mt-4 min-w-0 overflow-hidden rounded-[6px] border border-border bg-ground p-4 shadow-[0_40px_80px_-40px_rgb(0_0_0/0.8)] sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div role="tablist" aria-label="Trace to replay" className="flex gap-1 rounded-full border border-border bg-ground p-1">
             {traces.map((t) => (
@@ -127,7 +127,7 @@ export function ReplaySandbox({ traces }: { traces: Trace[] }) {
               ))}
             </ol>
             <div className="min-w-0">
-              <pre tabIndex={0} aria-label="Selected step" data-testid="sandbox-body" className="h-72 overflow-auto rounded-xl border border-border bg-ground p-4 font-mono text-[0.75rem] leading-relaxed text-ink/90">
+              <pre tabIndex={0} aria-label="Selected step" data-testid="sandbox-body" className="h-72 overflow-auto rounded-[6px] border border-border bg-ground p-4 font-mono text-[0.75rem] leading-relaxed text-ink/90">
                 <code>{step ? step.body : "Press “Run replay” to send the request."}</code>
               </pre>
               <p className="mt-2 min-h-10 text-sm" aria-live="polite" data-testid="sandbox-result">

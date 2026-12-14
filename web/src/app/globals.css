@@ -1,28 +1,42 @@
 @import "tailwindcss";
 
 /*
- * Design tokens: one dark spatial theme.
+ * Design tokens: the contact sheet.
  *
- * The ground is the studio black of the hero film (web/public/hero, frames lifted to #05070D by
- * scripts/extract-hero-frames.sh) so the film melts into the page with no rectangle. Two elevated
- * surfaces, one hairline, two inks. One optical accent (a cool lens blue, the colour of "counted
- * once") plus two semantic colours that are never decoration: emerald for kept sightings and merged
- * objects, coral-amber for refused sightings and errors. Status colours are never the only signal:
- * each status also has its own outline style and label (components/ui/status-badge.tsx).
+ * Counting the same object across overlapping photos is what a picture editor does on a contact
+ * sheet: frames printed on photo paper, the keepers circled in red china marker, repeats struck out.
+ * So the site has two grounds. The sheet (default): cool photo-paper white with graphite ink. The
+ * film (.theme-film): the hero's studio black, used for the hero, the header and footer, the 3D
+ * stage and the workbench, so every photograph and every 3D scene sits on film. One mark colour,
+ * marker red, used only for CountOnce's own marks (circled objects, our series in charts). Kept and
+ * refused sightings keep their own semantic colours on each ground and always carry a label too.
  */
 :root {
-  --ground: #05070d;
-  --surface-1: #0b101b;
-  --surface-2: #111827;
-  --hairline: rgb(255 255 255 / 0.08);
-  --hairline-strong: rgb(255 255 255 / 0.14);
-  --ink: #f4f6fa;
-  --ink-2: #94a3b8;
-  --optic: #8eaeff;
-  --emerald: #34d399;
-  --coral: #ff9f6e;
+  --ground: #f1f2ee;
+  --surface-1: #f8f9f6;
+  --surface-2: #e5e7e2;
+  --hairline: rgb(23 25 27 / 0.13);
+  --hairline-strong: rgb(23 25 27 / 0.26);
+  --ink: #17191b;
+  --ink-2: #555a5f;
+  --marker: #bd1f14;
+  --optic: var(--marker);
+  --emerald: #13704a;
+  --coral: #94420a;
+  --film: #05070d;
+  --shadow-sm: none;
+  --shadow-md: none;
 
-  /* Names the components already use, mapped onto the dark system. */
+  color-scheme: light;
+}
+
+/*
+ * Names the components already use, mapped onto whichever ground an element sits on. Declared on
+ * both scopes: a custom property that references another is resolved where it is declared, so the
+ * film would otherwise inherit the sheet's values.
+ */
+:root,
+.theme-film {
   --paper: var(--ground);
   --cobalt: var(--optic);
   --amber: var(--coral);
@@ -34,13 +48,29 @@
   --card: var(--surface-1);
   --accent: var(--optic);
   --accent-foreground: var(--ground);
-  --ring: var(--optic);
+  --ring: var(--marker);
   --status-new: var(--optic);
   --status-duplicate: var(--emerald);
   --status-rejected: var(--coral);
+}
+
+/* The film: hero, chrome, 3D stage and workbench. */
+.theme-film {
+  --ground: #05070d;
+  --surface-1: #0b101b;
+  --surface-2: #111827;
+  --hairline: rgb(255 255 255 / 0.09);
+  --hairline-strong: rgb(255 255 255 / 0.16);
+  --ink: #f4f6fa;
+  --ink-2: #9aa7b9;
+  --marker: #ff4a3d;
+  --optic: #8eaeff;
+  --emerald: #34d399;
+  --coral: #ff9f6e;
   --shadow-sm: 0 1px 0 rgb(255 255 255 / 0.03) inset;
   --shadow-md: 0 1px 0 rgb(255 255 255 / 0.07) inset, 0 24px 48px -24px rgb(0 0 0 / 0.6);
   color-scheme: dark;
+  color: var(--ink);
 }
 
 @theme inline {
@@ -64,11 +94,13 @@
   --color-amber: var(--amber);
   --color-emerald: var(--emerald);
   --color-coral: var(--coral);
+  --color-marker: var(--marker);
+  --color-film: var(--film);
   --color-status-new: var(--status-new);
   --color-status-duplicate: var(--status-duplicate);
   --color-status-rejected: var(--status-rejected);
-  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
   --spacing: 4px;
   --radius-sm: 6px;
@@ -97,8 +129,10 @@ html {
 body {
   color: var(--foreground);
   font-family: var(--font-sans);
-  font-size: 1rem;
+  font-size: 1.0625rem;
   line-height: 1.6;
+  font-stretch: 100%;
+  font-feature-settings: "kern", "liga";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   background: var(--ground);
@@ -107,40 +141,71 @@ body {
 }
 
 ::selection {
-  background: rgb(142 174 255 / 0.32);
+  background: color-mix(in srgb, var(--marker) 22%, transparent);
   color: var(--ink);
 }
 
+/*
+ * Type scale (Archivo, a ratio of about 1.333 from a 17px body). Width carries the hierarchy:
+ * 125% wide for display, 112% for subheads, 100% for reading, 75% condensed for captions,
+ * frame numbers and data labels. Weight follows width, so wide lines stay solid and condensed
+ * lines stay legible.
+ */
 @layer components {
 .font-display {
-  font-family: var(--font-geist), ui-sans-serif, sans-serif;
-  letter-spacing: -0.04em;
+  font-family: var(--font-archivo), ui-sans-serif, sans-serif;
+  font-stretch: 125%;
+  font-weight: 760;
+  letter-spacing: -0.02em;
 }
 
-/* Monumental display scale: hero lines and section openers. */
 .display-xl {
-  font-family: var(--font-geist), ui-sans-serif, sans-serif;
-  font-size: clamp(2.75rem, 6.5vw, 5.75rem);
-  font-weight: 600;
-  line-height: 0.94;
-  letter-spacing: -0.04em;
+  font-family: var(--font-archivo), ui-sans-serif, sans-serif;
+  font-stretch: 125%;
+  font-size: clamp(2.5rem, 6vw, 5.25rem);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
 }
 .display-lg {
-  font-family: var(--font-geist), ui-sans-serif, sans-serif;
-  font-size: clamp(2.125rem, 4.4vw, 3.75rem);
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.04em;
+  font-family: var(--font-archivo), ui-sans-serif, sans-serif;
+  font-stretch: 125%;
+  font-size: clamp(1.875rem, 3.9vw, 3.25rem);
+  font-weight: 780;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.subhead {
+  font-family: var(--font-archivo), ui-sans-serif, sans-serif;
+  font-stretch: 112%;
+  font-size: 1.3125rem;
+  font-weight: 680;
+  line-height: 1.2;
+  letter-spacing: -0.012em;
+}
+.lede {
+  max-width: 38rem;
+  font-size: 1.1875rem;
+  line-height: 1.55;
+  color: var(--ink-2);
+  text-wrap: pretty;
 }
 
-
-/* Small uppercase mono label above a heading. */
+/* A short condensed caption: what a frame, figure or group is. Sentence case, never tracked caps. */
 .eyebrow {
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-family: var(--font-archivo), ui-sans-serif, sans-serif;
+  font-stretch: 75%;
+  font-size: 0.9375rem;
+  font-weight: 620;
+  letter-spacing: 0.005em;
+  color: var(--ink-2);
+}
+.caption {
+  font-stretch: 87.5%;
+  font-size: 0.875rem;
+  line-height: 1.45;
   color: var(--ink-2);
 }
 
@@ -158,8 +223,21 @@ body {
   }
 }
 
-/* Categorical chart slots, tuned for the dark ground and checked for colour-blind separation. */
+/*
+ * Categorical chart slots. On the sheet: CountOnce's own series in marker red, the rest in
+ * distinct darker hues; each series also carries its own dash pattern and a legend label.
+ */
 .viz {
+  --series-1: #bd1f14;
+  --series-2: #2d5fa8;
+  --series-3: #12795e;
+  --series-4: #9a6500;
+  --series-5: #8a4fb0;
+  --grid: rgb(23 25 27 / 0.08);
+  --axis: #62676c;
+}
+.theme-film .viz,
+.viz.theme-film {
   /* Validated for the #0B101B surface: OKLCH L 0.48-0.70, adjacent CVD dE >= 11, all >= 3:1. */
   --series-1: #338ced;
   --series-2: #e76624;
@@ -175,7 +253,7 @@ body {
   min-height: 100vh;
 }
 
-/* Elevated panel with a hairline border. */
+/* A print on the sheet, or an elevated panel on film. */
 .surface {
   border: 1px solid var(--hairline);
   background: var(--surface-1);
@@ -184,7 +262,13 @@ body {
 
 /* Dark glass: controls floating over the 3D canvas and the hero film. */
 .glass {
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--hairline-strong);
+  background: rgb(248 249 246 / 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.theme-film .glass {
+  border-color: var(--hairline);
   background: rgb(11 16 27 / 0.72);
   backdrop-filter: blur(14px) saturate(140%);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
@@ -193,79 +277,83 @@ body {
 
 .glass-btn {
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 6px;
   padding: 4px 10px;
   font-size: 0.8125rem;
-  font-weight: 500;
+  font-weight: 560;
   color: var(--foreground);
   transition: background-color 0.15s, border-color 0.15s;
 }
 
 .glass-btn:hover:not(:disabled) {
-  background: rgb(255 255 255 / 0.07);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
 .glass-btn:disabled {
   opacity: 0.45;
 }
 
-/* Buttons and links styled as buttons. */
+/* Buttons: squared like a film-box label. Primary goes marker red on hover. */
 .btn {
   display: inline-flex;
-  height: 2.75rem;
+  height: 2.875rem;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 999px;
+  border-radius: 4px;
+  border: 1.5px solid transparent;
   padding-inline: 1.25rem;
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-stretch: 112%;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  letter-spacing: -0.005em;
   white-space: nowrap;
-  transition: background-color 0.2s, border-color 0.2s, color 0.2s, transform 0.2s;
-}
-.btn:hover {
-  transform: translateY(-1px);
+  transition: background-color 0.18s, border-color 0.18s, color 0.18s;
 }
 .btn-primary {
   background: var(--ink);
   color: var(--ground);
 }
 .btn-primary:hover {
-  background: #ffffff;
+  background: var(--marker);
+  color: #fff;
 }
 .btn-secondary {
-  border: 1px solid var(--hairline-strong);
-  background: rgb(255 255 255 / 0.03);
+  border-color: color-mix(in srgb, var(--ink) 38%, transparent);
+  background: transparent;
   color: var(--ink);
 }
 .btn-secondary:hover {
-  border-color: rgb(255 255 255 / 0.28);
-  background: rgb(255 255 255 / 0.06);
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 .btn-sm {
-  height: 2.125rem;
+  height: 2.25rem;
   padding-inline: 0.875rem;
   font-size: 0.8125rem;
 }
 
-/* Inline text link in the optical accent. */
+/* Inline link: ink text, a marker-red underline that thickens on hover. */
 .link {
-  color: var(--optic);
-  font-weight: 500;
+  color: var(--ink);
+  font-weight: 600;
   text-decoration-line: underline;
-  text-decoration-color: rgb(142 174 255 / 0.35);
+  text-decoration-color: var(--marker);
+  text-decoration-thickness: 1.5px;
   text-underline-offset: 4px;
-  transition: text-decoration-color 0.2s;
+  transition: text-decoration-thickness 0.15s;
 }
 .link:hover {
-  text-decoration-color: var(--optic);
+  text-decoration-thickness: 3px;
 }
 
-/* Navigation: hairline underline that draws in under the active and hovered link. */
+/* Navigation: a marker underline that draws in under the active and hovered link. */
 .nav-link {
   position: relative;
   padding-block: 0.375rem;
   color: var(--ink-2);
+  font-stretch: 100%;
+  font-weight: 560;
   transition: color 0.2s;
 }
 .nav-link::after {
@@ -273,25 +361,30 @@ body {
   position: absolute;
   inset-inline: 0;
   bottom: -1px;
-  height: 1px;
+  height: 2px;
   background: var(--ink);
   transform: scaleX(0);
-  transform-origin: center;
+  transform-origin: left;
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .nav-link:hover {
   color: var(--ink);
 }
 .nav-link:hover::after {
-  transform: scaleX(0.5);
+  transform: scaleX(0.4);
 }
 .nav-link[aria-current="page"] {
   color: var(--ink);
 }
 .nav-link[aria-current="page"]::after {
-  background: var(--optic);
+  background: var(--marker);
   animation: nav-draw 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
   transform: scaleX(1);
+}
+@media (min-width: 640px) {
+  .nav-link {
+    font-stretch: 112%;
+  }
 }
 @keyframes nav-draw {
   from {
@@ -305,23 +398,23 @@ body {
 }
 
 /* Unlayered on purpose: beats the font-display utility wherever a number uses both. */
-/* Every count, error and coordinate is set in JetBrains Mono with tabular figures. */
+/* Counts, errors and coordinates: Archivo's tabular figures, so columns of numbers line up. */
 .tabular,
 .tabular-nums {
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.005em;
+}
+code,
+pre,
+kbd {
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
 }
 
-/* In data tables only the figures are mono: row and column headers stay in the text face. */
-table.tabular th,
-table.tabular caption {
-  font-family: var(--font-geist), ui-sans-serif, sans-serif;
-  letter-spacing: normal;
-}
+/* In data tables the headers are condensed captions. */
 table.tabular thead th {
-  font-size: 0.75rem;
-  font-weight: 500;
+  font-stretch: 87.5%;
+  font-size: 0.8125rem;
+  font-weight: 620;
   color: var(--ink-2);
 }
 
@@ -471,6 +564,7 @@ table.tabular thead th {
   color: var(--ink-2);
 }
 .cinema-telemetry-main {
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -532,16 +626,14 @@ table.tabular thead th {
 }
 /* Monumental, tight-tracked display line with a faint top-lit sheen. */
 .cinema-display {
-  font-family: var(--font-geist), ui-sans-serif, sans-serif;
-  font-size: clamp(3.25rem, 8.4vw, 7.75rem);
-  font-weight: 600;
-  line-height: 0.9;
-  letter-spacing: -0.058em;
-  background: linear-gradient(180deg, #ffffff 25%, rgb(244 246 250 / 0.66) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  padding-bottom: 0.06em;
+  font-family: var(--font-archivo), ui-sans-serif, sans-serif;
+  font-stretch: 125%;
+  font-size: clamp(3rem, 7.6vw, 7rem);
+  font-weight: 820;
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+  padding-bottom: 0.04em;
 }
 .cinema-foot {
   display: flex;
@@ -565,10 +657,6 @@ table.tabular thead th {
 }
 
 /* Primary CTA with a soft optical bloom. */
-.btn-glow {
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.25), 0 10px 34px -8px rgb(142 174 255 / 0.6);
-}
-
 @media (min-width: 768px) {
   .cinema-copy {
     padding: 6rem 3rem 2.25rem;
@@ -789,59 +877,39 @@ table.tabular thead th {
  */
 .stage-shell {
   position: relative;
-  isolation: isolate;
   scroll-margin-top: 4.5rem;
 }
-.stage-glow {
-  pointer-events: none;
-  position: absolute;
-  inset: -6rem 0 -4rem;
-  z-index: -1;
-  background:
-    radial-gradient(45% 50% at 50% 38%, rgb(142 174 255 / 0.13), transparent 70%),
-    radial-gradient(35% 40% at 72% 70%, rgb(52 211 153 / 0.06), transparent 70%);
-  filter: blur(8px);
-}
+/* The stage is a strip of film laid on the sheet: cut corners, sprocket rows at both edges. */
 .stage-frame {
   position: relative;
   overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 0.09);
-  border-radius: 28px;
-  background: linear-gradient(180deg, rgb(15 21 35 / 0.92), rgb(8 11 19 / 0.96));
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.12) inset,
-    0 0 0 1px rgb(0 0 0 / 0.4),
-    0 60px 120px -50px rgb(0 0 0 / 0.95),
-    0 30px 80px -60px rgb(142 174 255 / 0.35);
+  border-radius: 6px;
+  background: var(--film);
 }
-.stage-frame::before {
-  content: "";
-  pointer-events: none;
-  position: absolute;
-  inset: 0 12% auto;
-  z-index: 2;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.4), transparent);
+.film-sprockets {
+  height: 18px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='18'%3E%3Crect x='7' y='5' width='12' height='8' rx='2' fill='%23F1F2EE'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: 6px 0;
 }
 .stage-toggle {
   display: inline-flex;
   gap: 2px;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  border-radius: 999px;
-  background: rgb(5 7 13 / 0.6);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 5px;
   padding: 3px;
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.05) inset;
 }
 .stage-chip {
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: 0.5rem;
-  border: 1px solid rgb(255 255 255 / 0.12);
-  border-radius: 999px;
-  background: rgb(11 16 27 / 0.66);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 4px;
+  background: rgb(5 7 13 / 0.78);
   padding: 0.375rem 0.75rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 560;
   white-space: nowrap;
   color: var(--ink);
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 10px 24px -14px rgb(0 0 0 / 0.9);
@@ -853,16 +921,16 @@ table.tabular thead th {
   border-color: rgb(255 255 255 / 0.26);
 }
 .stage-chip-on {
-  border-color: rgb(142 174 255 / 0.6);
-  background: rgb(26 36 62 / 0.78);
+  border-color: var(--marker);
+  background: rgb(5 7 13 / 0.9);
 }
 .stage-readout {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
   border: 1px solid rgb(255 255 255 / 0.1);
-  border-radius: 14px;
-  background: rgb(11 16 27 / 0.62);
+  border-radius: 5px;
+  background: rgb(5 7 13 / 0.78);
   padding: 0.5rem 0.75rem 0.625rem;
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.08) inset;
   -webkit-backdrop-filter: blur(14px);
@@ -882,93 +950,114 @@ table.tabular thead th {
   }
 }
 
-/* Home: three-step architecture strip. */
-.arch-strip {
-  display: grid;
-  gap: 1rem;
-}
-.arch-step {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--hairline);
-  border-radius: 22px;
-  background: var(--surface-1);
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.08) inset;
-}
-.arch-art {
-  display: flex;
-  height: 13rem;
-  align-items: center;
-  justify-content: center;
-  border-bottom: 1px solid var(--hairline);
-  background: radial-gradient(70% 80% at 50% 40%, rgb(142 174 255 / 0.07), transparent 70%), var(--ground);
-  padding: 1rem 1.25rem;
-}
-.arch-body {
-  padding: 1.25rem 1.5rem 1.5rem;
-}
-.arch-body h3 {
-  margin-top: 0.5rem;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-.arch-body p:not(:first-child) {
-  margin-top: 0.375rem;
-  font-size: 0.875rem;
-  line-height: 1.6;
-  color: var(--ink-2);
-}
-.arch-fan {
-  position: relative;
-  height: 100%;
-  width: 100%;
-}
-.arch-fan img {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 30%;
-  max-width: 6.5rem;
+/*
+ * Home: the contact sheet. Two strips of film, six frames each, with sprocket rows and edge
+ * numbers; marker loops are drawn on top at the real pixel position of one object.
+ */
+.contact {
   border-radius: 6px;
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16), 0 12px 24px -10px rgb(0 0 0 / 0.9);
-  transform: translate(calc(-50% + var(--i) * 19%), calc(-50% + var(--i) * var(--i) * 2px)) rotate(calc(var(--i) * 5deg));
-  transform-origin: 50% 160%;
+  background: var(--film);
+  padding-inline: 10px;
 }
-.arch-proof {
+.contact-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.contact-frame {
+  position: relative;
+  aspect-ratio: 518 / 350;
+  border-radius: 1px;
+  background: #1a1d22;
+}
+.contact-frame img {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  border-radius: 14px;
-  background: rgb(11 16 27 / 0.85);
-  padding: 0.625rem 0.75rem 0.5rem;
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.08) inset;
+  height: 100%;
+  object-fit: cover;
 }
-@media (min-width: 768px) {
-  .arch-strip {
+.contact-frame svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.contact-edge {
+  display: flex;
+  gap: 0.75em;
+  padding-top: 3px;
+  font-stretch: 75%;
+  font-size: 0.75rem;
+  font-weight: 640;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  color: #d9a24a;
+}
+@media (max-width: 767px) {
+  .contact-strip {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 6px;
   }
 }
 
-/* Home: dark benchmark band, a full-bleed slab one step above the ground. */
-.bench-band {
-  position: relative;
-  border-block: 1px solid var(--hairline);
-  background:
-    radial-gradient(60% 50% at 20% 0%, rgb(142 174 255 / 0.06), transparent 70%),
-    linear-gradient(180deg, #070a12, #05070d);
+/* Marker loops: china-marker red with a little ink build-up where the stroke starts. */
+.marker-loop {
+  fill: none;
+  stroke: var(--marker);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
 }
-.bench-band::before {
-  content: "";
-  position: absolute;
-  inset: -1px 15% auto;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.22), transparent);
+
+/* Home: the method, a real three-step sequence. Numerals in the wide face, no cards. */
+.method {
+  display: grid;
+  gap: 3rem;
+  counter-reset: step;
 }
-.bench-card {
-  border: 1px solid var(--hairline);
-  border-radius: 22px;
-  background: var(--surface-1);
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.08) inset, 0 24px 48px -32px rgb(0 0 0 / 0.8);
+.method-step h3 {
+  margin-top: 1.25rem;
+}
+.method-num {
+  font-stretch: 125%;
+  font-size: clamp(2.5rem, 5vw, 3.5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+.method-art {
+  margin-top: 1.25rem;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+.method-step p {
+  margin-top: 0.625rem;
+  max-width: 34rem;
+  color: var(--ink-2);
+  line-height: 1.6;
+}
+@media (min-width: 900px) {
+  .method {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.5rem;
+  }
+}
+
+/* Home: results written as findings, each with its number set large in the wide face. */
+.finding {
+  border-top: 2px solid var(--ink);
+  padding-top: 1rem;
+}
+.finding-num {
+  font-stretch: 125%;
+  font-size: clamp(2.5rem, 4.2vw, 3.5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
 }

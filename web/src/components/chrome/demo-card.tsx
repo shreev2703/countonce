@@ -7,7 +7,7 @@ import type { DemoCard } from "@/lib/demo-index";
 export function DemoSceneCard({ scene, wide = false, eager = false }: { scene: DemoCard; wide?: boolean; eager?: boolean }) {
   const img = scene.poster ?? scene.thumb;
   return (
-    <article className={`surface group relative flex h-full flex-col overflow-hidden rounded-[22px] transition-colors hover:border-hairline-strong ${wide ? "md:flex-row" : ""}`}>
+    <article className={`surface group relative flex h-full flex-col overflow-hidden rounded-[6px] transition-colors hover:border-hairline-strong ${wide ? "md:flex-row" : ""}`}>
       {img ? (
         <div className={`relative aspect-[3/2] w-full overflow-hidden bg-ground ${wide ? "md:w-1/3" : ""}`}>
           <Image
@@ -27,7 +27,7 @@ export function DemoSceneCard({ scene, wide = false, eager = false }: { scene: D
               {scene.synthetic ? `${scene.label}` : scene.label}
             </Link>
           </h3>
-          <p data-testid="scene-kind" className="eyebrow mb-1.5 !text-[0.6875rem]">
+          <p data-testid="scene-kind" className="eyebrow mb-1.5 !text-[0.8125rem]">
             {scene.synthetic ? "Synthetic" : "Real"} · {scene.domain}
           </p>
           <p className="text-sm text-muted-foreground">

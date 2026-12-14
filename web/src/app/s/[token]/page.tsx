@@ -24,7 +24,7 @@ export default async function SharedPage({ params }: { params: Promise<{ token: 
     return (
       <PageShell>
         <div className="mx-auto max-w-2xl px-4 py-12" data-testid="share-missing">
-          <h1 className="text-2xl font-semibold">This link is not available</h1>
+          <h1 className="display-lg">This link is not available</h1>
           <p className="mt-2 text-muted-foreground">It may have been turned off by its owner, or the result is gone.</p>
         </div>
       </PageShell>
@@ -35,7 +35,7 @@ export default async function SharedPage({ params }: { params: Promise<{ token: 
   return (
     <PageShell>
       <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-8">
-        <h1 className="text-2xl font-semibold">Shared count</h1>
+        <h1 className="display-lg">Shared count</h1>
         <Card aria-label="Count result">
           <p className="text-sm text-muted-foreground">{v.prompt}</p>
           <p data-testid="shared-count" className="text-6xl font-semibold leading-none tabular-nums">

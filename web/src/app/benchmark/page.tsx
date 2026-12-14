@@ -122,7 +122,7 @@ export default function BenchmarkPage() {
 
         {(fuji || synth) && (
           <section aria-labelledby="fuji" className="mt-10">
-            <h2 id="fuji" className="text-2xl font-semibold">Apples on real trees (Fuji-SfM)</h2>
+            <h2 id="fuji" className="subhead !text-[1.625rem]">Apples on real trees (Fuji-SfM)</h2>
             {fuji ? (
               <>
                 <PreFixNotice className="mt-3 max-w-2xl" />
@@ -145,7 +145,7 @@ export default function BenchmarkPage() {
 
         {(fuji || synth) && (
           <section aria-labelledby="synth" className="mt-12">
-            <h2 id="synth" className="text-2xl font-semibold">Matcher component test (synthetic only)</h2>
+            <h2 id="synth" className="subhead !text-[1.625rem]">Matcher component test (synthetic only)</h2>
             {synth ? (
               <>
                 <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
@@ -167,7 +167,7 @@ export default function BenchmarkPage() {
         <LeaderboardSection board={loadLeaderboard()} />
 
         <section aria-labelledby="missing" className="mt-12">
-          <h2 id="missing" className="text-2xl font-semibold">Not measured yet</h2>
+          <h2 id="missing" className="subhead !text-[1.625rem]">Not measured yet</h2>
           <ul className="mt-2 list-disc pl-5 text-sm text-muted-foreground">
             <li>Our own captured scenes, including scenes with none of the target object.</li>
             <li>End-to-end count variance when the photos are reordered, and results by scene type.</li>
