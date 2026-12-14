@@ -126,7 +126,7 @@ export default function Research() {
       <div className="bg-[var(--sheet)]">
         <JumpBar items={PARTS} />
         <div className="mx-auto max-w-[80rem] px-5 sm:px-8">
-          <section id="overview" aria-labelledby="overview-title" className="research-part !pt-16">
+          <section id="overview" aria-labelledby="overview-title" className="research-part [--part-pad-top:4rem]">
             <Part n={1} id="overview" title="The pipeline, and why more photos hurt">
               Five stages, each with its own failure mode. The one that matters most so far: bad depth makes extra photos add
               objects instead of confirming them.

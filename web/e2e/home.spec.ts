@@ -44,11 +44,20 @@ test("proof stage: the chapters follow the scroll, the active step is marked, an
   await page.goto("/");
   const stage = page.getByTestId("proof-stage");
   const chapter = (n: number) => stage.getByTestId(`stage-chapter-${n}`);
-  // Put the stage at a given scroll progress (the same mapping as stageProgress).
+  // On a pin-sized window (PIN_QUERY in proof-stage.tsx) wait for hydration to switch the tour to the runway mapping.
+  const pins = await page.evaluate(() => matchMedia("(min-width: 1024px) and (min-height: 680px) and (prefers-reduced-motion: no-preference)").matches);
+  await expect(page.getByTestId("stage-runway")).toHaveAttribute("data-pinned", pins ? "true" : "false");
+  // Put the stage at a given scroll progress: runwayProgress when the stage pins, else stageProgress.
   const scrollTo = (p: number) =>
     page.evaluate((p) => {
-      const el = document.querySelector<HTMLElement>("[data-testid=proof-stage]")!;
       const vh = innerHeight;
+      const runway = document.querySelector<HTMLElement>("[data-testid=stage-runway]")!;
+      if (runway.dataset.pinned === "true") {
+        const top = runway.getBoundingClientRect().top + scrollY;
+        window.scrollTo(0, top + p * (runway.offsetHeight - vh));
+        return;
+      }
+      const el = document.querySelector<HTMLElement>("[data-testid=proof-stage]")!;
       const top = el.getBoundingClientRect().top + scrollY;
       const span = Math.max(1, el.offsetHeight - 0.35 * vh);
       window.scrollTo(0, top - 0.65 * vh + p * span);

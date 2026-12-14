@@ -80,23 +80,32 @@ function Section({
   id,
   n,
   title,
+  subtitle,
   children,
 }: {
   id: string;
   n: number;
   title: string;
+  /** One or two lines on what the block to the right does, so the rail reads on its own. */
+  subtitle: string;
   children: ReactNode;
 }) {
   return (
-    <section className="row !py-14" aria-labelledby={id}>
-      <div className="md:sticky md:top-24">
-        <p className="section-index">{String(n).padStart(2, "0")}</p>
+    <section
+      className="row !py-12 lg:!grid-cols-[minmax(240px,32fr)_68fr] lg:!gap-x-12"
+      aria-labelledby={id}
+    >
+      <div className="lg:sticky lg:top-24 lg:self-start">
+        <p className="section-index !mb-3">{String(n).padStart(2, "0")}</p>
         <h2
           id={id}
-          className="text-[1.625rem] font-medium leading-tight tracking-[-0.03em]"
+          className="text-3xl font-semibold tracking-tight lg:text-4xl"
         >
           {title}
         </h2>
+        <p className="mt-3 max-w-[30ch] text-[0.9375rem] leading-snug text-ink-2">
+          {subtitle}
+        </p>
       </div>
       <div className="min-w-0">{children}</div>
     </section>
@@ -117,7 +126,8 @@ export default function Developers() {
             This is a research project. Counts can be wrong; read the warnings
             and the research first.
           </p>
-          <Section id="replay" n={1} title="Try it here">
+          <Section id="replay" n={1} title="Try it here"
+            subtitle="Step through a recorded REST or MCP call, request by request, and watch the count come back.">
             <p className="text-sm text-muted-foreground">
               No server or key needed: this replays a prepared trace in your
               browser.
@@ -126,7 +136,8 @@ export default function Developers() {
             <FruitNerfAttribution className="mt-2" />
           </Section>
 
-          <Section id="quickstart" n={2} title="API quick start">
+          <Section id="quickstart" n={2} title="API quick start"
+            subtitle="Create a job, then poll it until it finishes. Copy-paste examples in curl and Python.">
             <p className="mt-2 text-sm text-muted-foreground">
               Authenticate with <code>Authorization: Bearer &lt;key&gt;</code>{" "}
               (or <code>X-API-Key</code>). Jobs are asynchronous: create one,
@@ -152,7 +163,8 @@ export default function Developers() {
             </p>
           </Section>
 
-          <Section id="mcp" n={3} title="MCP setup">
+          <Section id="mcp" n={3} title="MCP setup"
+            subtitle="Give Claude Desktop or Claude Code a count_objects tool in one config block.">
             <p className="mt-2 text-sm text-muted-foreground">
               Install with <code>pip install &apos;countonce[mcp]&apos;</code>,
               add this to your Claude Desktop config, restart, and the{" "}
@@ -175,7 +187,8 @@ export default function Developers() {
             </p>
           </Section>
 
-          <Section id="limits" n={4} title="Limits">
+          <Section id="limits" n={4} title="Limits"
+            subtitle="Default caps per job and per key, and what the API returns when you reach one.">
             <table className="mt-3 w-full text-sm" data-testid="limits">
               <caption className="sr-only">Default API limits</caption>
               <thead>
@@ -241,7 +254,8 @@ export default function Developers() {
             </p>
           </Section>
 
-          <Section id="pricing" n={5} title="Pricing">
+          <Section id="pricing" n={5} title="Pricing"
+            subtitle="What a job costs today, and why the caps exist.">
             <p
               className="mt-2 text-sm text-muted-foreground"
               data-testid="pricing"
@@ -254,7 +268,8 @@ export default function Developers() {
             </p>
           </Section>
 
-          <Section id="licences" n={6} title="Model licences">
+          <Section id="licences" n={6} title="Model licences"
+            subtitle="Which weights the service runs, and what their licences allow.">
             <p
               className="mt-2 text-sm text-muted-foreground"
               data-testid="licences"

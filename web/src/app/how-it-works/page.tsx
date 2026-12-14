@@ -8,7 +8,7 @@ import { DarkIntro, PageShell } from "@/components/chrome/site-chrome";
 import { CapturePlan, sheetSubject, TriangulateSketch } from "@/components/landing/sheet";
 import { ProofStage } from "@/components/landing/proof-stage";
 import { MotionProvider } from "@/components/motion/motion-provider";
-import { Walkthrough } from "@/components/explain/walkthrough";
+import { Walkthrough, type WalkStage } from "@/components/explain/walkthrough";
 import { listDemoScenes, type DemoCard } from "@/lib/demo-index";
 import { loadStageData } from "@/lib/hero/stage";
 import { parseResult } from "@/lib/schemas/result";
@@ -25,7 +25,7 @@ export const dynamic = "force-static";
 const fixed = (v: number) => v.toFixed(2);
 const photo = (member: string) => Number(member.split(":")[0]) + 1;
 
-function stagesFor(scene: DemoCard) {
+function stagesFor(scene: DemoCard): { stages: WalkStage[]; summary: string } {
   const dir = join(process.cwd(), "public", "demo", scene.id);
   const result = parseResult(JSON.parse(readFileSync(join(dir, "result.json"), "utf8")));
   const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")) as { frames: string[] };
@@ -33,10 +33,12 @@ function stagesFor(scene: DemoCard) {
   const summed = perPhoto.reduce((s, [, n]) => s + n, 0);
   const lifted = result.detections.filter((d) => d.xyz);
   const merged = result.match_evidence.find((e) => e.merged);
+  const summary = `${perPhoto.length} photos · ${summed} boxes → ${result.count} counted`;
 
-  return [
+  const stages: WalkStage[] = [
     {
       title: "Detect",
+      note: `${summed} boxes for “${result.prompt}”, found photo by photo. Summed, they overcount.`,
       content: (
         <>
           <p className="mt-2 text-muted-foreground">
@@ -61,6 +63,7 @@ function stagesFor(scene: DemoCard) {
     },
     {
       title: "Lift to 3D",
+      note: `${lifted.length} of ${result.detections.length} detections become points with a size in one shared 3D scene.`,
       content: (
         <>
           <p className="mt-2 text-muted-foreground">
@@ -93,6 +96,7 @@ function stagesFor(scene: DemoCard) {
     },
     {
       title: "Merge",
+      note: `Sightings of the same apple in different photos merge: ${summed} boxes become ${result.instances.length} objects.`,
       content: (
         <>
           <p className="mt-2 text-muted-foreground">
@@ -118,6 +122,7 @@ function stagesFor(scene: DemoCard) {
     },
     {
       title: "Count",
+      note: `${result.count} counted${scene.gtCount === null ? "" : ` against ${scene.gtCount} by hand`}, with a range of ${result.interval.low} to ${result.interval.high}.`,
       content: (
         <>
           <p className="mt-2 text-muted-foreground">
@@ -138,6 +143,7 @@ function stagesFor(scene: DemoCard) {
       ),
     },
   ];
+  return { stages, summary };
 }
 
 const chapterText = (photos: number) => [
@@ -210,23 +216,29 @@ export default function HowItWorks() {
               </div>
             </section>
             {scene && (
-              <section className="row" aria-labelledby="run-title">
-                <div>
-                  <p className="section-index">02–04 / The run, in numbers</p>
-                  <h2 id="run-title" className="display-lg !text-[clamp(1.75rem,3.2vw,2.5rem)]">
-                    Every stage, on one scene
-                  </h2>
-                  {scene.synthetic && (
-                    <p className="caption mt-4">
-                      This example is a synthetic test scene, run with a simple colour detector and known geometry. It shows what each
-                      stage does, not how accurate CountOnce is on real photos. Real photos use GroundingDINO for detection and VGGT
-                      for reconstruction.
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <Walkthrough stages={stagesFor(scene)} />
-                </div>
+              <section className="row lg:!grid-cols-[minmax(280px,38fr)_62fr]" aria-labelledby="run-title">
+                <Walkthrough
+                  {...stagesFor(scene)}
+                  intro={
+                    <>
+                      <p className="section-index !text-[0.8125rem]">02–04 / The run, in numbers</p>
+                      <h2 id="run-title" className="text-4xl font-semibold leading-[1.06] tracking-tight lg:text-5xl">
+                        Every stage, on one scene
+                      </h2>
+                      <p className="lede mt-4 !max-w-[40ch]">
+                        The same {scene.label} run, one stage at a time: what each step takes in and what it hands on. Pick a stage
+                        on the right; the note below follows it.
+                      </p>
+                      {scene.synthetic && (
+                        <p className="caption mt-4">
+                          This example is a synthetic test scene, run with a simple colour detector and known geometry. It shows what
+                          each stage does, not how accurate CountOnce is on real photos. Real photos use GroundingDINO for detection
+                          and VGGT for reconstruction.
+                        </p>
+                      )}
+                    </>
+                  }
+                />
               </section>
             )}
             <section className="row" aria-labelledby="cta-title">
