@@ -126,6 +126,10 @@ test("hero: chips step the film, the CTA scrolls to the stage, and the nav reach
   await expect(hero.getByTestId("hero-telemetry")).toContainText("Overlaps merged · counted once");
   await expect(hero.getByTestId("hero-telemetry")).not.toContainText(/frame|\d+\s*\/\s*145/i);
   await chips.getByRole("button", { name: /Explore/ }).click();
+  // Let the chip's smooth scroll land: clicking mid-glide would cut it short of the last beat.
+  await expect(chips.getByRole("button", { name: /Explore/ })).toHaveAttribute("aria-current", "step");
+  await expect(page.locator('[data-beat="3"]')).not.toHaveAttribute("inert");
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector('[data-beat="3"]')!).opacity)).toBe("1");
   await hero.getByTestId("hero-cta").click();
   await expect(page.getByTestId("proof-stage")).toBeInViewport();
   // The header hides while scrolling down past the film; back at the top it is there again.

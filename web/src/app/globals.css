@@ -743,25 +743,6 @@ table.tabular thead th {
   display: flex;
   gap: 0.375rem;
 }
-.cinema-caption {
-  flex-basis: 100%;
-  max-width: 46rem;
-  font-size: 0.75rem;
-  line-height: 1.5;
-  color: rgb(244 246 250 / 0.62);
-  text-wrap: pretty;
-}
-.cinema-caption-tag {
-  margin-right: 0.375rem;
-  border: 1px solid rgb(142 174 255 / 0.45);
-  border-radius: 999px;
-  padding: 0 0.4375rem;
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
-  font-size: 0.625rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--optic);
-}
 .cinema-chip {
   display: inline-flex;
   height: 1.875rem;
@@ -867,12 +848,27 @@ table.tabular thead th {
   }
 }
 
-/* Paused (reduced-motion visitors who froze the film): one still screen, chips switch beats in place. */
+/* Still (reduced motion, unless the visitor chose Play film): the poster on one screen, chips switch
+   beats in place. The media query gives the still layout from first paint, before any script runs. */
 .cinema[data-film="static"] .cinema-track {
   height: auto;
 }
 .cinema[data-film="static"] .cinema-sticky {
   position: relative;
+}
+.cinema[data-film="static"] .cinema-reticles {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cinema:not([data-motion-optin="true"]) .cinema-track {
+    height: auto;
+  }
+  .cinema:not([data-motion-optin="true"]) .cinema-sticky {
+    position: relative;
+  }
+  .cinema:not([data-motion-optin="true"]) .cinema-reticles {
+    display: none;
+  }
 }
 
 /* Sections lift into place as they enter the viewport. Transform only, so text is never faded out. */
