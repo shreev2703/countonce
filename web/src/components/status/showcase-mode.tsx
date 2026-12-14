@@ -1,13 +1,15 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-const REPO = "https://github.com/shreev2703/countonce/blob/main";
+import { RepoLink } from "@/components/repo-link";
+
 
 /**
  * What the site says when no GPU backend can take new photos: either none is configured at build
  * time (the public gallery deployment) or one is configured but not answering. Everything that
- * replays recorded runs keeps working, so this is a mode, not an error, and it says how to attach a
- * worker. Hook-free, so both server pages and the client status poller can render it.
+ * replays recorded runs keeps working, so this is a calm mode, not an error (no red, no codes), and
+ * it says how to attach a worker. Hook-free, so both server pages and the client status poller can
+ * render it.
  */
 export function ShowcaseMode({
   reason,
@@ -34,14 +36,14 @@ export function ShowcaseMode({
         Showcase mode · local replay
       </p>
       <Heading id={`${testId}-title`} className={headingLevel === 1 ? "display-lg mt-2" : "mt-2 text-2xl font-semibold"}>
-        {reason === "unreachable" ? "The GPU backend is not answering" : "No GPU worker is attached"}
+        Uploads are offline right now.
       </Heading>
-      <p className="mt-3 text-muted-foreground">
+      <p className="mt-3 text-lg">The demos and benchmark work.</p>
+      <p className="mt-2 text-muted-foreground">
         {reason === "unreachable"
-          ? "A backend is configured but did not respond. It may be scaled to zero or switched off. Until it answers, new counts cannot start."
-          : "This deployment runs as a showcase, so new counts cannot start and no photo you choose is sent anywhere."}{" "}
-        The demo scenes, the 3D workbench and the developer sandbox replay recorded runs in your browser and work as
-        usual.
+          ? "The processing backend is not answering; it may be scaled to zero or switched off, so new counts wait until it is back."
+          : "No processing worker is attached to this deployment, so no new counts start here and no photo you choose is sent anywhere."}{" "}
+        The demo scenes, the 3D workbench and the developer sandbox replay recorded runs in your browser.
       </p>
       {reason === "unreachable" && (
         <p role="status" className="caption mt-2">
@@ -58,9 +60,9 @@ export function ShowcaseMode({
           after={
             <>
               Set <code>NEXT_PUBLIC_WORKER_URL</code> to the URL it prints and rebuild the site.{" "}
-              <a className="link" href={`${REPO}/deploy/MODAL_DEPLOY.md`}>
+              <RepoLink inline className="link" path="deploy/MODAL_DEPLOY.md">
                 Modal guide
-              </a>
+              </RepoLink>
             </>
           }
         />
@@ -74,9 +76,9 @@ export function ShowcaseMode({
             <>
               Run the API next to it, then build the site with <code>NEXT_PUBLIC_UPLOADS_ENABLED=1</code> and{" "}
               <code>COUNTONCE_API_URL</code> set to that API.{" "}
-              <a className="link" href={`${REPO}/docs/DEPLOY.md`}>
+              <RepoLink inline className="link" path="docs/DEPLOY.md">
                 Deploy guide
-              </a>
+              </RepoLink>
             </>
           }
         />

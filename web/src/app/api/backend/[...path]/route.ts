@@ -11,8 +11,13 @@ export const maxDuration = 60;
  * Same-origin proxy to the CountOnce API. It adds the signed-in user's API key from the session
  * cookie, so the browser never holds the key and no CORS is needed. Uploads and the SSE stream
  * pass through unbuffered. Only `GET /share/*`, `GET /health` and `GET /status` are open.
+ *
+ * `GET /status` never answers 5xx: when the API is unreachable or failing it returns 200
+ * `{ "offline": true }`, so the public status page can say uploads are offline without the browser
+ * logging a failed request on every poll.
  */
-const FORWARD_REQ = ["content-type", "idempotency-key", "x-chunk-sha256", "accept", "last-event-id"];
+const OFFLINE = () => NextResponse.json({ offline: true }, { status: 200, headers: { "cache-control": "no-store" } });
+const FORWARD_REQ = ["content-type", "idempotency-key", "x-chunk-sha256", "accept", "last-event-id", "x-invite-code"];
 const FORWARD_RES = ["content-type", "cache-control", "retry-after", "content-disposition", "traceparent"];
 
 async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
@@ -24,6 +29,10 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
     const v = req.headers.get(h);
     if (v) headers.set(h, v);
   }
+  // The visitor's address for the API's per-IP limits (honoured only with COUNTONCE_TRUST_PROXY=1);
+  // without it every visitor would share the proxy's own address and one bucket.
+  const ip = req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  if (ip) headers.set("x-forwarded-for", ip);
   if (!open) {
     const s = await getSession();
     if (!s) {
@@ -48,10 +57,15 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
       signal: req.signal,
     });
   } catch {
+    if (rel === "status" && open) return OFFLINE();
     return NextResponse.json(
       { error: { code: "ERR_API_UNREACHABLE", message: "The CountOnce API is not reachable", tip: "Try again in a minute.", retryable: true } },
       { status: 502 },
     );
+  }
+  if (rel === "status" && open && upstream.status >= 500) {
+    await upstream.body?.cancel().catch(() => undefined);
+    return OFFLINE();
   }
   const out = new Headers();
   for (const h of FORWARD_RES) {

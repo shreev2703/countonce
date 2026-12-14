@@ -27,6 +27,10 @@ export type PublicStatus = Omit<Health, "status"> & {
   alerts?: { code: string; message: string }[];
   recent: { status: string; finished_at: number; wait_s: number | null; run_s: number | null }[];
 };
+/** What `/status` gives when the API is unreachable: the BFF answers 200 rather than 502. */
+export type StatusOffline = { offline: true };
+export type StatusResult = PublicStatus | StatusOffline;
+export const isOffline = (s: StatusResult): s is StatusOffline => "offline" in s && s.offline === true;
 export type { components };
 
 export async function bff(path: string, init?: RequestInit): Promise<Response> {
@@ -59,7 +63,7 @@ export type CorrectionsView = { corrections: { action: string; detection_ids: st
 
 export const api = {
   health: () => json<Health>("/health"),
-  status: () => json<PublicStatus>("/status"),
+  status: () => json<StatusResult>("/status"),
   listJobs: () => json<{ jobs: JobView[] }>("/jobs"),
   getJob: (id: string) => json<JobView>(`/jobs/${id}`),
   createJob: (body: { prompt: string; negative_prompts: string[]; options: Record<string, unknown> }, idempotencyKey: string) =>

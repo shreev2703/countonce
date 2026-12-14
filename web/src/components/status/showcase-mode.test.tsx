@@ -8,7 +8,8 @@ describe("ShowcaseMode", () => {
     render(<ShowcaseMode reason="not_configured" headingLevel={1} testId="new-showcase" />);
     const root = screen.getByTestId("new-showcase");
     expect(root).toHaveAttribute("data-reason", "not_configured");
-    expect(screen.getByRole("heading", { level: 1, name: "No GPU worker is attached" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Uploads are offline right now." })).toBeInTheDocument();
+    expect(root).toHaveTextContent("The demos and benchmark work.");
     expect(root).toHaveTextContent("modal deploy deploy/modal_worker.py");
     expect(root).toHaveTextContent("-f docker/worker.Dockerfile");
     expect(root).toHaveTextContent("NEXT_PUBLIC_WORKER_URL");
@@ -18,10 +19,13 @@ describe("ShowcaseMode", () => {
     expect(screen.getByRole("link", { name: "Open the 3D workbench" })).toHaveAttribute("href", "/demo/fruitnerf-tree-01");
   });
 
-  it("says a configured backend is not answering and that the page checks again", () => {
+  it("says calmly that uploads are offline when a configured backend is not answering", () => {
     render(<ShowcaseMode reason="unreachable" />);
-    expect(screen.getByRole("heading", { level: 2, name: "The GPU backend is not answering" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Uploads are offline right now." })).toBeInTheDocument();
+    expect(screen.getByTestId("showcase-mode")).toHaveTextContent("The demos and benchmark work.");
     expect(screen.getByRole("status")).toHaveTextContent("checks again every 30 seconds");
-    expect(screen.getByTestId("showcase-mode")).not.toHaveTextContent(/502|error/i);
+    expect(screen.getByTestId("showcase-mode")).not.toHaveTextContent(/502|error|fail/i);
+    // No alarm styling: nothing in the red/rejected palette.
+    expect(screen.getByTestId("showcase-mode").innerHTML).not.toMatch(/rejected|coral|red-|destructive/);
   });
 });
