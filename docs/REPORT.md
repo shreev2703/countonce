@@ -747,6 +747,7 @@ Liu et al., CountVid, DG-Net and OneScene-Bench were read in full; page numbers 
   2605.15195; abstracts and model cards only, `docs/RELATED_WORK.md` §2b). MapAnything (Apache-2.0 checkpoint) and
   CountGD++ (MIT) are wired as a backbone and a detector and CPU-tested with fakes; neither has run on real data, so
   no number is claimed. Their pre-registered tests (metric size and count parity on FruitNeRF; val-only detector
-  recall on SparseCount-Synth) and the closed-loop v6 association are in `docs/ABLATIONS_V6.md`.
+  recall on SparseCount-Synth) and the closed-loop v6 association are in `docs/ABLATIONS_V6.md`. VGGT-Omega is a
+  candidate backbone only; the VGGT-Ω authors reported (Aug 2026) possible benchmark contamination in an ancestor checkpoint of the released 1B model, so treat its paper results with care.
 - **Video counting** (CountVid, DG-Net): see `docs/RELATED_WORK.md` §2. Not run; no comparison is claimed.
 - **Epipolar/geometric grouping** (C-DOG and similar): see `docs/RELATED_WORK.md` §3. Not run.

@@ -108,4 +108,4 @@ commercial licence path that VGGT does not.
 
 ## What is not pre-registered here
 FruitNeRF++ (arXiv 2505.19863) as a comparator and VGGT-Omega (arXiv 2605.15195) as a backbone are positioned in
-`docs/RELATED_WORK.md` and REPORT; neither has a run planned in this registration.
+`docs/RELATED_WORK.md` and REPORT; neither has a run planned in this registration. For VGGT-Omega, the VGGT-Ω authors reported (Aug 2026) possible benchmark contamination in an ancestor checkpoint of the released 1B model, so treat its paper results with care.

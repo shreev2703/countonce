@@ -60,7 +60,8 @@ benchmark repo). What the code relies on:
   [`recon/chunked.py`](../countonce/recon/chunked.py) handles captures beyond it (§5).
 - Inputs are loaded at width 518 with bf16 autocast (see the module docstring).
 - **VGGT-Ω and VGG-T³:** accepted as `backbone` names in `Config`, but not implemented here;
-  what they change is `TODO: verify` against the papers (see `docs/MODEL_SURVEY.md`).
+  what they change is `TODO: verify` against the papers (see `docs/MODEL_SURVEY.md`). For VGGT-Ω,
+  the VGGT-Ω authors reported (Aug 2026) possible benchmark contamination in an ancestor checkpoint of the released 1B model, so treat its paper results with care.
 - **COLMAP** ([`recon/colmap.py`](../countonce/recon/colmap.py)) is a classical SfM baseline. It
   yields sparse points only, so it cannot be a lifting backbone (`ReconAdaptError`).
 

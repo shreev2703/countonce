@@ -64,6 +64,7 @@ Related: `docs/archive/PLAN.md` §24, `docs/DEVIATIONS.md`.
   predate/may not include that. VRAM figures from our own run (RTX 5070 Laptop 8 GB, WSL2, the VGGT benchmark repo README): 3.1 GB at 1 frame, 6.9 GB at 70 frames; 3.4 to 5.6 GB for 3 to 40 views. **TODO: re-measure on current upstream.**
 
 ### VGGT-Ω (CVPR 2026 oral, arXiv 2605.15195)
+- Caution: the VGGT-Ω authors reported (Aug 2026) possible benchmark contamination in an ancestor checkpoint of the released 1B model, so treat its paper results with care (source link not yet recorded in this repo, `TODO: verify`).
 - DINOv3 (patch 16) backbone. Checkpoints (gated on HF, automated approval): `VGGT-Omega-1B-512` (recommended in-the-wild), `-1B-416-Reproduction`, `-1B-256-Text-Alignment`.
 - Output: `predictions["depth"]`, `depth_conf`, cameras via `encoding_to_camera`; point cloud by unprojecting depth.
 - License: FAIR Noncommercial Research License v1, so research only (PLAN §24 already assumes this).
@@ -79,7 +80,7 @@ Related: `docs/archive/PLAN.md` §24, `docs/DEVIATIONS.md`.
 ## Decisions
 
 1. **Detector:** CountGD++ primary, CountGD as ablation, GroundingDINO text-only fallback. All MIT/Apache-compatible with a commercial path (weights' third-party components, e.g. SAM, to be checked at deploy).
-2. **Reconstructor:** keep VGGT (commercial checkpoint available) as default; VGGT-Ω as research-only upgrade behind the `Reconstructor` interface. VGG-T³ deferred (no code).
+2. **Reconstructor:** keep VGGT (commercial checkpoint available) as default; VGGT-Ω as research-only upgrade behind the `Reconstructor` interface (see the contamination caution in its section above). VGG-T³ deferred (no code).
 3. **Baselines:** CountVid (RGB video), DG-Net (RGB-D only), C-DOG (re-implement from paper because of missing license).
 4. **Commercial gate:** any deployed path must avoid VGGT-Ω, original VGGT-1B, and C-DOG code.
 
