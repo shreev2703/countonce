@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { FruitNerfAttribution } from "@/components/attribution";
 import { DemoSceneCard } from "@/components/chrome/demo-card";
+import { Cite } from "@/components/cite";
 import { PageShell } from "@/components/chrome/site-chrome";
 import { listDemoScenes } from "@/lib/demo-index";
 
@@ -38,9 +39,10 @@ export default async function DemoGallery({
         </p>
         <p className="caption mt-3 max-w-3xl" data-testid="demo-version-note">
           Why v2 here: these scenes were exported with the pipeline&rsquo;s default matcher, v2. The research page leads
-          with v4, which is still being evaluated and has not replaced the default, so the demos have not been re-run
-          with it.
+          with v4, which is still being evaluated and has not replaced the default (gate G-A is not met), so the demos
+          have not been re-run with it.
         </p>
+        <Cite files="web/public/demo/fruitnerf-tree-01/result.json, countonce/config.py, docs/GATES.md, results/pivot_a_v4/finding.json" />
         {all.length === 0 ? (
           <p className="mt-10 rounded-[6px] border border-dashed border-border p-6 text-muted-foreground">
             No demo scenes have been exported yet. Run{" "}

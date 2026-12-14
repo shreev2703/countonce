@@ -2,7 +2,11 @@ import { PageShell } from "@/components/chrome/site-chrome";
 import { HistoryList } from "@/components/job/history-list";
 import { requireSession } from "@/lib/server/require-session";
 
-export const metadata = { title: "History · CountOnce" };
+export const metadata = {
+  title: "History · CountOnce",
+  description: "Your past counts on this CountOnce deployment.",
+  robots: { index: false },
+};
 export const dynamic = "force-dynamic";
 
 export default async function HistoryPage() {

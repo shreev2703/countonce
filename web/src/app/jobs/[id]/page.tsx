@@ -3,7 +3,11 @@ import { JobView } from "@/components/job/job-view";
 import { fetchJobBundle } from "@/lib/server/job";
 import { requireSession } from "@/lib/server/require-session";
 
-export const metadata = { title: "Count · CountOnce" };
+export const metadata = {
+  title: "Count · CountOnce",
+  description: "One CountOnce count: the result, its range and the proof behind each merge.",
+  robots: { index: false },
+};
 export const dynamic = "force-dynamic";
 
 export default async function JobPage({ params }: { params: Promise<{ id: string }> }) {
