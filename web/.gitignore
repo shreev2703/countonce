@@ -6,3 +6,6 @@ next-env.d.ts
 playwright-report/
 test-results/
 coverage/
+
+# Previous hero film kept for comparison (the source film is ignored at the repo root)
+public/hero/hero.prev.mp4

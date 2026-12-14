@@ -48,19 +48,18 @@ for (const vp of VIEWPORTS) {
       const shown = () =>
         page.locator("[data-beat]").evaluateAll((els) => els.filter((e) => getComputedStyle(e).visibility === "visible" && Number(getComputedStyle(e).opacity) > 0.01).map((e) => e.getAttribute("data-beat")));
       const telemetry = page.getByTestId("hero-telemetry");
-      for (const [f, beat, readout] of [[0.375, "1", "views"], [0.625, "2", "unique 3D objects"], [1, "3", null]] as const) {
+      // The readout walks the real run: views, raw sightings, sightings collapsing into objects, the locked count.
+      for (const [f, beat, readout] of [[0.375, "1", "raw sightings"], [0.625, "2", "unique"], [1, "3", "unique"]] as const) {
         await scrollHero(page, f);
         await expect(page.locator(`[data-beat="${beat}"]`)).toBeVisible();
         await expect.poll(shown).toEqual([beat]);
-        // The HUD readout names the real run and ticks with the scroll; it is gone on the last beat.
-        if (readout) {
-          await expect(telemetry).toHaveAttribute("data-on", "true");
-          await expect(telemetry).toContainText(readout);
-          await expect(telemetry).toContainText("FruitNeRF tree 1");
-        } else await expect(telemetry).toHaveAttribute("data-on", "false");
+        await expect(telemetry).toContainText(readout);
       }
       await expect(page.locator('[data-beat="0"]')).toBeHidden();
-      await expect(page.getByTestId("hero-caption")).toContainText("atmospheric intro");
+      // One call to action on the last beat: down to the 3D stage.
+      await expect(page.getByTestId("hero-cta")).toHaveAttribute("href", "#proof-stage");
+      // The disclaimer moved to the footer.
+      await expect(page.getByTestId("film-disclaimer")).toContainText("atmospheric intro");
       // Frames come straight from /hero, never through the image optimiser.
       expect(frames.some((u) => /\/hero\/frames-(desktop|mobile)\/frame_\d{4}\.webp$/.test(u))).toBe(true);
       expect(frames.filter((u) => u.includes("/_next/image"))).toEqual([]);
@@ -68,27 +67,14 @@ for (const vp of VIEWPORTS) {
       expect(problems).toEqual([]);
     });
 
-    test("reduced motion: one screen, no runway, and an instant scrub control that drives the film", async ({ page }) => {
+    test("reduced motion: the film still scrubs, copy crossfades in place, nothing overlaps", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       const problems = watch(page);
-      const assets: string[] = [];
-      page.on("request", (r) => assets.push(r.url()));
       await page.goto("/");
-      await page.mouse.wheel(0, 400);
-      await page.waitForTimeout(1000);
-      await expect(page.getByTestId("hero-poster")).toBeVisible();
-      // Nothing beyond the poster (on portrait screens, mobile frame 0) is fetched until the visitor touches the scrubber.
-      expect(assets.filter((u) => /\/hero\/frames-(desktop|mobile)\//.test(u) && !u.endsWith("/frames-mobile/frame_0000.webp"))).toEqual([]);
-      await expect(page.locator('[data-beat="1"]')).toBeHidden();
       const hero = page.getByTestId("hero");
-      const parts = [
-        hero.getByRole("heading", { level: 1 }),
-        hero.getByRole("link", { name: "Launch 3D workbench" }),
-        hero.getByRole("link", { name: /research/i }),
-        page.getByTestId("hero-motion-toggle"),
-        page.getByTestId("hero-scrub"),
-        page.getByTestId("hero-caption"),
-      ];
+      await expect(hero).toHaveAttribute("data-film", "scroll");
+      await expect(page.getByTestId("hero-canvas")).toHaveAttribute("data-live", "true", { timeout: 15_000 });
+      const parts = [hero.getByRole("heading", { level: 1 }), page.getByTestId("hero-motion-toggle"), page.getByTestId("hero-chips")];
       const boxes = [];
       for (const part of parts) {
         await expect(part).toBeVisible();
@@ -99,35 +85,30 @@ for (const vp of VIEWPORTS) {
           const hit = a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1;
           expect(hit, JSON.stringify([a, b])).toBe(false);
         }
-      expect(await overflow(page)).toBe(0);
-      // Scrubbing is instant: the film goes live and the beats follow the slider, no scrolling needed.
-      const scrub = page.getByTestId("hero-scrub").locator("input");
-      await scrub.fill("620");
-      await expect(page.getByTestId("hero-canvas")).toHaveAttribute("data-live", "true", { timeout: 15_000 });
+      await scrollHero(page, 0.625);
       await expect(page.locator('[data-beat="2"]')).toBeVisible();
-      await expect(page.getByTestId("hero-telemetry")).toContainText("unique 3D objects");
-      await scrub.fill("1000");
-      await expect(page.locator('[data-beat="3"]')).toBeVisible();
-      await expect(page.locator('[data-beat="0"]')).toBeHidden();
-      expect(await page.evaluate(() => window.scrollY)).toBeLessThan(600);
+      // Crossfade only: the incoming beat is never lifted.
+      const lift = await page.locator('[data-beat="2"]').evaluate((e) => getComputedStyle(e).transform);
+      expect(["none", "matrix(1, 0, 0, 1, 0, 0)"]).toContain(lift);
+      expect(await overflow(page)).toBe(0);
       expect(problems).toEqual([]);
     });
 
-    test("reduced motion: the pill opts into the film for this tab and back out again", async ({ page }) => {
+    test("reduced motion: Pause film holds one screen and the chips step it in place", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       const problems = watch(page);
       await page.goto("/");
       const pill = page.getByTestId("hero-motion-toggle");
-      await expect(pill).toHaveText("Play scroll film");
+      await expect(pill).toHaveText("Pause film");
       await pill.click();
-      await expect(page.getByTestId("hero-canvas")).toHaveAttribute("data-live", "true", { timeout: 15_000 });
-      await scrollHero(page, 1);
+      await expect(page.getByTestId("hero")).toHaveAttribute("data-film", "static");
+      await page.getByTestId("hero-chips").getByRole("button", { name: /Explore/ }).click();
       await expect(page.locator('[data-beat="3"]')).toBeVisible();
-      await page.getByTestId("hero-motion-toggle").click();
-      await expect(page.getByTestId("hero-motion-toggle")).toHaveText("Play scroll film");
-      await expect(page.getByTestId("hero-canvas")).toBeHidden();
-      await expect(page.locator('[data-beat="0"]')).toBeVisible();
+      await expect(page.locator('[data-beat="0"]')).toBeHidden();
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      await page.getByTestId("hero-motion-toggle").click();
+      await expect(page.getByTestId("hero-motion-toggle")).toHaveText("Pause film");
+      await expect(page.getByTestId("hero")).toHaveAttribute("data-film", "scroll");
       expect(problems).toEqual([]);
     });
 

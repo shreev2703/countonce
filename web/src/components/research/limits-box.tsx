@@ -3,7 +3,16 @@ import { loadSynthPooled } from "@/lib/benchmark";
 import { pct, pivotA } from "@/lib/pivot-a";
 
 /** "What CountOnce can't do yet": every line is backed by results/pivot_a_v4 or the detector-limited report. */
-export function LimitsBox({ className = "", variant = "grid" }: { className?: string; variant?: "grid" | "accordion" }) {
+export function LimitsBox({
+  className = "",
+  variant = "grid",
+  headingClassName = "display-lg",
+}: {
+  className?: string;
+  variant?: "grid" | "accordion";
+  /** The grid's heading style; /research nests it under its own part title. */
+  headingClassName?: string;
+}) {
   const at = (k: string) => pivotA.by_k[k]!.mape;
   const pooled = loadSynthPooled();
   const synth = (m: string) => pooled?.get(m)?.mape.toFixed(1);
@@ -70,7 +79,7 @@ export function LimitsBox({ className = "", variant = "grid" }: { className?: st
     );
   return (
     <section aria-labelledby="cant-do" data-testid="limits-box" className={className}>
-      <h2 id="cant-do" className="display-lg">
+      <h2 id="cant-do" className={headingClassName}>
         What CountOnce can&apos;t do yet
       </h2>
       <ul className="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">

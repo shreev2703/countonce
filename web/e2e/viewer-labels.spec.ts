@@ -19,8 +19,8 @@ test.describe("viewer label level of detail", () => {
 
     await settle();
     const base = await read();
-    expect(base.n).toBeGreaterThan(0);
-    expect(base.n).toBeLessThanOrEqual(16);
+    // Labels belong to the focused object only, so nothing is labelled before a pick.
+    expect(base.n).toBe(0);
     expect(base.px).toBeLessThanOrEqual(28);
 
     // Close zoom: scroll in over the canvas.
@@ -32,10 +32,12 @@ test.describe("viewer label level of detail", () => {
     expect(close.n).toBeLessThanOrEqual(16);
     expect(close.px).toBeLessThanOrEqual(28);
 
-    // Selecting an object still keeps the budget.
+    // Selecting an object labels it, within the budget.
     await page.getByTestId("object-nav-next").click();
     await page.waitForTimeout(600);
-    expect((await read()).n).toBeLessThanOrEqual(16);
+    const picked = await read();
+    expect(picked.n).toBeGreaterThanOrEqual(1);
+    expect(picked.n).toBeLessThanOrEqual(16);
   });
 });
 
@@ -53,6 +55,8 @@ test.describe("viewer polish", () => {
     const viewer = page.getByTestId("viewer");
     await expect(viewer.locator("canvas")).toBeVisible({ timeout: 20_000 });
     await expect.poll(async () => await viewer.getAttribute("data-label-rects"), { timeout: 15_000 }).not.toBeNull();
+    // Only the focused object is labelled, so pick one first.
+    await page.getByTestId("object-nav-next").click();
 
     const check = async () => {
       await page.waitForTimeout(500);

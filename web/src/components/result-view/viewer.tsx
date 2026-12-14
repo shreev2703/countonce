@@ -8,6 +8,8 @@ import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 
 import {
   cameraFovDeg,
+  establishingView,
+  type Establishing,
   frustumCorners,
   lodStride,
   markerStatusColor,
@@ -90,6 +92,23 @@ export interface ViewerProps {
   maxLabels?: number;
   /** Photo planes drawn this many times further from their camera. Default 1. */
   frustumScale?: number;
+  /**
+   * Open every camera's photo plane. Off by default: only the photos that saw the focused object
+   * (and its first refused candidate) open, so twelve overlapping planes never clutter the view.
+   */
+  allPhotos?: boolean;
+  /** A slow establishing orbit (the home simulation). */
+  autoRotate?: boolean;
+  /** Drag to orbit. Default true. */
+  interactive?: boolean;
+  /** Refused candidates drawn for the focused object. Default 3; 0 hides them. */
+  refusalsShown?: number;
+  /** Brighten every camera node (the simulation's Capture beat). */
+  camerasLit?: boolean;
+  /** Stop rendering (the canvas is off screen). */
+  paused?: boolean;
+  /** Pixels of the canvas's right edge covered by a panel: the view centres on what is left. */
+  insetRight?: number;
 }
 
 /** Default viewpoint offset (in scene radii) in the scene's own upright frame. */
@@ -121,7 +140,12 @@ function useSoftDot(): THREE.Texture {
 /** The sRGB electro-optical transfer function (three no longer exports one). */
 const srgbToLinear = (c: number) => (c < 0.04045 ? c * 0.0773993808 : Math.pow(c * 0.9478672986 + 0.0521327014, 2.4));
 
-function PointCloud({ xyz, rgb, maxPoints }: Pick<ViewerProps, "xyz" | "rgb" | "maxPoints">) {
+/**
+ * The reconstruction's points in their photo colours. Points under `ground` (a height along an up
+ * vector) are drawn at reduced brightness so the canopy, not the mulch, carries the picture; none
+ * are removed or moved.
+ */
+function PointCloud({ xyz, rgb, maxPoints, ground }: Pick<ViewerProps, "xyz" | "rgb" | "maxPoints"> & { ground?: { origin: Vec3; up: Vec3; level: number } }) {
   const geometry = useMemo(() => {
     const n = xyz.length / 3;
     const stride = lodStride(n, maxPoints);
@@ -129,17 +153,25 @@ function PointCloud({ xyz, rgb, maxPoints }: Pick<ViewerProps, "xyz" | "rgb" | "
     const pos = new Float32Array(m * 3);
     const col = new Float32Array(m * 3);
     for (let i = 0, j = 0; i < n; i += stride, j++) {
+      let dim = 1;
+      if (ground) {
+        const h =
+          ((xyz[i * 3] ?? 0) - ground.origin[0]) * ground.up[0] +
+          ((xyz[i * 3 + 1] ?? 0) - ground.origin[1]) * ground.up[1] +
+          ((xyz[i * 3 + 2] ?? 0) - ground.origin[2]) * ground.up[2];
+        if (h < ground.level) dim = 0.32;
+      }
       for (let k = 0; k < 3; k++) {
         pos[j * 3 + k] = xyz[i * 3 + k] ?? 0;
         // Photo colours are sRGB; the renderer works in linear light.
-        col[j * 3 + k] = srgbToLinear((rgb[i * 3 + k] ?? 0) / 255);
+        col[j * 3 + k] = srgbToLinear((rgb[i * 3 + k] ?? 0) / 255) * dim;
       }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     g.setAttribute("color", new THREE.BufferAttribute(col, 3));
     return g;
-  }, [xyz, rgb, maxPoints]);
+  }, [xyz, rgb, maxPoints, ground]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   const dot = useSoftDot();
   return (
@@ -478,6 +510,62 @@ function Frustum({
   );
 }
 
+/** A camera as a small crisp node, its photo closed: a diamond that brightens on hover. */
+function CameraNode({ cam, size, lit, onSelect }: { cam: CameraPose; size: number; lit: boolean; onSelect: () => void }) {
+  const [hover, setHover] = useState(false);
+  const on = lit || hover;
+  return (
+    <mesh
+      position={cam.center}
+      onClick={(e) => {
+        e.stopPropagation();
+        onSelect();
+      }}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        setHover(true);
+        document.body.style.cursor = "pointer";
+      }}
+      onPointerOut={() => {
+        setHover(false);
+        document.body.style.cursor = "";
+      }}
+    >
+      <octahedronGeometry args={[size * (on ? 1.35 : 1), 0]} />
+      <meshBasicMaterial color={on ? FRUSTUM_LIT : FRUSTUM_COLOR} toneMapped={false} transparent opacity={on ? 1 : 0.85} />
+    </mesh>
+  );
+}
+
+/** The ring the photos were taken along, with a faint leader from each camera down to it. */
+function OrbitRing({ ring, cameras, lit }: { ring: Establishing["ring"]; cameras: CameraPose[]; lit: boolean }) {
+  const { circle, leaders } = useMemo(() => {
+    const up = new THREE.Vector3(...ring.up);
+    const c = new THREE.Vector3(...ring.center);
+    const seed = Math.abs(up.z) < 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
+    const a = new THREE.Vector3().crossVectors(up, seed).normalize();
+    const b = new THREE.Vector3().crossVectors(a, up).normalize();
+    const circle: Vec3[] = [];
+    for (let i = 0; i <= 128; i++) {
+      const t = (i / 128) * Math.PI * 2;
+      circle.push(c.clone().addScaledVector(a, Math.cos(t) * ring.radius).addScaledVector(b, Math.sin(t) * ring.radius).toArray() as Vec3);
+    }
+    const leaders: Vec3[] = [];
+    for (const cam of cameras) {
+      const p = new THREE.Vector3(...cam.center);
+      const foot = p.clone().addScaledVector(up, -p.clone().sub(c).dot(up));
+      leaders.push(cam.center, foot.toArray() as Vec3);
+    }
+    return { circle, leaders };
+  }, [ring, cameras]);
+  return (
+    <group>
+      <Line points={circle} color={lit ? FRUSTUM_LIT : FRUSTUM_COLOR} lineWidth={lit ? 1.4 : 1} transparent opacity={lit ? 0.75 : 0.32} />
+      {leaders.length > 0 && <Line points={leaders} segments color={FRUSTUM_COLOR} lineWidth={0.8} transparent opacity={0.22} />}
+    </group>
+  );
+}
+
 const REFUSED_COLOR = REJECTED_COLOR;
 /** Refused candidates drawn per object; the panel lists the same ones. */
 const REFUSED_DRAWN = 3;
@@ -500,7 +588,7 @@ function PxLabel({ at, text, color }: { at: Vec3; text: string; color: string })
  * Lines from each observing camera to the triangulated centroid (solid), and to the best refused
  * candidates (dashed red: camera to where that sighting lifted to, then to the centroid).
  */
-function Sightlines({ proof, cameras }: { proof: ObjectProof; cameras: CameraPose[] }) {
+function Sightlines({ proof, cameras, refusals = REFUSED_DRAWN }: { proof: ObjectProof; cameras: CameraPose[]; refusals?: number }) {
   const byView = new Map(cameras.map((c) => [c.view, c]));
   const along = (from: Vec3, to: Vec3, t: number): Vec3 => [0, 1, 2].map((k) => from[k]! + (to[k]! - from[k]!) * t) as Vec3;
   return (
@@ -515,7 +603,7 @@ function Sightlines({ proof, cameras }: { proof: ObjectProof; cameras: CameraPos
           </group>
         );
       })}
-      {proof.refusals.slice(0, REFUSED_DRAWN).map((r, i) => {
+      {proof.refusals.slice(0, refusals).map((r, i) => {
         const cam = byView.get(r.otherView);
         if (!cam || !r.otherXyz) return null;
         return (
@@ -579,7 +667,9 @@ function CameraRig({
   reducedMotion,
   ghost,
   proof,
+  establish,
 }: {
+  establish: (aspect: number) => Establishing;
   proof: ObjectProof | null;
   ghost: NextView | null;
   frame: ReturnType<typeof sceneFrame>;
@@ -614,7 +704,8 @@ function CameraRig({
     };
     let goal: { pos: THREE.Vector3; look: THREE.Vector3; fov: number } | null = null;
     if (command.kind === "reset") {
-      goal = { pos: c.clone().add(viewOffset(frame, 1.4, 1.6, 1.1).multiplyScalar(radius)), look: c, fov: 50 };
+      const e = establish(camera.aspect);
+      goal = { pos: new THREE.Vector3(...e.position), look: new THREE.Vector3(...e.target), fov: e.fov };
     } else if (command.kind === "top") {
       goal = { pos: c.clone().add(viewOffset(frame, 0, 0.02, 2.8).multiplyScalar(radius)), look: c, fov: 50 };
     } else if (command.kind === "camera") {
@@ -674,6 +765,18 @@ function CameraRig({
 
 /* eslint-enable react-hooks/immutability */
 
+/** Shifts the projection centre left of a panel that covers the canvas's right edge. */
+function ViewInset({ right }: { right: number }) {
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const size = useThree((s) => s.size);
+  useEffect(() => {
+    if (right > 0 && right < size.width * 0.6) camera.setViewOffset(size.width + right, size.height, right, 0, size.width, size.height);
+    else camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+  }, [camera, right, size.width, size.height]);
+  return null;
+}
+
 function Ready({ onReady }: { onReady: (gl: THREE.WebGLRenderer) => void }) {
   const gl = useThree((s) => s.gl);
   useEffect(() => onReady(gl), [gl, onReady]);
@@ -691,9 +794,15 @@ export default function Viewer(props: ViewerProps) {
     [props.sightings, photos, visible],
   );
   /** Cameras that observe or were refused by the selected object are drawn even when cameras are hidden. */
+  const refusalsShown = props.refusalsShown ?? REFUSED_DRAWN;
   const proofViews = useMemo(
-    () => new Set(proof ? [...proof.views, ...proof.refusals.slice(0, REFUSED_DRAWN).map((r) => r.otherView)] : []),
-    [proof],
+    () => new Set(proof ? [...proof.views, ...proof.refusals.slice(0, refusalsShown).map((r) => r.otherView)] : []),
+    [proof, refusalsShown],
+  );
+  /** Photo planes that open: the focused object's kept photos and its first refused candidate. */
+  const planeViews = useMemo(
+    () => new Set(proof ? [...proof.views, ...proof.refusals.slice(0, Math.min(1, refusalsShown)).map((r) => r.otherView)] : []),
+    [proof, refusalsShown],
   );
   const frame = useMemo(() => sceneFrame(cameras), [cameras]);
   // radius is half the scene diagonal, so 0.06 * radius is about 3% of the scene size.
@@ -704,24 +813,25 @@ export default function Viewer(props: ViewerProps) {
     () => (lineMarker ? [...new Set(lineMarker.members.map((id) => Number(id.split(":")[0])))] : []),
     [lineMarker],
   );
-  const start = useMemo(
-    () => new THREE.Vector3(...view.center).add(viewOffset(frame, 1.4, 1.6, 1.1).multiplyScalar(view.radius)).toArray(),
-    [view, frame],
-  );
+  const est = useMemo(() => establishingView(cameras, markers), [cameras, markers]);
+  const ground = useMemo(() => ({ origin: est.target, up: est.ring.up, level: est.groundLevel }), [est]);
+  const establish = useMemo(() => (aspect: number) => establishingView(cameras, markers, 38, aspect), [cameras, markers]);
 
   return (
     <Canvas
-      camera={{ position: start as Vec3, fov: 50, up: frame.up, near: 0.01, far: radius * 40 }}
+      camera={{ position: est.position, fov: est.fov, up: frame.up, near: 0.01, far: radius * 40 }}
       gl={{ preserveDrawingBuffer: true }}
       dpr={[1, 1.5]}
+      frameloop={props.paused ? "never" : "always"}
       onPointerMissed={() => props.onSelectObject(null)}
     >
       <color attach="background" args={["#05070d"]} />
       <fog attach="fog" args={["#05070d", radius * 1.8, radius * 6]} />
       <Ready onReady={props.onReady} />
+      <ViewInset right={props.insetRight ?? 0} />
       <ambientLight intensity={0.9} />
       <directionalLight position={[3, -4, 6]} intensity={1.2} />
-      <PointCloud xyz={props.xyz} rgb={props.rgb} maxPoints={props.maxPoints} />
+      <PointCloud xyz={props.xyz} rgb={props.rgb} maxPoints={props.maxPoints} ground={ground} />
       {shownMarkers.map((m) => (
         <Marker
           key={m.id}
@@ -738,7 +848,7 @@ export default function Viewer(props: ViewerProps) {
       ))}
       <Sightings key={shownSightings.length} detections={shownSightings} markers={markers} merge={props.merge} />
       {/* Keyed by count: the label pass keeps refs by index. */}
-      <MarkerLabels key={`labels-${shownMarkers.length}`} markers={shownMarkers} selectedId={selectedObject} hoverId={props.hoverObject} outliers={props.outliers} merge={props.merge} maxLabels={props.maxLabels} />
+      <MarkerLabels key={`labels-${shownMarkers.length}`} markers={shownMarkers} selectedId={selectedObject} hoverId={props.hoverObject} outliers={props.outliers} merge={props.merge} maxLabels={props.maxLabels ?? 0} />
       {showRejected &&
         rejected
           .filter((d) => d.xyz)
@@ -748,20 +858,25 @@ export default function Viewer(props: ViewerProps) {
               <meshStandardMaterial color={REJECTED_COLOR} transparent opacity={0.3} />
             </mesh>
           ))}
+      {showCameras && <OrbitRing ring={est.ring} cameras={cameras.filter((c) => c.view < photos)} lit={props.camerasLit ?? false} />}
       {cameras
         .filter((c) => (c.view < photos && (showCameras || proofViews.has(c.view))) || c.view === selectedCamera)
-        .map((c) => (
-        <Frustum
-          key={c.view}
-          cam={c}
-          depth={frustumDepth}
-          dot={radius * 0.006}
-          photo={props.photoUrl?.(c.view) ?? null}
-          selected={c.view === selectedCamera || (proof?.views.includes(c.view) ?? false)}
-          onSelect={() => props.onSelectCamera(c.view)}
-        />
-      ))}
-      {proof && <Sightlines proof={proof} cameras={cameras} />}
+        .map((c) =>
+          props.allPhotos || planeViews.has(c.view) || c.view === selectedCamera ? (
+            <Frustum
+              key={c.view}
+              cam={c}
+              depth={frustumDepth}
+              dot={radius * 0.006}
+              photo={props.photoUrl?.(c.view) ?? null}
+              selected={c.view === selectedCamera || (proof?.views.includes(c.view) ?? false)}
+              onSelect={() => props.onSelectCamera(c.view)}
+            />
+          ) : (
+            <CameraNode key={c.view} cam={c} size={est.ring.radius * 0.016} lit={props.camerasLit ?? false} onSelect={() => props.onSelectCamera(c.view)} />
+          ),
+        )}
+      {proof && <Sightlines proof={proof} cameras={cameras} refusals={refusalsShown} />}
       {ghost && cameras[0] && <GhostCamera ghost={ghost} like={cameras[0]} depth={frustumDepth} />}
       {!proof &&
         lineMarker &&
@@ -771,7 +886,16 @@ export default function Viewer(props: ViewerProps) {
             <Line key={v} points={[lineMarker.xyz as Vec3, cam.center]} color={INLIER_COLOR} lineWidth={1.5} dashed dashSize={0.1} gapSize={0.06} />
           ) : null;
         })}
-      <OrbitControls makeDefault enablePan={false} enableZoom={props.enableZoom ?? true} target={view.center} />
+      <OrbitControls
+        makeDefault
+        enablePan={false}
+        enableZoom={props.enableZoom ?? true}
+        enableRotate={props.interactive ?? true}
+        autoRotate={props.autoRotate ?? false}
+        autoRotateSpeed={0.5}
+        maxPolarAngle={Math.PI * 0.6}
+        target={est.target}
+      />
       <CameraRig
         command={props.command}
         cameras={cameras}
@@ -782,6 +906,7 @@ export default function Viewer(props: ViewerProps) {
         reducedMotion={props.reducedMotion}
         ghost={ghost}
         proof={proof}
+        establish={establish}
       />
     </Canvas>
   );

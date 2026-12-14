@@ -32,7 +32,6 @@ import { ExportMenu } from "./export-menu";
 import { ProofDrawer } from "./proof-drawer";
 import { Workbench } from "./workbench";
 import { Legend } from "./legend";
-import { PhotoCrop } from "./photo-crop";
 import { PhotoTile } from "./photo-tile";
 import { ExplainTab, PhotosTab, TechnicalDetails, WarningsTab, type PanelCtx } from "./panels";
 import type { ViewCommand } from "./viewer";
@@ -116,6 +115,8 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
   const [camerasOverride, setCamerasOverride] = useState<boolean | null>(null);
   // Cameras carry their photos as textured planes, so they start visible unless there are very many.
   const showCameras = camerasOverride ?? cameras.length <= 24;
+  // Photo planes open only for the selected object's photos unless asked for all of them.
+  const [allPhotos, setAllPhotos] = useState(false);
   const detections = useMemo(() => buildDetections(scene.result), [scene]);
   const sightings = useMemo(() => detections.filter((d) => d.objectId !== null), [detections]);
   const uvById = useMemo(() => new Map(detections.map((d) => [d.id, d.uv])), [detections]);
@@ -158,6 +159,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
   const selectedProof = selectedObject === null ? null : (proofs.get(selectedObject) ?? null);
   const outliers = useMemo(() => (pts.data ? depthOutliers(pts.data.xyz, scene.markers.markers) : new Set<number>()), [pts.data, scene]);
   const narrow = useMedia(NARROW_QUERY);
+  const wide = useMedia("(min-width: 1024px)");
   const [moreOpen, setMoreOpen] = useState(false);
   const [railOpen, setRailOpen] = useState(true);
   /** Overlays inside the stage keep clear of the inspector rail when it is open (desktop only). */
@@ -275,6 +277,12 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
           Show cameras
         </label>
       )}
+      {cameras.length > 0 && (
+        <label className="flex items-center gap-1.5 px-2 py-1 text-sm">
+          <input type="checkbox" checked={allPhotos} onChange={(e) => setAllPhotos(e.target.checked)} />
+          All {cameras.length} photos
+        </label>
+      )}
       {rejected.length > 0 && (
         <label className="flex items-center gap-1.5 px-2 py-1 text-sm">
           <input type="checkbox" checked={showRejected} onChange={(e) => setShowRejected(e.target.checked)} />
@@ -370,6 +378,8 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                       onSelectCamera={selectCamera}
                       onReady={onReady}
                       photoUrl={(view) => (scene.manifest.frames[view] ? photoSrc(view) : null)}
+                      allPhotos={allPhotos}
+                      insetRight={railOpen && wide ? 396 : 0}
                     />
                   </ViewerBoundary>
                 )}
@@ -431,7 +441,36 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                 )}
               </div>
 
-              <div className={cn("pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-start justify-between gap-2", clearRail)}>
+              {/* Floating bottom dock: object navigator over the viewer controls and the mode toggle. */}
+              <div className={cn("pointer-events-none absolute inset-x-3 bottom-3 z-10 flex flex-col gap-2", clearRail)}>
+              <div className="flex w-full justify-center">
+              {ids.length > CHIP_BAR_MAX ? (
+                <ObjectNavigator ids={shownIds} selected={selectedObject} onSelect={selectObject} className="pointer-events-auto max-w-full" />
+              ) : (
+              <div role="group" aria-label="Counted objects" className="glass pointer-events-auto flex w-max max-w-full gap-1 overflow-x-auto rounded-full p-1">
+                {scene.markers.markers.filter((marker) => shownIds.includes(marker.id)).map((marker) => (
+                  <button
+                    key={marker.id}
+                    type="button"
+                    data-testid={`object-${marker.id}`}
+                    aria-pressed={selectedObject === marker.id}
+                    aria-label={`Object ${objectLabel(marker.id)}`}
+                    onClick={() => selectObject(selectedObject === marker.id ? null : marker.id)}
+                    title={outliers.has(marker.id) ? DEPTH_ERROR_TIP : undefined}
+                    onPointerEnter={() => setHoverObject(marker.id)}
+                    onPointerLeave={() => setHoverObject(null)}
+                    className={cn(
+                      "h-8 min-w-8 shrink-0 rounded-full px-2.5 text-sm font-medium tabular-nums transition-colors",
+                      highlightObject === marker.id ? "bg-accent text-accent-foreground" : "hover:bg-muted",
+                    )}
+                  >
+                    {objectLabel(marker.id)}
+                  </button>
+                ))}
+              </div>
+              )}
+              </div>
+              <div className="flex flex-wrap items-end justify-between gap-2">
               <div className="glass pointer-events-auto flex items-center gap-0.5 rounded-2xl p-1 sm:flex-wrap" role="toolbar" aria-label="Viewer controls">
                 <button type="button" className="glass-btn rounded-full" onClick={() => { setSelectedCamera(null); run("reset"); }}>Reset</button>
                 <button type="button" className="glass-btn rounded-full" onClick={() => run("top")}>Top view</button>
@@ -448,7 +487,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                       More
                     </button>
                     {moreOpen && (
-                      <div role="menu" data-testid="toolbar-more-menu" className="glass absolute left-0 top-full z-30 mt-1 flex w-52 flex-col gap-0.5 rounded-2xl p-1">
+                      <div role="menu" data-testid="toolbar-more-menu" className="glass absolute bottom-full left-0 z-30 mb-1 flex w-52 flex-col gap-0.5 rounded-2xl p-1">
                         {toolbarExtras}
                       </div>
                     )}
@@ -487,43 +526,8 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                 ))}
               </div>
               </div>
+              </div>
 
-              {rays && selectedProof && photoMode === null && (
-                <div
-                  data-testid="stage-crop-dock"
-                  className="glass pointer-events-auto absolute left-3 top-[4.25rem] z-10 hidden max-w-[calc(100%-26rem)] rounded-2xl p-2.5 lg:block"
-                >
-                  <p className="tabular px-0.5 text-[0.6875rem] text-ink-2">
-                    <span className="text-ink">{objectLabel(selectedProof.id)}</span> · what each photo saw
-                  </p>
-                  <ul className="mt-2 flex gap-2">
-                    {[
-                      ...selectedProof.observations.map((o) => ({ det: o.det, view: o.view, tone: "kept" as const, note: o.errorPx === null ? "kept" : `${o.errorPx.toFixed(1)} px` })),
-                      ...selectedProof.refusals.slice(0, 2).map((r) => ({ det: r.other, view: r.otherView, tone: "refused" as const, note: `refused ${r.reprojectionPx.toFixed(0)} px` })),
-                    ].map((c) => {
-                      const uv = uvById.get(c.det);
-                      const cam = cameras.find((x) => x.view === c.view);
-                      if (!uv || !cam) return null;
-                      return (
-                        <li key={`${c.tone}-${c.det}`} className="w-[5.5rem]">
-                          <button
-                            type="button"
-                            onClick={() => selectCamera(c.view)}
-                            aria-label={`Photo ${c.view + 1}, ${c.tone} sighting, ${c.note}. Stand where it was taken.`}
-                            className={cn("block w-full overflow-hidden rounded-lg ring-1 transition-shadow", c.tone === "kept" ? "ring-emerald/50 hover:ring-emerald" : "ring-coral/45 hover:ring-coral")}
-                          >
-                            <PhotoCrop src={photoSrc(c.view)} uv={uv} width={cam.width} height={cam.height} tone={c.tone} />
-                            <span className="flex justify-between gap-1 bg-surface-1 px-1.5 py-0.5 text-[0.625rem]">
-                              <span className="tabular text-ink">P{String(c.view + 1).padStart(2, "0")}</span>
-                              <span className={cn("tabular truncate", c.tone === "kept" ? "text-emerald" : "text-coral")}>{c.note}</span>
-                            </span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              )}
               <Legend hasOutliers={outliers.size > 0} rays={rays && selectedProof !== null} ghost={ghost} compact={narrow} />
               {highlightObject !== null && outliers.has(highlightObject) && (
                 <p
@@ -535,33 +539,6 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                   {DEPTH_ERROR_TIP}
                 </p>
               )}
-              <div className={cn("pointer-events-none absolute inset-x-3 bottom-3 z-10 flex justify-center", clearRail)}>
-              {ids.length > CHIP_BAR_MAX ? (
-                <ObjectNavigator ids={shownIds} selected={selectedObject} onSelect={selectObject} className="pointer-events-auto max-w-full" />
-              ) : (
-              <div role="group" aria-label="Counted objects" className="glass pointer-events-auto flex w-max max-w-full gap-1 overflow-x-auto rounded-full p-1">
-                {scene.markers.markers.filter((marker) => shownIds.includes(marker.id)).map((marker) => (
-                  <button
-                    key={marker.id}
-                    type="button"
-                    data-testid={`object-${marker.id}`}
-                    aria-pressed={selectedObject === marker.id}
-                    aria-label={`Object ${objectLabel(marker.id)}`}
-                    onClick={() => selectObject(selectedObject === marker.id ? null : marker.id)}
-                    title={outliers.has(marker.id) ? DEPTH_ERROR_TIP : undefined}
-                    onPointerEnter={() => setHoverObject(marker.id)}
-                    onPointerLeave={() => setHoverObject(null)}
-                    className={cn(
-                      "h-8 min-w-8 shrink-0 rounded-full px-2.5 text-sm font-medium tabular-nums transition-colors",
-                      highlightObject === marker.id ? "bg-accent text-accent-foreground" : "hover:bg-muted",
-                    )}
-                  >
-                    {objectLabel(marker.id)}
-                  </button>
-                ))}
-              </div>
-              )}
-              </div>
               {!railOpen && (
                 <button
                   type="button"

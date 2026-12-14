@@ -18,11 +18,21 @@ export function PivotAPanel({ headingId = "pivot-a" }: { headingId?: string }) {
 }
 
 /** Headline finding, by-k table and (optionally) the by-k chart. */
-export function PivotFinding({ headingId = "pivot-a", chart = true, className = "mt-14" }: { headingId?: string; chart?: boolean; className?: string }) {
+export function PivotFinding({
+  headingId = "pivot-a",
+  chart = true,
+  className = "mt-14",
+  headingClassName = "display-lg",
+}: {
+  headingId?: string;
+  chart?: boolean;
+  className?: string;
+  headingClassName?: string;
+}) {
   const rows = pivotRows();
   return (
     <section aria-labelledby={headingId} className={className}>
-      <h2 id={headingId} className="display-lg">
+      <h2 id={headingId} className={headingClassName}>
         Where 3D merging beats the biggest photo
       </h2>
       <p className="mt-3 max-w-2xl text-muted-foreground">{pivotA.finding}</p>

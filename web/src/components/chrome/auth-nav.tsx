@@ -15,7 +15,7 @@ export function AuthNav() {
     queryFn: async () => (await fetch("/api/auth/me")).json() as Promise<Me>,
     staleTime: 60_000,
   });
-  const link = "nav-link shrink-0 whitespace-nowrap";
+  const link = "site-nav-link shrink-0 whitespace-nowrap";
   if (!q.data?.signedIn) {
     // Google sign-in is hidden until OAuth is configured; the /signin route and auth code stay intact.
     return null;

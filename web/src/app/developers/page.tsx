@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { FruitNerfAttribution } from "@/components/attribution";
-import { PageShell } from "@/components/chrome/site-chrome";
+import { DarkIntro, PageShell } from "@/components/chrome/site-chrome";
 import { ReplaySandbox } from "@/components/developers/replay-sandbox";
 import { loadTraces } from "@/lib/developers/trace";
 
 export const metadata: Metadata = {
   title: "Developers · CountOnce",
-  description: "Count objects from photos with the CountOnce API or the MCP server: quick start, limits and licences.",
+  description:
+    "Count objects from photos with the CountOnce API or the MCP server: quick start, limits and licences.",
 };
 
 const REPO = "https://github.com/shreev2703/countonce/blob/main";
@@ -64,116 +65,220 @@ function Code({ label, children }: { label: string; children: string }) {
           <span className="size-1.5 rounded-full bg-hairline-strong" />
         </span>
       </figcaption>
-      <pre aria-label={label} tabIndex={0} className="overflow-x-auto p-4 font-mono text-[0.75rem] leading-relaxed text-ink/90">
+      <pre
+        aria-label={label}
+        tabIndex={0}
+        className="overflow-x-auto p-4 font-mono text-[0.75rem] leading-relaxed text-ink/90"
+      >
         <code>{children}</code>
       </pre>
     </figure>
   );
 }
 
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+function Section({
+  id,
+  n,
+  title,
+  children,
+}: {
+  id: string;
+  n: number;
+  title: string;
+  children: ReactNode;
+}) {
   return (
-    <section className="mt-16 border-t border-border pt-10" aria-labelledby={id}>
-      <h2 id={id} className="subhead !text-[1.625rem]">{title}</h2>
-      {children}
+    <section className="row !py-14" aria-labelledby={id}>
+      <div className="md:sticky md:top-24">
+        <p className="section-index">{String(n).padStart(2, "0")}</p>
+        <h2
+          id={id}
+          className="text-[1.625rem] font-medium leading-tight tracking-[-0.03em]"
+        >
+          {title}
+        </h2>
+      </div>
+      <div className="min-w-0">{children}</div>
     </section>
   );
 }
 
 export default function Developers() {
   return (
-    <PageShell>
-      <div className="mx-auto max-w-4xl px-5 py-16 sm:px-6">
-        <h1 className="display-xl">Developers</h1>
-        <p className="lede mt-5">
-          Send a few photos of one scene and get back one count, with a range and warnings. The same service
-          is available as a REST API and as an MCP tool for assistants such as Claude Desktop.
-        </p>
-        <p className="mt-3 text-sm text-muted-foreground">
-          This is a research project. Counts can be wrong; read the warnings and the benchmark first.
-        </p>
+    <PageShell bleed>
+      <DarkIntro eyebrow="API · MCP · Replay" title="Developers">
+        Send a few photos of one scene and get back one count, with a range and
+        warnings. The same service is available as a REST API and as an MCP tool
+        for assistants such as Claude Desktop.
+      </DarkIntro>
+      <div className="bg-[var(--sheet)]">
+        <div className="rows mx-auto max-w-[80rem] px-5 pb-24 sm:px-8">
+          <p className="pb-10 pt-4 text-sm text-ink-2">
+            This is a research project. Counts can be wrong; read the warnings
+            and the research first.
+          </p>
+          <Section id="replay" n={1} title="Try it here">
+            <p className="text-sm text-muted-foreground">
+              No server or key needed: this replays a prepared trace in your
+              browser.
+            </p>
+            <ReplaySandbox traces={loadTraces()} />
+            <FruitNerfAttribution className="mt-2" />
+          </Section>
 
-        <Section id="replay" title="Try it here">
-          <p className="mt-2 text-sm text-muted-foreground">
-            No server or key needed: this replays a prepared trace in your browser.
-          </p>
-          <ReplaySandbox traces={loadTraces()} />
-          <FruitNerfAttribution className="mt-2" />
-        </Section>
+          <Section id="quickstart" n={2} title="API quick start">
+            <p className="mt-2 text-sm text-muted-foreground">
+              Authenticate with <code>Authorization: Bearer &lt;key&gt;</code>{" "}
+              (or <code>X-API-Key</code>). Jobs are asynchronous: create one,
+              then poll it. Send an <code>Idempotency-Key</code> so a retry
+              never queues twice. Give a text <code>prompt</code>, an{" "}
+              <code>exemplar</code>, or both.
+            </p>
+            <h3 className="mt-4 font-medium">curl</h3>
+            <Code label="curl example">{CURL}</Code>
+            <h3 className="mt-4 font-medium">Python</h3>
+            <Code label="Python example">{PY}</Code>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Longer captures can use sessions (<code>POST /v1/sessions</code>,
+              then raw photo uploads, then finish). Full reference:{" "}
+              <a className="link" href={`${REPO}/docs/API.md`}>
+                docs/API.md
+              </a>{" "}
+              and the{" "}
+              <a className="link" href="/openapi.json">
+                OpenAPI schema
+              </a>
+              .
+            </p>
+          </Section>
 
-        <Section id="quickstart" title="API quick start">
-          <p className="mt-2 text-sm text-muted-foreground">
-            Authenticate with <code>Authorization: Bearer &lt;key&gt;</code> (or <code>X-API-Key</code>). Jobs
-            are asynchronous: create one, then poll it. Send an <code>Idempotency-Key</code> so a retry never
-            queues twice. Give a text <code>prompt</code>, an <code>exemplar</code>, or both.
-          </p>
-          <h3 className="mt-4 font-medium">curl</h3>
-          <Code label="curl example">{CURL}</Code>
-          <h3 className="mt-4 font-medium">Python</h3>
-          <Code label="Python example">{PY}</Code>
-          <p className="mt-3 text-sm text-muted-foreground">
-            Longer captures can use sessions (<code>POST /v1/sessions</code>, then raw photo uploads, then
-            finish). Full reference:{" "}
-            <a className="link" href={`${REPO}/docs/API.md`}>docs/API.md</a> and the{" "}
-            <a className="link" href="/openapi.json">OpenAPI schema</a>.
-          </p>
-        </Section>
+          <Section id="mcp" n={3} title="MCP setup">
+            <p className="mt-2 text-sm text-muted-foreground">
+              Install with <code>pip install &apos;countonce[mcp]&apos;</code>,
+              add this to your Claude Desktop config, restart, and the{" "}
+              <code>count_objects</code> tool appears. For Claude Code run{" "}
+              <code>
+                claude mcp add countonce -e COUNTONCE_API_URL=... -e
+                COUNTONCE_API_KEY=... -- countonce-mcp
+              </code>
+              . Keep the key in the config&apos;s <code>env</code> block, never
+              in a chat.
+            </p>
+            <Code label="Claude Desktop config">{MCP}</Code>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Details and troubleshooting:{" "}
+              <a className="link" href={`${REPO}/docs/MCP.md`}>
+                docs/MCP.md
+              </a>
+              . Errors come back as typed results (<code>ok: false</code>,{" "}
+              <code>error.code</code>, a tip), so the model can correct itself.
+            </p>
+          </Section>
 
-        <Section id="mcp" title="MCP setup">
-          <p className="mt-2 text-sm text-muted-foreground">
-            Install with <code>pip install &apos;countonce[mcp]&apos;</code>, add this to your Claude Desktop
-            config, restart, and the <code>count_objects</code> tool appears. For Claude Code run{" "}
-            <code>claude mcp add countonce -e COUNTONCE_API_URL=... -e COUNTONCE_API_KEY=... -- countonce-mcp</code>.
-            Keep the key in the config&apos;s <code>env</code> block, never in a chat.
-          </p>
-          <Code label="Claude Desktop config">{MCP}</Code>
-          <p className="mt-3 text-sm text-muted-foreground">
-            Details and troubleshooting:{" "}
-            <a className="link" href={`${REPO}/docs/MCP.md`}>docs/MCP.md</a>. Errors come
-            back as typed results (<code>ok: false</code>, <code>error.code</code>, a tip), so the model can
-            correct itself.
-          </p>
-        </Section>
+          <Section id="limits" n={4} title="Limits">
+            <table className="mt-3 w-full text-sm" data-testid="limits">
+              <caption className="sr-only">Default API limits</caption>
+              <thead>
+                <tr className="text-left text-xs text-muted-foreground">
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    Limit
+                  </th>
+                  <th scope="col" className="font-medium">
+                    Default
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-t border-border">
+                  <th
+                    scope="row"
+                    className="py-2.5 pr-4 text-left font-normal text-muted-foreground"
+                  >
+                    Photos per job
+                  </th>
+                  <td>2 to 32</td>
+                </tr>
+                <tr className="border-t border-border">
+                  <th
+                    scope="row"
+                    className="py-2.5 pr-4 text-left font-normal text-muted-foreground"
+                  >
+                    Size per photo
+                  </th>
+                  <td>10 MiB (JPEG, PNG or WebP)</td>
+                </tr>
+                <tr className="border-t border-border">
+                  <th
+                    scope="row"
+                    className="py-2.5 pr-4 text-left font-normal text-muted-foreground"
+                  >
+                    Requests per key
+                  </th>
+                  <td>
+                    60 per minute (429 with <code>Retry-After</code>)
+                  </td>
+                </tr>
+                <tr className="border-t border-border">
+                  <th
+                    scope="row"
+                    className="py-2.5 pr-4 text-left font-normal text-muted-foreground"
+                  >
+                    Daily spend cap per key
+                  </th>
+                  <td>
+                    5 USD of compute (429 <code>ERR_DAILY_SPEND_CAP</code>)
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <p className="mt-3 text-sm text-muted-foreground">
+              A deployment can change these (<code>COUNTONCE_V1_*</code>). Live
+              worker health and spend are on{" "}
+              <a className="link" href="/status">
+                /status
+              </a>
+              . Rejected jobs are never charged.
+            </p>
+          </Section>
 
-        <Section id="limits" title="Limits">
-          <table className="mt-3 w-full text-sm" data-testid="limits">
-            <caption className="sr-only">Default API limits</caption>
-            <thead>
-              <tr className="text-left text-xs text-muted-foreground"><th scope="col" className="py-2 pr-4 font-medium">Limit</th><th scope="col" className="font-medium">Default</th></tr>
-            </thead>
-            <tbody>
-              <tr className="border-t border-border"><th scope="row" className="py-2.5 pr-4 text-left font-normal text-muted-foreground">Photos per job</th><td>2 to 32</td></tr>
-              <tr className="border-t border-border"><th scope="row" className="py-2.5 pr-4 text-left font-normal text-muted-foreground">Size per photo</th><td>10 MiB (JPEG, PNG or WebP)</td></tr>
-              <tr className="border-t border-border"><th scope="row" className="py-2.5 pr-4 text-left font-normal text-muted-foreground">Requests per key</th><td>60 per minute (429 with <code>Retry-After</code>)</td></tr>
-              <tr className="border-t border-border"><th scope="row" className="py-2.5 pr-4 text-left font-normal text-muted-foreground">Daily spend cap per key</th><td>5 USD of compute (429 <code>ERR_DAILY_SPEND_CAP</code>)</td></tr>
-            </tbody>
-          </table>
-          <p className="mt-3 text-sm text-muted-foreground">
-            A deployment can change these (<code>COUNTONCE_V1_*</code>). Live worker health and spend are on{" "}
-            <a className="link" href="/status">/status</a>. Rejected jobs are never charged.
-          </p>
-        </Section>
+          <Section id="pricing" n={5} title="Pricing">
+            <p
+              className="mt-2 text-sm text-muted-foreground"
+              data-testid="pricing"
+            >
+              <strong>Free, with caps.</strong> There is no charge and no paid
+              tier. The limits above exist to keep the compute bill bounded, so
+              a key that reaches its daily cap waits until the next UTC day.
+              Per-job cost estimates shown by the API are placeholders until
+              measured on real hardware.
+            </p>
+          </Section>
 
-        <Section id="pricing" title="Pricing">
-          <p className="mt-2 text-sm text-muted-foreground" data-testid="pricing">
-            <strong>Free, with caps.</strong> There is no charge and no paid tier. The limits above exist to keep
-            the compute bill bounded, so a key that reaches its daily cap waits until the next UTC day.
-            Per-job cost estimates shown by the API are placeholders until measured on real hardware.
-          </p>
-        </Section>
-
-        <Section id="licences" title="Model licences">
-          <p className="mt-2 text-sm text-muted-foreground" data-testid="licences">
-            <strong>Non-commercial:</strong> the VGGT-1B weights are released under CC BY-NC 4.0, so the hosted
-            API and its results are for research and non-commercial use only. GroundingDINO, OWLv2, DINOv2 and
-            SAM 2 are Apache-2.0 as far as checked. The full table, including unverified entries, is in{" "}
-            <a className="link" href={`${REPO}/docs/MODEL_CARD.md`}>docs/MODEL_CARD.md</a>;
-            see also <a className="link" href="/about#licences">About</a>.
-          </p>
-          <p className="mt-3 text-sm text-muted-foreground">
-            Demo scenes use the FruitNeRF dataset (Meyer, Gilson, Schmid, Stamminger), CC BY 4.0.
-          </p>
-        </Section>
+          <Section id="licences" n={6} title="Model licences">
+            <p
+              className="mt-2 text-sm text-muted-foreground"
+              data-testid="licences"
+            >
+              <strong>Non-commercial:</strong> the VGGT-1B weights are released
+              under CC BY-NC 4.0, so the hosted API and its results are for
+              research and non-commercial use only. GroundingDINO, OWLv2, DINOv2
+              and SAM 2 are Apache-2.0 as far as checked. The full table,
+              including unverified entries, is in{" "}
+              <a className="link" href={`${REPO}/docs/MODEL_CARD.md`}>
+                docs/MODEL_CARD.md
+              </a>
+              ; see also{" "}
+              <a className="link" href="/about#licences">
+                About
+              </a>
+              .
+            </p>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Demo scenes use the FruitNeRF dataset (Meyer, Gilson, Schmid,
+              Stamminger), CC BY 4.0.
+            </p>
+          </Section>
+        </div>
       </div>
     </PageShell>
   );

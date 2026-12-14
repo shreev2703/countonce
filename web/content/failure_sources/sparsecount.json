@@ -1,0 +1,121 @@
+{
+ "tuned": {},
+ "summary": [
+  {
+   "condition": "full",
+   "method": "v2",
+   "n_scenes": 231,
+   "mae": 45.02164502164502,
+   "signed_bias": 29.428571428571427,
+   "missed": 9.428571428571429,
+   "duplicates": 31.458874458874458,
+   "false_positives": 10.1991341991342,
+   "wrong_merges": 2.8008658008658007,
+   "n_lift_failed": 1.432900432900433
+  },
+  {
+   "condition": "full",
+   "method": "v4",
+   "n_scenes": 231,
+   "mae": 33.103896103896105,
+   "signed_bias": 16.246753246753247,
+   "missed": 9.428571428571429,
+   "duplicates": 23.225108225108226,
+   "false_positives": 6.0995670995671,
+   "wrong_merges": 3.787878787878788,
+   "n_lift_failed": 1.432900432900433
+  },
+  {
+   "condition": "oracle_det__est_geom",
+   "method": "v2",
+   "n_scenes": 231,
+   "mae": 16.826839826839826,
+   "signed_bias": 16.48917748917749,
+   "missed": 1.7445887445887447,
+   "duplicates": 19.9004329004329,
+   "false_positives": 0.0,
+   "wrong_merges": 1.6666666666666667,
+   "n_lift_failed": 0.0
+  },
+  {
+   "condition": "oracle_det__est_geom",
+   "method": "v4",
+   "n_scenes": 231,
+   "mae": 11.255411255411255,
+   "signed_bias": 8.216450216450216,
+   "missed": 1.7445887445887447,
+   "duplicates": 13.722943722943723,
+   "false_positives": 0.0,
+   "wrong_merges": 3.761904761904762,
+   "n_lift_failed": 0.0
+  },
+  {
+   "condition": "oracle_det__oracle_geom",
+   "method": "v2",
+   "n_scenes": 231,
+   "mae": 2.4935064935064934,
+   "signed_bias": 1.4805194805194806,
+   "missed": 1.7445887445887447,
+   "duplicates": 4.536796536796537,
+   "false_positives": 0.0,
+   "wrong_merges": 1.3116883116883118,
+   "n_lift_failed": 0.0
+  },
+  {
+   "condition": "oracle_det__oracle_geom",
+   "method": "v4",
+   "n_scenes": 231,
+   "mae": 3.2554112554112553,
+   "signed_bias": -1.5844155844155845,
+   "missed": 1.7445887445887447,
+   "duplicates": 1.7705627705627707,
+   "false_positives": 0.0,
+   "wrong_merges": 1.6103896103896105,
+   "n_lift_failed": 0.0
+  },
+  {
+   "condition": "real_det__oracle_geom",
+   "method": "v2",
+   "n_scenes": 231,
+   "mae": 27.74025974025974,
+   "signed_bias": 10.043290043290042,
+   "missed": 9.428571428571429,
+   "duplicates": 16.147186147186147,
+   "false_positives": 6.406926406926407,
+   "wrong_merges": 3.0822510822510822,
+   "n_lift_failed": 1.432900432900433
+  },
+  {
+   "condition": "real_det__oracle_geom",
+   "method": "v4",
+   "n_scenes": 231,
+   "mae": 25.77922077922078,
+   "signed_bias": 8.142857142857142,
+   "missed": 9.428571428571429,
+   "duplicates": 15.766233766233766,
+   "false_positives": 5.2770562770562774,
+   "wrong_merges": 3.735930735930736,
+   "n_lift_failed": 1.432900432900433
+  }
+ ],
+ "attribution": [
+  {
+   "method": "v2",
+   "mae_full": 45.02164502164502,
+   "mae_oracle_det__est_geom": 16.826839826839826,
+   "mae_real_det__oracle_geom": 27.74025974025974,
+   "mae_oracle_both": 2.4935064935064934,
+   "removed_by_oracle_detections": 28.194805194805195,
+   "removed_by_oracle_geometry": 17.28138528138528
+  },
+  {
+   "method": "v4",
+   "mae_full": 33.103896103896105,
+   "mae_oracle_det__est_geom": 11.255411255411255,
+   "mae_real_det__oracle_geom": 25.77922077922078,
+   "mae_oracle_both": 3.2554112554112553,
+   "removed_by_oracle_detections": 21.84848484848485,
+   "removed_by_oracle_geometry": 7.324675324675326
+  }
+ ]
+}

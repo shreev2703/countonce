@@ -3,11 +3,17 @@ import { join } from "node:path";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { PageShell } from "@/components/chrome/site-chrome";
-import { ResearchHeader } from "@/components/research/research-tabs";
+import { Cite } from "@/components/cite";
+import { DarkIntro, PageShell } from "@/components/chrome/site-chrome";
+import { CapturePlan, sheetSubject, TriangulateSketch } from "@/components/landing/sheet";
+import { ProofStage } from "@/components/landing/proof-stage";
+import { MotionProvider } from "@/components/motion/motion-provider";
 import { Walkthrough } from "@/components/explain/walkthrough";
 import { listDemoScenes, type DemoCard } from "@/lib/demo-index";
+import { loadStageData } from "@/lib/hero/stage";
 import { parseResult } from "@/lib/schemas/result";
+
+const WORKBENCH = "/demo/fruitnerf-tree-01";
 
 export const metadata: Metadata = {
   title: "How it works · CountOnce",
@@ -134,33 +140,114 @@ function stagesFor(scene: DemoCard) {
   ];
 }
 
+const chapterText = (photos: number) => [
+  `01 Capture. ${photos} ordinary photos, taken along one arc around the tree. No depth sensor, no markers.`,
+  "02 Detect. A detector finds apples in each photo on its own; summed, those boxes overcount.",
+  "03 Triangulate. Each box becomes a line of sight from its camera. Where lines from different photos meet, that is one apple.",
+  "04 Verify. A match whose sightlines miss by more than a few pixels is refused, and the refusal is kept with its reason.",
+];
+
 export default function HowItWorks() {
   const scene = listDemoScenes()[0];
+  const stage = loadStageData();
+  const subject = sheetSubject(stage);
+  const proof = subject?.proof;
+  const refusal = subject?.refusal;
+  const errorPx = proof?.meanErrorPx != null ? `${proof.meanErrorPx.toFixed(1)} px` : "";
+  const refusedPx = refusal ? `${refusal.reprojectionPx.toFixed(0)} px` : null;
   return (
-    <PageShell>
-      <div className="mx-auto max-w-6xl px-5 py-12">
-        <ResearchHeader
-          current="/how-it-works"
-          title="How it works"
-          intro="Step through one real run of the pipeline: what the detector found, where each detection landed in 3D, which ones were merged and why, and the final count."
+    <PageShell bleed>
+      <MotionProvider>
+        <DarkIntro eyebrow="How it works" title="From a handful of photos to one honest count." className="dark-intro--flush">
+          Step through the real run on FruitNeRF tree 1: {stage.counts.photos} photos, {stage.counts.sightings} raw sightings,{" "}
+          {stage.counts.unique} apples counted once. Pick a chapter, or let the tour play.
+        </DarkIntro>
+        <ProofStage
+          data={stage}
+          workbenchHref={WORKBENCH}
+          id="pipeline"
+          chapterText={chapterText(stage.counts.photos)}
+          heading={
+            <h2 id="pipeline-title" className="sr-only">
+              The pipeline, chapter by chapter
+            </h2>
+          }
         />
-        {scene ? (
-          <>
-            {scene.synthetic && (
-              <p className="my-4 max-w-2xl rounded-md border border-dashed border-border p-3 text-sm text-muted-foreground">
-                This example is a synthetic test scene, run with a simple colour detector and known geometry. It shows
-                what each stage does, not how accurate CountOnce is on real photos. Real photos use GroundingDINO for
-                detection and VGGT for reconstruction.
-              </p>
+        <Cite files="web/public/demo/fruitnerf-tree-01/result.json" />
+
+        <div className="bg-[var(--sheet)]">
+          <div className="rows mx-auto max-w-[80rem] px-5 pt-16 sm:px-8">
+            <section className="row" aria-labelledby="ring-title">
+              <div>
+                <p className="section-index">01 / Capture</p>
+                <h2 id="ring-title" className="display-lg !text-[clamp(1.75rem,3.2vw,2.5rem)]">
+                  Where the photos were taken
+                </h2>
+                <p className="lede mt-4">
+                  Seen from above: the {stage.counts.photos} camera positions recovered from the photos themselves, each pointing at
+                  the tree, around the {stage.counts.unique} apples that were counted. They do not close a full circle, which is
+                  typical of a quick capture.
+                </p>
+              </div>
+              <div className="row-art" data-testid="ring-map">
+                <CapturePlan stage={stage} />
+              </div>
+            </section>
+            <section className="row" aria-labelledby="epipolar-title">
+              <div>
+                <p className="section-index">03 / Triangulate</p>
+                <h2 id="epipolar-title" className="display-lg !text-[clamp(1.75rem,3.2vw,2.5rem)]">
+                  Two sightlines, one apple
+                </h2>
+                <p className="lede mt-4">
+                  A box in one photo is a line of sight in 3D. Drawn into a second photo, that line becomes the epipolar line: the
+                  same apple has to sit on it. Sightlines that meet within {errorPx || "a few pixels"} are merged
+                  {refusedPx ? `; a candidate ${refusedPx} off the line is refused` : ""}.
+                </p>
+              </div>
+              <div className="row-art aspect-[16/9]" data-testid="epipolar">
+                <TriangulateSketch errorPx={errorPx} refusedPx={refusedPx} />
+              </div>
+            </section>
+            {scene && (
+              <section className="row" aria-labelledby="run-title">
+                <div>
+                  <p className="section-index">02–04 / The run, in numbers</p>
+                  <h2 id="run-title" className="display-lg !text-[clamp(1.75rem,3.2vw,2.5rem)]">
+                    Every stage, on one scene
+                  </h2>
+                  {scene.synthetic && (
+                    <p className="caption mt-4">
+                      This example is a synthetic test scene, run with a simple colour detector and known geometry. It shows what each
+                      stage does, not how accurate CountOnce is on real photos. Real photos use GroundingDINO for detection and VGGT
+                      for reconstruction.
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <Walkthrough stages={stagesFor(scene)} />
+                </div>
+              </section>
             )}
-            <Walkthrough stages={stagesFor(scene)} />
-          </>
-        ) : (
-          <p className="mt-6 rounded-lg border border-dashed border-border p-6 text-muted-foreground">
-            No example has been exported yet.
-          </p>
-        )}
-      </div>
+            <section className="row" aria-labelledby="cta-title">
+              <div>
+                <h2 id="cta-title" className="display-lg !text-[clamp(1.75rem,3.2vw,2.5rem)]">
+                  Check any apple yourself
+                </h2>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <Link href={WORKBENCH} className="btn btn-primary">
+                  Open the 3D workbench
+                </Link>
+                <Link href="/research" className="btn btn-secondary">
+                  Read the research
+                </Link>
+              </div>
+            </section>
+          </div>
+          <div className="h-24" />
+        </div>
+      </MotionProvider>
     </PageShell>
   );
 }

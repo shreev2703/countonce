@@ -10,7 +10,8 @@ test("home shows the verified finding sentence, a real tree poster and the limit
   // The landing page shows the first sentence of finding.json under its chart; /research shows all of it.
   await expect(page.getByText(finding.split(". ")[0]!, { exact: false }).first()).toBeVisible();
   // The opening film is labelled as an atmospheric intro, not a result.
-  await expect(page.getByTestId("hero-caption")).toContainText("atmospheric intro");
+  // The disclaimer lives in the footer now, out of the film's way.
+  await expect(page.getByTestId("film-disclaimer")).toContainText("atmospheric intro");
   const box = page.getByTestId("limits-box");
   await expect(box.getByRole("heading", { name: "What CountOnce can't do yet" })).toBeVisible();
   for (const t of ["Static scenes only", "above about 300 objects", "mango and plum", "More than 10 photos", "gate G-A: not yet met"]) {
@@ -46,11 +47,15 @@ test("research page has no serious axe violations", async ({ page }) => {
 
 test("research page order, no empty panels, single limits section, collapsed Fuji appendix", async ({ page }) => {
   await page.goto("/research");
+  await expect(page.getByRole("heading", { level: 1, name: "Counting from many views, once" })).toBeVisible();
   await expect(page.getByText("No results")).toHaveCount(0);
   const ids = await page.locator("section[aria-labelledby], section[data-testid]").evaluateAll((els) =>
     els.map((e) => e.getAttribute("data-testid") ?? e.getAttribute("aria-labelledby")),
   );
-  const order = ["pivot-a", "why-worse", "v4-results", "nbv-results", "limits-box", "fuji-appendix"].map((id) => ids.indexOf(id));
+  // Overview, then every benchmark, then the failure autopsy (v5, G7), then the limits.
+  const order = ["overview-title", "why-worse", "v4-results", "nbv-results", "benchmarks", "pivot-a", "fuji-appendix", "v5-result", "g7-result", "limits-box"].map((id) =>
+    ids.indexOf(id),
+  );
   expect(order.every((i) => i >= 0)).toBe(true);
   expect([...order].sort((a, b) => a - b)).toEqual(order);
   await expect(page.getByTestId("by-k-chart")).toBeVisible();
@@ -58,4 +63,25 @@ test("research page order, no empty panels, single limits section, collapsed Fuj
   await expect(page.getByRole("heading", { name: /Known limits|What CountOnce can't do yet/ })).toHaveCount(1);
   const appendix = page.getByTestId("fuji-appendix").locator("details").first();
   await expect(appendix).not.toHaveAttribute("open", "");
+});
+
+test("research jump bar links every part and follows the reader", async ({ page }) => {
+  await page.goto("/research");
+  const bar = page.getByRole("navigation", { name: "On this page" });
+  for (const [name, id] of [["Overview", "overview"], ["Benchmarks", "benchmarks"], ["Failure autopsy", "failure-autopsy"], ["Limitations", "limitations"]] as const)
+    await expect(bar.getByRole("link", { name: new RegExp(name) })).toHaveAttribute("href", `#${id}`);
+  await bar.getByRole("link", { name: /Failure autopsy/ }).click();
+  await expect(page).toHaveURL(/#failure-autopsy$/);
+  await expect(page.getByTestId("v5-result")).toContainText("72.9%");
+  await expect(page.getByTestId("v5-result")).toContainText("60.0%");
+  await expect(page.getByTestId("g7-result")).toContainText("66%");
+  await expect(bar.getByRole("link", { name: /Failure autopsy/ })).toHaveAttribute("aria-current", "location");
+  // The bar stays on screen while reading.
+  await expect(bar).toBeInViewport();
+});
+
+test("/benchmark redirects to the benchmarks part of /research", async ({ page }) => {
+  await page.goto("/benchmark");
+  await expect(page).toHaveURL(/\/research#benchmarks$/);
+  await expect(page.getByTestId("benchmarks")).toBeVisible();
 });

@@ -16,7 +16,7 @@ const PAGES = [
   "/demo",
   ...SCENES.map((s) => `/demo/${s}`),
   "/research",
-  "/benchmark",
+  "/how-it-works",
   "/developers",
   "/status",
   "/about",

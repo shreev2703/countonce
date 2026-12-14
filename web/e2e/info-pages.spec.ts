@@ -3,8 +3,7 @@ import { expect, test } from "@playwright/test";
 
 const PAGES = [
   ["/research", "Counting from many views, once"],
-  ["/benchmark", "Benchmark"],
-  ["/how-it-works", "How it works"],
+  ["/how-it-works", "From a handful of photos to one honest count."],
   ["/developers", "Developers"],
   ["/status", "Status"],
   ["/about", "About"],
@@ -22,8 +21,15 @@ for (const [path, heading] of PAGES) {
   });
 }
 
-test("how-it-works steps through to the count", async ({ page }) => {
+test("how-it-works: pipeline chapters, ring map, epipolar sketch, then the step-through", async ({ page }) => {
   await page.goto("/how-it-works");
+  const stage = page.getByTestId("proof-stage");
+  await stage.getByTestId("stage-chapter-3").click();
+  await expect(stage.getByTestId("stage-caption")).toContainText("Triangulate");
+  await stage.getByTestId("stage-chapter-1").click();
+  await expect(stage.getByTestId("stage-caption")).toContainText("Capture");
+  await expect(page.getByTestId("ring-map").locator("svg")).toBeVisible();
+  await expect(page.getByTestId("epipolar").locator("svg")).toBeVisible();
   for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Next stage" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Count" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Explore this scene in 3D" })).toHaveAttribute("href", /^\/demo\/fruitnerf-tree-\d+$/);
@@ -37,13 +43,14 @@ test("status shows the worker state without signing in", async ({ page, request 
 });
 
 test("benchmark shows measured tables or the empty state", async ({ page }) => {
-  await page.goto("/benchmark");
+  await page.goto("/research#benchmarks");
+  await page.getByTestId("fuji-appendix").locator("summary").first().click();
   // results/ is local-only apart from the committed summary, so either state is valid.
   await expect(page.getByTestId("benchmark-empty").first().or(page.getByRole("region", { name: "Benchmark values" })).first()).toBeVisible();
 });
 
 test("benchmark shows the SparseCount leaderboard with submission instructions", async ({ page }) => {
-  await page.goto("/benchmark");
+  await page.goto("/research#benchmarks");
   const board = page.getByTestId("leaderboard");
   await expect(board.getByRole("heading", { name: "SparseCount leaderboard" })).toBeVisible();
   const rows = board.getByTestId("leaderboard-row");
@@ -53,7 +60,7 @@ test("benchmark shows the SparseCount leaderboard with submission instructions",
   // Phones stack the interval under the method name instead of using a column.
   if ((page.viewportSize()?.width ?? 0) >= 640) await expect(board.getByRole("columnheader", { name: "95% interval" })).toBeVisible();
   else await expect(rows.first()).toContainText(/\[\d+\.\d, \d+\.\d\]/);
-  await expect(page.getByRole("banner").getByRole("link", { name: "Developers" })).toBeVisible();
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "Developers" })).toBeVisible();
   const v4 = rows.filter({ has: page.getByRole("rowheader", { name: /^CountOnce v4($|\s*\d+ photos)/ }) });
   await expect(v4).toHaveCount(1);
   await expect(v4.getByRole("link", { name: "source" })).toHaveAttribute("href", /bench\/sparsecount/);
@@ -65,7 +72,7 @@ test("benchmark shows the SparseCount leaderboard with submission instructions",
 });
 
 test("benchmark compares every method on the same 70 Synth scenes", async ({ page }) => {
-  await page.goto("/benchmark");
+  await page.goto("/research#benchmarks");
   const matched = page.getByTestId("matched-synth");
   await expect(matched.getByRole("heading", { name: "Seven synthetic domains: the same 70 scenes" })).toBeVisible();
   await expect(matched.getByTestId("matched-row")).toHaveCount(6);
@@ -87,4 +94,19 @@ test("developers page has quick starts, MCP setup, limits, pricing and licences"
   await expect(page.getByTestId("attribution")).toBeVisible();
   await page.getByRole("contentinfo").getByRole("link", { name: "Developers" }).click();
   await expect(page).toHaveURL(/\/developers$/);
+});
+
+test("header: three zones, research highlighted on /research, and a footer with the film disclaimer", async ({ page, isMobile }) => {
+  await page.goto("/research");
+  const banner = page.getByRole("banner");
+  // Phones fold the section links behind a Menu button.
+  if (isMobile) await banner.getByRole("button", { name: "Menu" }).click();
+  const main = banner.getByRole("navigation", { name: isMobile ? "Menu" : "Main" });
+  for (const name of ["How it works", "Research", "Developers"]) await expect(main.getByRole("link", { name })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Research" })).toHaveAttribute("aria-current", "page");
+  await expect(banner.getByRole("link", { name: "CountOnce home" })).toHaveAttribute("href", "/");
+  if (!isMobile) await expect(banner.getByRole("link", { name: /try demo/i })).toHaveAttribute("href", "/demo/fruitnerf-tree-01");
+  const footer = page.getByRole("contentinfo");
+  await expect(footer.getByTestId("film-disclaimer")).toContainText("atmospheric intro");
+  await expect(footer.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "Research" })).toHaveAttribute("href", "/research");
 });

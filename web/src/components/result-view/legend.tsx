@@ -27,7 +27,7 @@ export function Legend({ hasOutliers, rays = false, ghost = false, compact = fal
         data-testid="legend-toggle"
         aria-expanded={false}
         onClick={() => setOpen(true)}
-        className="glass glass-btn absolute bottom-16 left-3 z-10 rounded-full !px-3 text-xs"
+        className="glass glass-btn absolute left-3 top-3 z-10 rounded-full !px-3 text-xs"
       >
         Key
       </button>
@@ -38,7 +38,7 @@ export function Legend({ hasOutliers, rays = false, ghost = false, compact = fal
       aria-label="Legend"
       data-testid="viewer-legend"
       onClick={compact ? () => setOpen(false) : undefined}
-      className={`glass absolute bottom-16 left-3 z-10 flex flex-col gap-1.5 rounded-xl px-3 py-2.5 text-[0.6875rem] text-ink/85 ${compact ? "cursor-pointer" : "pointer-events-none"}`}
+      className={`glass absolute left-3 top-3 z-10 flex flex-col gap-1.5 rounded-xl px-3 py-2.5 text-[0.6875rem] text-ink/85 ${compact ? "cursor-pointer" : "pointer-events-none"}`}
     >
       <span className={item}>
         <span aria-hidden className={dot} style={{ background: SIGHTING_COLOR }} />

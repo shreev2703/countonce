@@ -245,6 +245,78 @@ export function sceneFrame(cameras: CameraPose[]): { up: Vec3; side: Vec3; back:
   return { up, side, back };
 }
 
+/** Median of a list (0 for an empty one). */
+function median(xs: number[]): number {
+  if (!xs.length) return 0;
+  const s = [...xs].sort((a, b) => a - b);
+  return s[s.length >> 1]!;
+}
+
+export interface Establishing {
+  /** Point the orbit turns around: the middle of the counted objects. */
+  target: Vec3;
+  /** Camera position. */
+  position: Vec3;
+  fov: number;
+  /** Guide ring under the photo positions, at the foot of the objects: centre, radius, normal. */
+  ring: { center: Vec3; radius: number; up: Vec3 };
+  /** Height (along the ring's normal, relative to `target`) under which points are ground. */
+  groundLevel: number;
+}
+
+/**
+ * The default shot: eye level (a few degrees above the objects' middle), turned about 30 degrees off
+ * the middle of the arc the photos were taken from, so the scene reads as a 3/4 view of what the
+ * photos saw and never as a look down onto the ground. Framed on the objects (median centre, 85th
+ * percentile spread), so stray far objects and ground points do not shrink it.
+ */
+export function establishingView(cameras: CameraPose[], markers: MarkersDoc["markers"], fov = 38, aspect = 1.6): Establishing {
+  const { up, side, back } = sceneFrame(cameras);
+  const dot = (a: readonly number[], b: readonly number[]) => num(a, 0) * num(b, 0) + num(a, 1) * num(b, 1) + num(a, 2) * num(b, 2);
+  const pts: Vec3[] = markers.length ? markers.map((m) => v3(m.xyz)) : cameras.map((c) => v3(c.center));
+  const target: Vec3 = [median(pts.map((p) => p[0])), median(pts.map((p) => p[1])), median(pts.map((p) => p[2]))];
+  const rel = (p: readonly number[]) => [num(p, 0) - target[0], num(p, 1) - target[1], num(p, 2) - target[2]];
+  // Spread: horizontal and vertical extent of the bulk of the objects.
+  const spreadH = pts.map((p) => Math.hypot(dot(rel(p), side), dot(rel(p), back))).sort((a, b) => a - b);
+  const spreadV = pts.map((p) => Math.abs(dot(rel(p), up))).sort((a, b) => a - b);
+  const q = (xs: number[], f: number) => xs[Math.min(xs.length - 1, Math.floor(xs.length * f))] ?? 0.5;
+  const halfW = Math.max(q(spreadH, 0.85), 0.05);
+  const halfH = Math.max(q(spreadV, 0.85), 0.05);
+  // Mean direction of the cameras around the target, in the ground plane.
+  let sx = 0;
+  let sy = 0;
+  const radii: number[] = [];
+  for (const c of cameras) {
+    const d = rel(c.center);
+    const x = dot(d, side);
+    const y = dot(d, back);
+    const r = Math.hypot(x, y) || 1;
+    sx += x / r;
+    sy += y / r;
+    radii.push(r);
+  }
+  const mean = cameras.length && Math.hypot(sx, sy) > 1e-6 ? Math.atan2(sy, sx) : Math.PI / 4;
+  const az = mean + (30 * Math.PI) / 180;
+  const el = (11 * Math.PI) / 180;
+  // Far enough back to hold the objects and the ring of photo positions around them: the ring's
+  // near side is closer to the lens, so half its radius is added on top of the fit distance.
+  const ringR = radii.length ? median(radii) : halfW * 2;
+  const t = Math.tan(((fov / 2) * Math.PI) / 180);
+  const across = Math.max(halfW, ringR * 1.02);
+  const tall = halfH * 1.6;
+  const dist = Math.max(tall / (0.86 * t), across / (0.9 * t * Math.max(0.55, aspect))) + ringR * 0.55;
+  const dir = [0, 1, 2].map((k) => Math.cos(el) * (Math.cos(az) * num(side, k) + Math.sin(az) * num(back, k)) + Math.sin(el) * num(up, k));
+  // Aim a little under the objects' middle so the ring at their foot stays in frame.
+  const look = v3(target.map((c, k) => c - num(up, k) * 0.4 * halfH));
+  const position = v3(look.map((c, k) => c + dir[k]! * dist));
+  // The ring lies at the foot of the objects, so from eye level it reads as an ellipse under the
+  // cameras (each joined to it by a leader) instead of an edge-on line through the scene.
+  const foot = -1.1 * halfH;
+  const ring = { center: v3(target.map((c, k) => c + num(up, k) * foot)), radius: ringR, up };
+  // Points below this height (along `up`, from the target) are ground, drawn dimmer.
+  return { target: look, position, fov, ring, groundLevel: -0.45 * halfH };
+}
+
 function cross(a: Vec3, b: Vec3): Vec3 {
   return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 }

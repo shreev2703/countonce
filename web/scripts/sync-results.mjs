@@ -100,3 +100,15 @@ if (existsSync(transcript)) {
   copyFileSync(transcript, join(root, "content", "mcp", "mcp_demo_transcript.json"));
   console.log("sync-results: updated content/mcp/mcp_demo_transcript.json");
 }
+
+// Pivot A v5 (G6) and the SparseCount-Synth failure-source split (G7), behind /research#failure-autopsy.
+for (const [from, to] of [
+  [["pivot_a_v5", "before_after.csv"], ["pivot_a_v5", "before_after.csv"]],
+  [["failure_sources_sparsecount.json"], ["failure_sources", "sparsecount.json"]],
+]) {
+  const src2 = join(root, "..", "results", ...from);
+  if (!existsSync(src2)) continue;
+  mkdirSync(join(root, "content", to[0]), { recursive: true });
+  copyFileSync(src2, join(root, "content", ...to));
+  console.log(`sync-results: updated content/${to.join("/")}`);
+}

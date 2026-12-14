@@ -1,0 +1,250 @@
+[
+  {
+    "file": "home-hero-01-capture-1440x900.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "home-hero-02-detect-1440x900.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "home-hero-03-merge-1440x900.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "home-hero-04-explore-1440x900.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "home-sheet-1440x900.png",
+    "errors": [
+      "warning: [.WebGL-0x18ac01881600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+    ],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "home-3d-initial-1440x900.png",
+    "errors": [
+      "warning: [.WebGL-0x18ac01266c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+    ],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "home-3d-verify-1440x900.png",
+    "errors": [
+      "warning: [.WebGL-0x18ac018d3400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+    ],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "home-3d-try-1440x900.png",
+    "errors": [
+      "warning: [.WebGL-0x18ac01263000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+    ],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "home-architecture-1440x900.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "home-benchmark-1440x900.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "footer-1440x900.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "how-it-works-1440x900.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "how-it-works-diagrams-1440x900.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "research-top-1440x900.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "research-benchmarks-heatmap-1440x900.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "research-failure-autopsy-1440x900.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "demo-fruitnerf-tree-01-1440x900.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "demo-fruitnerf-tree-01-object-1440x900.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "developers-1440x900.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "developers-docs-1440x900.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "home-hero-01-capture-390x844.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "home-hero-02-detect-390x844.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "home-hero-03-merge-390x844.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "home-hero-04-explore-390x844.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "home-sheet-390x844.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "home-3d-initial-390x844.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "home-3d-verify-390x844.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "home-3d-try-390x844.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "home-architecture-390x844.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "home-benchmark-390x844.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "footer-390x844.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "how-it-works-390x844.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "how-it-works-diagrams-390x844.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "research-top-390x844.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "research-benchmarks-heatmap-390x844.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "research-failure-autopsy-390x844.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "demo-fruitnerf-tree-01-390x844.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "demo-fruitnerf-tree-01-object-390x844.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "developers-390x844.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  },
+  {
+    "file": "developers-docs-390x844.png",
+    "errors": [],
+    "failed": [],
+    "overflow": 0
+  }
+]

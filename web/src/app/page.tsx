@@ -12,7 +12,6 @@ import { byKSeries } from "@/components/research/by-k-chart";
 import { KChart } from "@/components/research/k-chart";
 import { PhotoCrop } from "@/components/result-view/photo-crop";
 import { CapturePlan, ContactSheet, sheetSubject, TriangulateSketch } from "@/components/landing/sheet";
-import { countingAvailable } from "@/lib/counting-available";
 import { loadSynthPooled } from "@/lib/benchmark";
 import { loadStageData } from "@/lib/hero/stage";
 import { objectLabel } from "@/lib/result-view/model";
@@ -20,16 +19,11 @@ import { pct, pivotA } from "@/lib/pivot-a";
 
 const WORKBENCH = "/demo/fruitnerf-tree-01";
 
-const AUDIENCES = [
-  { id: "teams", title: "For teams", body: "Upload 3 to 5 photos, get one count with a range and the reason behind each merge. Treat it as a second opinion next to a hand count, not a replacement.", href: "/new", cta: "Start a count" },
-  { id: "developers", title: "For developers", body: "Submit photos over the HTTP API and read back counts and per-object explanations as JSON, or replay both traces offline.", href: "/developers", cta: "Developer docs" },
-  { id: "researchers", title: "For researchers", body: "The benchmark, the sweep over number of photos, the failures and the open problems are all published with the code.", href: "/research", cta: "Read the research" },
-];
-
 /** Section opener: wide display headline and an optional lede. */
-function Opener({ id, title, children }: { id: string; title: string; children?: ReactNode }) {
+function Opener({ id, index, title, children }: { id: string; index: string; title: string; children?: ReactNode }) {
   return (
     <header className="max-w-3xl">
+      <p className="section-index">{index}</p>
       <h2 id={id} className="display-lg">
         {title}
       </h2>
@@ -75,12 +69,12 @@ export default function Home() {
   return (
     <PageShell bleed>
       <MotionProvider>
-        <CinemaHero facts={{ photos: stage.counts.photos, sightings: stage.counts.sightings, unique: stage.counts.unique, sum: stage.counts.sum, hand: stage.counts.hand }} workbenchHref={WORKBENCH} stageHref="#proof-stage" />
+        <CinemaHero facts={{ photos: stage.counts.photos, sightings: stage.counts.sightings, unique: stage.counts.unique, sum: stage.counts.sum, hand: stage.counts.hand }} stageHref="#proof-stage" />
         <Cite files="web/public/demo/fruitnerf-tree-01/result.json, web/public/demo/fruitnerf-tree-01/comparison.json" />
 
-        <div className="mx-auto max-w-[76rem] px-5 sm:px-6">
-          <section id="sheet" aria-labelledby="sheet-title" className="pt-20 sm:pt-28">
-            <Opener id="sheet-title" title="Circle each apple once, across every photo.">
+        <div className="mx-auto max-w-[80rem] px-5 sm:px-8">
+          <section id="sheet" aria-labelledby="sheet-title" className="pb-24 pt-4 sm:pb-32">
+            <Opener id="sheet-title" index="01 / The problem" title="Circle each apple once, across every photo.">
               The tree was shot from {stage.counts.photos} positions, so most apples turn up in several frames. Add up the
               per-photo counts and you get {stage.counts.sum}; a person counted {stage.counts.hand ?? "n/a"} by hand. CountOnce
               works out which sightings are the same apple and counts each one once.
@@ -103,19 +97,19 @@ export default function Home() {
           </section>
         </div>
 
-        <div className="mx-auto max-w-[76rem] px-5 pt-24 sm:px-6 sm:pt-32">
-          <ProofStage data={stage} workbenchHref={WORKBENCH} />
+        <ProofStage data={stage} workbenchHref={WORKBENCH} />
+        <div className="mx-auto max-w-[80rem] px-5 sm:px-8">
           <FruitNerfAttribution className="mt-3" />
         </div>
 
-        <div className="mx-auto max-w-[76rem] px-5 sm:px-6">
+        <div className="mx-auto max-w-[80rem] px-5 sm:px-8">
           <section id="architecture" aria-labelledby="architecture-title" className="scroll-mt-24 pt-24 sm:pt-32">
-            <Opener id="architecture-title" title="Three steps, every one checkable">
+            <Opener id="architecture-title" index="02 / The method" title="Three steps, every one checkable">
               No depth sensor and no markers. Ordinary photos go in; one count comes out, with the geometry behind every merge.
             </Opener>
             <ol className="method mt-12" data-testid="architecture">
               <li className="method-step">
-                <span className="method-num block" aria-hidden>1</span>
+                <span className="method-num block" aria-hidden>01 / 03</span>
                 <div className="method-art p-3">
                   <CapturePlan stage={stage} />
                 </div>
@@ -126,7 +120,7 @@ export default function Home() {
                 </p>
               </li>
               <li className="method-step">
-                <span className="method-num block" aria-hidden>2</span>
+                <span className="method-num block" aria-hidden>02 / 03</span>
                 <div className="method-art p-3">
                   <TriangulateSketch errorPx={errorPx} refusedPx={refusedPx} />
                 </div>
@@ -137,7 +131,7 @@ export default function Home() {
                 </p>
               </li>
               <li className="method-step">
-                <span className="method-num block" aria-hidden>3</span>
+                <span className="method-num block" aria-hidden>03 / 03</span>
                 <div className="method-art grid place-items-center p-3">
                   {proof && (
                     <div className="grid w-full max-w-[17rem] grid-cols-3 gap-2">
@@ -184,13 +178,32 @@ export default function Home() {
           </section>
 
           <section id="benchmark" aria-labelledby="benchmark-title" className="scroll-mt-16 pt-24 sm:pt-32">
-            <Opener id="benchmark-title" title="What we have measured, failures included">
+            <Opener id="benchmark-title" index="03 / The evidence" title="What we have measured, failures included">
               Leave-one-scene-out on {pivotA.n_scenes} FruitNeRF scenes ({pivotA.n_synthetic} synthetic, {pivotA.n_real} real), plus a
               matched set of {nSynth ?? "n/a"} synthetic scenes. Lower is better on every chart here.
             </Opener>
             <Cite files="results/pivot_a_v4/finding.json" />
 
-            <div className="mt-12 grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1fr)_21rem]">
+            <dl className="statements mt-12" data-testid="bench-kpis">
+              {findings.map((f) => (
+                <div key={f.text} className="statement">
+                  <dt className="statement-num tabular">{f.value}</dt>
+                  <dd className="statement-text">
+                    {f.text}
+                    <Cite files={f.src} />
+                  </dd>
+                </div>
+              ))}
+              <div className="statement" data-testid="gate-ga">
+                <dt className="statement-num">Not met</dt>
+                <dd className="statement-text">
+                  <span className="font-medium text-ink">Gate G-A.</span> Our own bar for the engine: no worse at 20 photos than at 10,
+                  and better than summing or taking the max from 5 photos on.
+                </dd>
+              </div>
+            </dl>
+
+            <div className="mt-16">
               <figure data-testid="by-k-chart">
                 <figcaption>
                   <span className="subhead block">Count error against number of photos</span>
@@ -201,51 +214,19 @@ export default function Home() {
                 </div>
               </figure>
 
-              <div className="grid content-start gap-8" data-testid="bench-kpis">
-                {findings.map((f) => (
-                  <div key={f.text} className="finding">
-                    <p className="finding-num tabular">{f.value}</p>
-                    <p className="mt-2 leading-snug text-ink-2">{f.text}</p>
-                    <Cite files={f.src} />
-                  </div>
-                ))}
-                <div className="finding" data-testid="gate-ga">
-                  <p className="subhead">Gate G-A: not met</p>
-                  <p className="mt-2 leading-snug text-ink-2">
-                    Our own bar for the engine: no worse at 20 photos than at 10, and better than summing or taking the max from 5
-                    photos on.
-                  </p>
-                </div>
-              </div>
             </div>
 
             <LimitsBox variant="accordion" className="mt-16" />
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/benchmark" className="btn btn-secondary btn-sm">
-                Full benchmark
-              </Link>
               <Link href="/research" className="btn btn-secondary btn-sm">
                 Read the research
+              </Link>
+              <Link href="/research#benchmarks" className="btn btn-secondary btn-sm">
+                All benchmarks
               </Link>
             </div>
           </section>
 
-          <section aria-label="Who it is for" className="py-24 sm:py-32">
-            <div className="grid gap-10 md:grid-cols-3 md:gap-10">
-              {AUDIENCES.map((a) => (
-                <div key={a.id} id={a.id} className="finding">
-                  <h2 className="subhead">{a.title}</h2>
-                  <p className="mt-3 leading-relaxed text-ink-2">{a.body}</p>
-                  {a.href === "/new" && !countingAvailable() && (
-                    <p className="caption mt-2">Uploads are not switched on for this site yet.</p>
-                  )}
-                  <Link href={a.href} className="link mt-4 inline-flex">
-                    {a.cta}
-                  </Link>
-                </div>
-              ))}
-            </div>
-          </section>
         </div>
       </MotionProvider>
     </PageShell>

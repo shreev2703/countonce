@@ -110,48 +110,43 @@ export function ContactSheet({ stage }: { stage: StageData }) {
   const cam = (v: number) => stage.cameras.find((c) => c.view === v);
   const src = (v: number) => (stage.photoBase ? `${stage.photoBase}/${stage.frames[v]}.webp` : `${stage.base}/thumbs/${stage.frames[v]}.jpg`);
   const views = stage.frames.map((_, i) => i);
-  const strips = [views.slice(0, 6), views.slice(6, 12)];
+  const total = String(stage.frames.length).padStart(2, "0");
 
   return (
-    <div className="contact" data-testid="contact-sheet">
-      {strips.map((strip, s) => (
-        <div key={s}>
-          <div aria-hidden className="film-sprockets" />
-          <ol className="contact-strip" start={strip[0]! + 1}>
-            {strip.map((v) => {
-              const c = cam(v);
-              const W = c?.width ?? 518;
-              const H = c?.height ?? 350;
-              const marks = subject?.marks.filter((m) => m.view === v) ?? [];
-              const r = W * 0.075;
-              return (
-                <li key={v} className="contact-cell" data-marked={marks.length > 0 || undefined}>
-                  <div className="contact-frame">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={src(v)} alt={`Photo ${v + 1} of ${stage.frames.length}`} width={W} height={H} loading="lazy" decoding="async" />
-                  {marks.length > 0 && (
-                    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden>
-                      {marks.map((m) => (
-                        <g key={`${m.kind}-${m.seed}`} data-mark={m.kind}>
-                          <path className="marker-loop" d={loopPath(m.uv[0], m.uv[1], r, m.seed)} />
-                          {m.kind === "refused" && <path className="marker-loop" d={strikePath(m.uv[0], m.uv[1], r)} />}
-                        </g>
-                      ))}
-                    </svg>
-                  )}
-                  </div>
-                  <p aria-hidden className="contact-edge">
-                    <span>&#9656;{v + 1}</span>
-                    <span className="opacity-70">{v + 1}A</span>
-                  </p>
-                </li>
-              );
-            })}
-          </ol>
-          <div aria-hidden className="film-sprockets" />
-        </div>
-      ))}
-    </div>
+    <ol className="contact" data-testid="contact-sheet">
+      {views.map((v) => {
+        const c = cam(v);
+        const W = c?.width ?? 518;
+        const H = c?.height ?? 350;
+        const marks = subject?.marks.filter((m) => m.view === v) ?? [];
+        const r = W * 0.075;
+        const kind = marks.some((m) => m.kind === "kept") ? "kept" : marks.length ? "refused" : null;
+        return (
+          <li key={v} className="contact-cell" data-marked={marks.length > 0 || undefined}>
+            <div className="contact-frame">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={src(v)} alt={`Photo ${v + 1} of ${stage.frames.length}`} width={W} height={H} loading="lazy" decoding="async" />
+              {marks.length > 0 && (
+                <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden>
+                  {marks.map((m) => (
+                    <g key={`${m.kind}-${m.seed}`} data-mark={m.kind}>
+                      <path className="marker-loop" d={loopPath(m.uv[0], m.uv[1], r, m.seed)} />
+                      {m.kind === "refused" && <path className="marker-loop" d={strikePath(m.uv[0], m.uv[1], r)} />}
+                    </g>
+                  ))}
+                </svg>
+              )}
+            </div>
+            <p aria-hidden className="contact-edge">
+              <span>
+                {String(v + 1).padStart(2, "0")} / {total}
+              </span>
+              {kind && <span data-kind={kind}>{kind === "kept" ? "kept" : "refused"}</span>}
+            </p>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 

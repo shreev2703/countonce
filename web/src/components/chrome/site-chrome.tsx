@@ -3,12 +3,11 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
-import { AuthNav } from "./auth-nav";
-import { NavLink } from "./nav-link";
+import { GITHUB, SiteHeader } from "./site-header";
 
-const GITHUB = "https://github.com/shreev2703/countonce";
+export { SiteHeader };
 
-/** The mark: one object, circled once in china marker. The loop overshoots its start, as a hand-drawn loop does. */
+/** The mark: one object, circled once. Kept for the icon and older callers. */
 export function Mark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 28 28" aria-hidden className={className}>
@@ -24,87 +23,54 @@ export function Mark({ className }: { className?: string }) {
   );
 }
 
-function GitHubIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden className={className} fill="currentColor">
-      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
-    </svg>
-  );
-}
+const FOOTER_LINKS: [string, string][] = [
+  ["/how-it-works", "How it works"],
+  ["/research", "Research"],
+  ["/developers", "Developers"],
+  ["/demo", "Demo gallery"],
+  ["/status", "Status"],
+  ["/about", "About"],
+  ["/privacy", "Privacy"],
+  [GITHUB, "GitHub"],
+];
 
-/** `auth={false}` keeps a page free of session requests (the demo works with no server APIs). */
-export function SiteHeader({ auth = true }: { auth?: boolean }) {
-  return (
-    <header className="theme-film fixed inset-x-0 top-0 z-40 border-b border-border bg-ground">
-      <div className="mx-auto flex h-14 max-w-[76rem] items-center gap-3 px-4 sm:h-16 sm:gap-6 sm:px-6">
-        <Link href="/" aria-label="CountOnce home" className="flex shrink-0 items-center gap-2 text-[1.0625rem] font-bold tracking-[-0.02em] text-ink [font-stretch:125%]">
-          <Mark className="h-6 w-6 sm:h-7 sm:w-7" />
-          <span className="hidden sm:inline">CountOnce</span>
-        </Link>
-        <nav
-          aria-label="Main"
-          className="-mx-1 flex min-w-0 flex-1 items-center gap-3 overflow-x-auto px-1 text-[0.8125rem] font-medium [scrollbar-width:none] sm:ml-4 sm:gap-6 sm:text-sm"
-        >
-          <NavLink href="/demo" match={["/demo"]}>
-            Demo
-          </NavLink>
-          <NavLink href="/research" match={["/research", "/how-it-works"]}>
-            Research
-          </NavLink>
-          <NavLink href="/benchmark" match={["/benchmark"]}>
-            Benchmark
-          </NavLink>
-          <NavLink href="/developers" match={["/developers"]}>
-            Developers
-          </NavLink>
-          {auth && <AuthNav />}
-        </nav>
-        <div className="flex shrink-0 items-center gap-2">
-          <a href={GITHUB} aria-label="GitHub" className="btn btn-secondary btn-sm !px-2.5 sm:!px-3.5">
-            <GitHubIcon className="h-4 w-4" />
-            <span className="hidden md:inline">GitHub</span>
-          </a>
-          <Link href="/demo/fruitnerf-tree-01" className="btn btn-primary btn-sm hidden lg:inline-flex">
-            Open the workbench
-          </Link>
-        </div>
-      </div>
-    </header>
-  );
-}
-
+/** Light stone footer: one utility row with the film disclaimer, over a full-width embossed wordmark. */
 export function SiteFooter() {
   return (
-    <footer className="theme-film mt-32 border-t border-border bg-ground">
-      <div className="mx-auto grid max-w-[76rem] gap-10 px-5 py-14 text-sm text-muted-foreground sm:px-6 md:grid-cols-[1fr_auto]">
-        <div className="max-w-md">
-          <p className="flex items-center gap-2 text-lg font-bold tracking-[-0.02em] text-foreground [font-stretch:125%]">
-            <Mark className="h-5 w-5" />
-            CountOnce
-          </p>
-          <p className="mt-3 leading-relaxed">
-            An open research project. Demo scenes are precomputed runs of the real pipeline, and every number on this
-            site comes from a real run. The opening film on the home page is an atmospheric intro.
-          </p>
-        </div>
-        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-2.5 sm:grid-cols-4">
-          {[
-            ["/demo", "Demo"],
-            ["/research", "Research"],
-            ["/benchmark", "Benchmark"],
-            ["/developers", "Developers"],
-            ["/status", "Status"],
-            ["/about", "About"],
-            ["/privacy", "Privacy"],
-            [GITHUB, "GitHub"],
-          ].map(([href, label]) => (
-            <Link key={href} href={href!} className="transition-colors hover:text-foreground">
+    <footer className="site-footer" data-nav-theme="light">
+      <div className="mx-auto grid max-w-[80rem] gap-8 px-5 pt-14 sm:px-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
+        <p className="max-w-[34rem] text-[0.8125rem] leading-relaxed text-ink-2" data-testid="film-disclaimer">
+          An open research project. The opening film on the home page is an atmospheric intro and its reticles are decoration;
+          every 3D scene, count and benchmark on this site is real pipeline output from committed runs.
+        </p>
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2.5">
+          {FOOTER_LINKS.map(([href, label]) => (
+            <Link key={href} href={href} className="site-footer-link">
               {label}
             </Link>
           ))}
         </nav>
       </div>
+      <p aria-hidden className="site-footer-mark">
+        CountOnce
+      </p>
     </footer>
+  );
+}
+
+/**
+ * Dark atmospheric page opener: one large regular-weight title and one sentence, with the header
+ * floating transparent over it, then a soft hand-off into the light page.
+ */
+export function DarkIntro({ eyebrow, title, children, className }: { eyebrow?: string; title: string; children?: ReactNode; className?: string }) {
+  return (
+    <header data-nav-opener data-nav-theme="dark" className={cn("dark-intro theme-film", className)}>
+      <div className="mx-auto max-w-[80rem] px-5 pb-20 pt-36 sm:px-8 sm:pb-24 sm:pt-44">
+        {eyebrow && <p className="dark-intro-eyebrow">{eyebrow}</p>}
+        <h1 className="dark-intro-title">{title}</h1>
+        {children && <p className="dark-intro-lede">{children}</p>}
+      </div>
+    </header>
   );
 }
 
@@ -120,19 +86,19 @@ export function PageShell({
   /** @deprecated Use a `theme-film` wrapper for dark pages; kept so existing callers compile. */
   obsidian?: boolean;
   auth?: boolean;
-  /** Let the first section run under the fixed header (the home film). */
+  /** Let the first section run under the floating header (the home film, a dark intro). */
   bleed?: boolean;
 }) {
   return (
-    <div className={cn(film && "theme-film bg-ground")}>
+    <div className={cn(film && "theme-film bg-ground")} data-nav-theme={film ? "dark" : "light"}>
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2"
       >
         Skip to content
       </a>
-      <SiteHeader auth={auth} />
-      <main id="main" className={cn(!bleed && "pt-14 sm:pt-16")}>
+      <SiteHeader auth={auth} base={film ? "dark" : "light"} start={bleed ? "clear" : undefined} />
+      <main id="main" className={cn(!bleed && "pt-[3.25rem]")}>
         {children}
       </main>
       <SiteFooter />

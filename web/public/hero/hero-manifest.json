@@ -1,7 +1,8 @@
 {
-  "source": { "width": 1920, "height": 1080, "fps": 24, "duration": 12.041667 },
+  "source": { "width": 1920, "height": 1080, "fps": 24, "duration": 12.041667, "segment": [0, 12.041667] },
   "ground": "#05070D",
   "poster": { "src": "/hero/poster.webp", "width": 1600, "height": 900 },
+  "posterMobile": { "src": "/hero/poster-mobile.webp", "width": 800, "height": 720 },
   "desktop": {
     "pattern": "/hero/frames-desktop/frame_{i}.webp",
     "count": 145,
@@ -12,11 +13,11 @@
   },
   "mobile": {
     "pattern": "/hero/frames-mobile/frame_{i}.webp",
-    "count": 72,
-    "width": 960,
-    "height": 864,
+    "count": 120,
+    "width": 800,
+    "height": 720,
     "aspect": 1.1111,
-    "fps": 6,
+    "fps": 10,
     "crop": { "x": 360, "y": 0, "width": 1200, "height": 1080 }
   }
 }

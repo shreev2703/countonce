@@ -5,7 +5,7 @@
  *
  *   BASE=http://127.0.0.1:3100 node scripts/capture-flagship.mjs [out-dir] [only-substring]
  *
- * Writes PNGs and report.json to out-dir (default ../docs/design-refs/flagship-<today>/).
+ * Writes PNGs and report.json to out-dir (default ../docs/design-refs/master-<today>/).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -13,7 +13,7 @@ import { join, resolve } from "node:path";
 import { chromium } from "@playwright/test";
 
 const BASE = process.env.BASE ?? "http://127.0.0.1:3100";
-const OUT = resolve(process.argv[2] ?? join("..", "docs", "design-refs", `flagship-${new Date().toISOString().slice(0, 10)}`));
+const OUT = resolve(process.argv[2] ?? join("..", "docs", "design-refs", `master-${new Date().toISOString().slice(0, 10)}`));
 const ONLY = process.argv[3] ?? "";
 const VIEWPORTS = [
   { name: "1440x900", width: 1440, height: 900, mobile: false },
@@ -29,27 +29,47 @@ const heroAt = (p) => async (page) => {
   }, p);
   await page.waitForTimeout(2200);
 };
-const at = (selector, settle = 2500) => async (page) => {
+const at = (selector, settle = 2500, offset = 0) => async (page) => {
   await page.locator(selector).first().scrollIntoViewIfNeeded();
-  await page.evaluate((s) => document.querySelector(s)?.scrollIntoView({ block: "start", behavior: "instant" }), selector);
+  await page.evaluate(
+    ([s, off]) => {
+      const el = document.querySelector(s);
+      if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - off, behavior: "instant" });
+    },
+    [selector, offset],
+  );
   await page.waitForTimeout(settle);
 };
 
 const SHOTS = [
-  { slug: "home-hero-00", url: "/", go: heroAt(0) },
-  { slug: "home-hero-35", url: "/", go: heroAt(0.35) },
-  { slug: "home-hero-65", url: "/", go: heroAt(0.65) },
-  { slug: "home-hero-90", url: "/", go: heroAt(0.92) },
-  { slug: "home-stage", url: "/", go: at("[data-testid='proof-stage']", 6000) },
+  { slug: "home-hero-01-capture", url: "/", go: heroAt(0.08) },
+  { slug: "home-hero-02-detect", url: "/", go: heroAt(0.38) },
+  { slug: "home-hero-03-merge", url: "/", go: heroAt(0.66) },
+  { slug: "home-hero-04-explore", url: "/", go: heroAt(0.95) },
+  { slug: "home-sheet", url: "/", go: at("#sheet") },
+  { slug: "home-3d-initial", url: "/", go: at("[data-testid='proof-stage']", 3500) },
+  { slug: "home-3d-verify", url: "/", go: at("[data-testid='proof-stage']", 16000) },
+  {
+    slug: "home-3d-try",
+    url: "/",
+    go: async (page) => {
+      await at("[data-testid='proof-stage']", 3000)(page);
+      await page.getByTestId("stage-try").click();
+      await at("[data-testid='proof-stage']", 3500)(page);
+    },
+  },
   { slug: "home-architecture", url: "/", go: at("#architecture") },
   { slug: "home-benchmark", url: "/", go: at("#benchmark") },
-  { slug: "home-full", url: "/", full: true, go: async (page) => page.waitForTimeout(1500) },
-  { slug: "demo-fruitnerf-tree-01", url: "/demo/fruitnerf-tree-01?obj=10&rays=1", go: async (page) => page.waitForTimeout(7000) },
-  { slug: "research", url: "/research", full: true, go: async (page) => page.waitForTimeout(1500) },
-  { slug: "benchmark", url: "/benchmark", full: true, go: async (page) => page.waitForTimeout(1500) },
-  { slug: "developers", url: "/developers", full: true, go: async (page) => page.waitForTimeout(1500) },
-  { slug: "status", url: "/status", full: true, go: async (page) => page.waitForTimeout(1500) },
-  { slug: "demo-gallery", url: "/demo", full: true, go: async (page) => page.waitForTimeout(1500) },
+  { slug: "footer", url: "/", go: at("footer", 1500) },
+  { slug: "how-it-works", url: "/how-it-works", go: async (page) => page.waitForTimeout(5000) },
+  { slug: "how-it-works-diagrams", url: "/how-it-works", go: at("[data-testid='ring-map']", 1500) },
+  { slug: "research-top", url: "/research", go: async (page) => page.waitForTimeout(1500) },
+  { slug: "research-benchmarks-heatmap", url: "/research", go: at("[data-testid='pivot-heatmap']", 1500, 220) },
+  { slug: "research-failure-autopsy", url: "/research", go: at("#failure-autopsy", 1500, 40) },
+  { slug: "demo-fruitnerf-tree-01", url: "/demo/fruitnerf-tree-01", go: async (page) => page.waitForTimeout(9000) },
+  { slug: "demo-fruitnerf-tree-01-object", url: "/demo/fruitnerf-tree-01?obj=10&rays=1", go: async (page) => page.waitForTimeout(9000) },
+  { slug: "developers", url: "/developers", go: async (page) => page.waitForTimeout(1500) },
+  { slug: "developers-docs", url: "/developers", go: at("#quickstart", 1500) },
 ];
 
 mkdirSync(OUT, { recursive: true });

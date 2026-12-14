@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { parseResult } from "@/lib/schemas/result";
 import {
   buildCameras,
+  establishingView,
   buildDetections,
   cameraFovDeg,
   confidenceBadge,
@@ -161,5 +162,41 @@ describe("depthOutliers", () => {
       { id: 1, xyz: [2, 2, 2], size: 0.2 },
     ] as never;
     expect([...depthOutliers(xyz, markers)]).toEqual([1]);
+  });
+});
+
+describe("establishingView", () => {
+  const cam = (x: number, y: number, z: number) => ({
+    view: 0,
+    center: [x, y, z] as [number, number, number],
+    forward: [-x, -y, 0].map((v) => v / Math.hypot(x, y)) as [number, number, number],
+    up: [0, 0, 1] as [number, number, number],
+    width: 100,
+    height: 100,
+    fx: 100,
+    fy: 100,
+    cx: 50,
+    cy: 50,
+  });
+  const markers = [
+    ...Array.from({ length: 24 }, (_, i) => [0.2 * Math.cos(i), 0.2 * Math.sin(i), 0.2 * Math.sin(i * 1.7)]),
+    [9, 9, 9], // a stray far object must not move the target
+  ].map((xyz, id) => ({ id, xyz, size: 0.05, conf: 0.5, members: [] })) as never;
+  // Cameras on one side of the scene (negative y), a little above it.
+  const cams = [-60, -90, -120].map((deg) => cam(Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180), 0.3));
+
+  it("looks at the objects from eye level, off the middle of the camera arc", () => {
+    const v = establishingView(cams as never, markers);
+    expect(Math.abs(v.target[0])).toBeLessThan(0.1);
+    expect(Math.abs(v.target[2])).toBeLessThan(0.15);
+    const d = v.position.map((p, k) => p - v.target[k]!);
+    const len = Math.hypot(...d);
+    const elevation = (Math.asin(d[2]! / len) * 180) / Math.PI;
+    expect(elevation).toBeGreaterThan(4);
+    expect(elevation).toBeLessThan(15);
+    // On the photographed side (y < 0), turned away from straight on (x != 0).
+    expect(d[1]).toBeLessThan(0);
+    expect(Math.abs(d[0]!)).toBeGreaterThan(0.1 * len);
+    expect(v.ring.radius).toBeGreaterThan(0.5);
   });
 });

@@ -1,28 +1,31 @@
 "use client";
 
 /**
- * The landing film, scrubbed by scroll, with a spatial HUD drawn in sync over it.
+ * The landing film, scrubbed by scroll, with detection reticles laid over it in four beats:
+ * 01 Capture, 02 Detect, 03 Merge, 04 Explore.
  *
- * A 400vh runway holds a sticky full-bleed <canvas> that draws a pre-extracted WebP sequence
- * (scripts/extract-hero-frames.sh). The poster paints first as a plain <img>; frames then stream in
- * by stride (8, 4, 2, 1) so scrubbing is live within a second and sharpens as the rest arrive.
- * Position eases toward the scroll target with a frame-rate independent lerp, and the two frames
- * either side of it are cross-faded, so notched wheels feel as smooth as trackpads.
+ * Engine (one requestAnimationFrame loop, no React state per scroll pixel):
+ *  - Scroll only writes `target` (0..1 of the runway). The loop eases `current` toward it with
+ *    exponential damping and goes to sleep once they meet, so an idle page costs nothing.
+ *  - Frames are fetched as compressed WebP blobs, every 4th frame first so scrubbing answers at
+ *    once, then the rest in parallel batches. Blobs are decoded off the main thread with
+ *    createImageBitmap (img.decode() as the fallback) in a small window around the playhead,
+ *    biased in the direction of travel; bitmaps that fall out of the window are closed, so memory
+ *    stays bounded instead of holding every decoded 1600x900 frame.
+ *  - The canvas is redrawn only when the resolved frame changes, at a device pixel ratio capped at
+ *    1.5 and a backing width capped at 1600 px.
+ *  - Reticles, the counter and the beat copy are plain DOM nodes written through refs, and only
+ *    `transform` and `opacity` change per frame. React state changes on the four beat boundaries.
  *
- * The HUD is drawn on the same canvas, from the same playhead, so it can never drift off the film:
- * reticles lock onto the apples (positions from scripts/extract-hero-hud.mjs, colour segmentation of
- * the film itself), duplicate sightings slide together along sightlines and turn emerald, and a
- * glass readout ticks through the real run's numbers. Four text beats, one visible at a time.
+ * The film and its reticles are an atmospheric intro (colour-segmented apples in a studio render,
+ * scripts/extract-hero-hud.mjs), not pipeline output; the footer says so. The counter's numbers
+ * come from the real FruitNeRF tree 1 run and the readout names it.
  *
- * The film and its reticles are an atmospheric intro, not pipeline output; the caption says so, and
- * the readout names the real run its numbers come from.
- *
- * Reduced motion: no scroll runway. The hero is one screen with an instant scrub slider that drives
- * the same film, HUD and beats with no easing, plus a "Play scroll film" pill that opts into the
- * scroll runway for this tab (sessionStorage, never across sessions).
+ * Reduced motion is reduced, not zero: the scroll-scrubbed film stays on (it moves only as the
+ * visitor scrolls), the copy crossfades instead of sliding, and a "Pause film" toggle (kept in
+ * localStorage) freezes the hero into one still screen whose step chips switch beats in place.
  */
-import Link from "next/link";
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import hud from "../../../public/hero/hud.json";
 import manifest from "../../../public/hero/hero-manifest.json";
@@ -49,39 +52,47 @@ const PORTRAIT = "(max-aspect-ratio: 1/1)";
 const REDUCED = "(prefers-reduced-motion: reduce)";
 const GROUND = manifest.ground;
 /** The film plays over this share of the runway, then holds its last frame under the final beat. */
-const FILM_SHARE = 0.92;
-/** Lerp factor per 60 Hz frame. */
-const EASE = 0.12;
+const FILM_SHARE = 0.94;
+/** Exponential damping per 60 Hz frame, and the gap under which the loop goes to sleep. */
+export const DAMPING = 0.14;
+export const REST = 0.0004;
 const BEATS = 4;
-const CONCURRENCY = 6;
-const STEPS = ["Capture", "Detect", "Merge", "Explore"] as const;
-/** sessionStorage key for a reduced-motion visitor who chose to play the film. */
-export const MOTION_KEY = "countonce:hero-motion";
-const MOTION_EVENT = "countonce:hero-motion";
+const SLOTS = 14;
+const FETCHES = 6;
+const DECODES = 3;
+/** Decoded frames kept around the playhead: behind it, and ahead of it in the direction of travel. */
+const KEEP_BEHIND = 6;
+const KEEP_AHEAD = 12;
+const MAX_DPR = 1.5;
+const MAX_BACKING = 1600;
+export const STEPS = ["Capture", "Detect", "Merge", "Explore"] as const;
+/** localStorage key: "static" freezes the hero for a reduced-motion visitor. */
+export const MOTION_KEY = "countonce:hero-film";
+const MOTION_EVENT = "countonce:hero-film";
 
-const INK = "244,246,250";
-const EMERALD = "52,211,153";
-const OPTIC = "142,174,255";
-
-function readOptIn(): boolean {
+function readStatic(): boolean {
   try {
-    return sessionStorage.getItem(MOTION_KEY) === "on";
+    return localStorage.getItem(MOTION_KEY) === "static";
   } catch {
-    return false; // Storage can be blocked; the scrubbable still is the safe default.
+    return false;
   }
 }
-function writeOptIn(on: boolean) {
+function writeStatic(on: boolean) {
   try {
-    if (on) sessionStorage.setItem(MOTION_KEY, "on");
-    else sessionStorage.removeItem(MOTION_KEY);
+    if (on) localStorage.setItem(MOTION_KEY, "static");
+    else localStorage.removeItem(MOTION_KEY);
   } catch {
-    // Ignore: without storage the choice cannot be kept.
+    // Storage can be blocked; the choice then lasts for this page view only.
   }
   window.dispatchEvent(new Event(MOTION_EVENT));
 }
-function subscribeOptIn(onChange: () => void) {
+function subscribeStatic(onChange: () => void) {
   window.addEventListener(MOTION_EVENT, onChange);
-  return () => window.removeEventListener(MOTION_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(MOTION_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
 }
 function subscribeReduced(onChange: () => void) {
   const m = window.matchMedia(REDUCED);
@@ -96,680 +107,652 @@ const smooth = (a: number, b: number, x: number) => {
 };
 const frameUrl = (seq: Sequence, i: number) => seq.pattern.replace("{i}", String(i).padStart(4, "0"));
 const pad2 = (n: number) => String(n).padStart(2, "0");
+const pad3 = (n: number) => String(n).padStart(3, "0");
 
 /**
- * Load order: every 8th frame (plus the last, so the whole runway is covered), then every 4th, 2nd
- * and the rest, each pass skipping what is already queued.
+ * Fetch order: every 4th frame (plus the last, so the whole runway answers at once), then every
+ * 2nd, then the rest, each pass skipping what is already queued.
  */
 export function loadOrder(count: number): number[] {
   const seen = new Set<number>();
   const out: number[] = [];
   const add = (i: number) => {
-    if (i < count && !seen.has(i)) {
+    if (i >= 0 && i < count && !seen.has(i)) {
       seen.add(i);
       out.push(i);
     }
   };
-  for (const stride of [8, 4, 2, 1]) {
+  for (const stride of [4, 2, 1]) {
     for (let i = 0; i < count; i += stride) {
       add(i);
-      if (i === 0 && stride === 8) add(count - 1);
+      if (i === 0 && stride === 4) add(count - 1);
     }
   }
   return out;
 }
 
-/** Opacity and lift of beat `i` at runway progress `p`: one beat at a time, with a dark gap between. */
-export function beatState(i: number, p: number): { opacity: number; y: number } {
+/** One damping step at frame-time `dt` (in 60 Hz frames); snaps to the target once it is close. */
+export function damp(current: number, target: number, dt = 1): number {
+  const next = current + (target - current) * (1 - Math.pow(1 - DAMPING, dt));
+  return Math.abs(target - next) < REST ? target : next;
+}
+
+/** The beat (0..3) at runway progress `p`. */
+export const beatOf = (p: number) => Math.min(BEATS - 1, Math.max(0, Math.floor(p * BEATS)));
+
+/**
+ * Opacity and lift of beat `i` at progress `p`: one beat at a time, with a short dark gap between.
+ * With `still` (reduced motion) the copy only crossfades.
+ */
+export function beatState(i: number, p: number, still = false): { opacity: number; y: number } {
   const t = p * BEATS - i;
   const fadeIn = i === 0 ? 1 : smooth(0.02, 0.16, t);
   const fadeOut = i === BEATS - 1 ? 1 : 1 - smooth(0.84, 0.98, t);
   const opacity = Math.min(fadeIn, fadeOut);
-  const y = (1 - fadeIn) * 18 - (1 - fadeOut) * 18;
+  const y = still ? 0 : (1 - fadeIn) * 16 - (1 - fadeOut) * 16;
   return { opacity, y };
 }
 
 /**
- * What the readout shows at progress `p`: the photos and a sightings counter that ticks up through
- * beat 2, then the merge collapsing sightings into objects through beat 3. Null outside those beats.
+ * The live readout at progress `p`, from the real run's numbers: the photos and a frame counter
+ * while capturing, sightings ticking up while detecting, sightings collapsing into objects while
+ * merging, and the locked count at the end.
  */
-export function telemetry(p: number, f: Pick<CinemaFacts, "photos" | "sightings" | "unique">): { label: string; main: string; delta: string | null } | null {
-  if (p < 0.24 || p > 0.77) return null;
-  const merged = f.sightings - f.unique;
+export function telemetry(
+  p: number,
+  f: Pick<CinemaFacts, "photos" | "sightings" | "unique" | "hand">,
+  frame: { index: number; count: number },
+): { label: string; main: string; delta: string | null } {
+  if (p < 0.25) return { label: "Capture", main: `${f.photos} views · frame ${pad3(frame.index + 1)} / ${frame.count}`, delta: null };
   if (p < 0.5) {
-    const n = Math.round(f.sightings * smooth(0.26, 0.45, p));
+    const n = Math.round(f.sightings * smooth(0.27, 0.44, p));
     return { label: "Detect", main: `${f.photos} views · ${n} raw sightings`, delta: null };
   }
-  const m = Math.round(merged * smooth(0.53, 0.66, p));
-  return { label: "Merge", main: `${f.sightings} sightings → ${f.sightings - m} unique 3D objects`, delta: `−${m} merged` };
+  const merged = f.sightings - f.unique;
+  if (p < 0.75) {
+    const m = Math.round(merged * smooth(0.55, 0.68, p));
+    return { label: "Merge", main: `${f.sightings} sightings → ${f.sightings - m} unique`, delta: m ? `−${m} merged` : null };
+  }
+  return { label: "Locked", main: `${f.unique} unique${f.hand !== null ? ` · ${f.hand} by hand` : ""}`, delta: `−${merged} merged` };
+}
+
+/** Reticle choreography at progress `p`. */
+export function reticleState(p: number) {
+  return {
+    /** Whole layer: in through Detect, held through Merge, settled and dimmed under Explore. */
+    show: smooth(0.25, 0.3, p) * (1 - 0.45 * smooth(0.8, 0.9, p)),
+    /** Duplicate sightings slide into their twin. */
+    merge: smooth(0.55, 0.68, p),
+    /** The refused sighting is marked once the merge has run. */
+    refuse: smooth(0.64, 0.7, p),
+  };
 }
 
 /**
- * Where the frame is drawn inside a W x H box (CSS pixels); mirrors the .cinema-poster CSS. Landscape
- * cover-fits the film and slides it right so the copy owns the left third; the exposed left edge is
- * feathered into the ground. Portrait floats a width-led crop in the upper half, feathered top and bottom.
+ * Where the frame is drawn inside a W x H box (CSS pixels); mirrors the .cinema-poster CSS.
+ * Landscape cover-fits the film and slides it right so the copy owns the lower left; portrait
+ * floats a width-led 10:9 crop in the upper half.
  */
 function placement(W: number, H: number, seq: Sequence, portrait: boolean) {
   if (portrait) {
-    const dw = Math.min(1.12 * W, 0.56 * H);
+    const dw = Math.min(1.15 * W, 0.5 * H);
     const dh = (dw * seq.height) / seq.width;
-    return { dx: (W - dw) / 2, dy: 0.3 * H - dh / 2, dw, dh, portrait };
+    return { dx: (W - dw) / 2, dy: 0.33 * H - dh / 2, dw, dh, portrait };
   }
   const s = Math.max(W / seq.width, H / seq.height);
   const dw = seq.width * s;
   const dh = seq.height * s;
-  return { dx: (W - dw) / 2 + 0.2 * W, dy: (H - dh) / 2, dw, dh, portrait };
-}
-type Placement = ReturnType<typeof placement>;
-
-/** Corner brackets of a square reticle of half-size `r`. */
-function brackets(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
-  const k = Math.max(3, r * 0.42);
-  ctx.beginPath();
-  for (const [sx, sy] of [
-    [-1, -1],
-    [1, -1],
-    [1, 1],
-    [-1, 1],
-  ] as const) {
-    ctx.moveTo(x + sx * r, y + sy * (r - k));
-    ctx.lineTo(x + sx * r, y + sy * r);
-    ctx.lineTo(x + sx * (r - k), y + sy * r);
-  }
-  ctx.stroke();
+  return { dx: (W - dw) / 2 + 0.18 * W, dy: (H - dh) / 2, dw, dh, portrait };
 }
 
-/** A quadratic sightline from a camera to a target, drawn up to `t` of its length. */
-function sightline(ctx: CanvasRenderingContext2D, from: [number, number], to: [number, number], lift: number, t: number) {
-  const cx = (from[0] + to[0]) / 2;
-  const cy = Math.min(from[1], to[1]) - lift;
-  ctx.beginPath();
-  ctx.moveTo(from[0], from[1]);
-  const n = 28;
-  for (let i = 1; i <= Math.ceil(n * t); i++) {
-    const u = Math.min(i / n, t);
-    const a = (1 - u) * (1 - u);
-    const b = 2 * (1 - u) * u;
-    const c = u * u;
-    ctx.lineTo(a * from[0] + b * cx + c * to[0], a * from[1] + b * cy + c * to[1]);
-  }
-  ctx.stroke();
+interface Track {
+  first: number;
+  last: number;
+  r: number;
 }
 
-/**
- * The HUD over one film frame at progress `p`. Every mark is a function of `p` and the frame's own
- * reticle list, so scrubbing backwards plays everything in reverse.
- */
-function drawHud(ctx: CanvasRenderingContext2D, g: Placement, dets: Reticle[], p: number, W: number, H: number, photos: number) {
-  const show = smooth(0.24, 0.3, p) * (1 - smooth(0.73, 0.79, p));
-  if (show < 0.002 || !dets.length) return;
-  const merge = smooth(0.53, 0.66, p);
-  const cams = smooth(0.49, 0.55, p) * (1 - smooth(0.71, 0.77, p));
-  // Keep clear of the progress rail (right edge) and the copy (bottom left, or below the film on portrait).
-  const list = dets
-    .filter(([, x, y]) => {
-      const cx = g.dx + x * g.dw;
-      const cy = g.dy + y * g.dh;
-      return g.portrait ? cy < H * 0.5 : cx < W - 190 && !(cx < W * 0.56 && cy > H * 0.42);
-    })
-    .slice(0, g.portrait ? 9 : 12);
-  const view = (id: number, k: number) => pad2(((id * 5 + k * 7) % photos) + 1);
-  const font = g.portrait ? 9 : 10;
-  ctx.font = `500 ${font}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-  ctx.textBaseline = "middle";
-
-  // Three of the twelve cameras, set along the bottom edge of the film, for the beat-3 sightlines.
-  const camY = Math.min(H * (g.portrait ? 0.52 : 0.7), g.dy + g.dh * 0.92);
-  const camX = g.portrait ? [0.16, 0.5, 0.84].map((f) => f * W) : [0.6, 0.72, 0.84].map((f) => f * W);
-  const camPts = camX.map((x) => [x, camY] as [number, number]);
-
-  let dupIndex = 0;
-  list.forEach(([id, x, y, r], i) => {
-    const lock = smooth(0.26 + i * 0.011, 0.31 + i * 0.011, p);
-    if (lock <= 0) return;
-    const cx = g.dx + x * g.dw;
-    const cy = g.dy + y * g.dh;
-    const rad = Math.max(g.portrait ? 6 : 8, r * g.dw * 1.4);
-    const R = rad * (1 + (1 - lock) * 1.6);
-    const a = show * lock;
-    const dup = id % 3 === 0 && dupIndex < 5;
-    const k = dup ? dupIndex++ : -1;
-
-    if (dup) {
-      // Sightlines from two cameras converge on the object as the duplicates merge.
-      const arc = smooth(0.5 + k * 0.016, 0.6 + k * 0.016, p) * cams;
-      if (arc > 0.01) {
-        ctx.save();
-        ctx.lineWidth = 1;
-        ctx.shadowColor = `rgba(${EMERALD},0.9)`;
-        ctx.shadowBlur = 8;
-        for (const c of [camPts[k % 3]!, camPts[(k + 1) % 3]!]) {
-          const grad = ctx.createLinearGradient(c[0], c[1], cx, cy);
-          grad.addColorStop(0, `rgba(${EMERALD},${0.08 * arc})`);
-          grad.addColorStop(1, `rgba(${EMERALD},${0.85 * arc})`);
-          ctx.strokeStyle = grad;
-          sightline(ctx, c, [cx, cy], H * 0.12 + k * 10, arc);
-        }
-        ctx.restore();
-      }
-      // The second sighting of the same apple, from another photo, slides into the first.
-      const off = (1 - merge) * rad * 1.15;
-      if (off > 0.4) {
-        const ang = id * 2.39996;
-        const gx = cx + Math.cos(ang) * off;
-        const gy = cy + Math.sin(ang) * off;
-        ctx.setLineDash([2, 3]);
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = `rgba(${OPTIC},${0.85 * a * (1 - merge)})`;
-        brackets(ctx, gx, gy, R * 0.92);
-        ctx.setLineDash([]);
-        if (k < 4) {
-          ctx.fillStyle = `rgba(${OPTIC},${0.9 * a * (1 - merge)})`;
-          ctx.fillText(`V${view(id, 1)}`, gx + R + 4, gy + R * 0.6);
-        }
-      }
-    }
-
-    const done = dup ? merge : 0;
-    const rgb = done > 0.5 ? EMERALD : INK;
-    ctx.lineWidth = dup && done > 0.5 ? 1.5 : 1;
-    ctx.strokeStyle = `rgba(${rgb},${(dup ? 0.95 : 0.72) * a})`;
-    brackets(ctx, cx, cy, R);
-    if (dup && done > 0.02) {
-      ctx.save();
-      ctx.shadowColor = `rgba(${EMERALD},0.95)`;
-      ctx.shadowBlur = 10;
-      ctx.fillStyle = `rgba(${EMERALD},${a * done})`;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 2.6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-      // One pulse ring as the two sightings become one object.
-      const pulse = smooth(0.6 + k * 0.012, 0.7 + k * 0.012, p);
-      if (pulse > 0 && pulse < 1) {
-        ctx.strokeStyle = `rgba(${EMERALD},${0.45 * (1 - pulse) * a})`;
-        ctx.beginPath();
-        ctx.arc(cx, cy, R * (0.9 + pulse * 0.55), 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    }
-    if (i < (g.portrait ? 5 : 8)) {
-      ctx.fillStyle = `rgba(${done > 0.5 ? EMERALD : INK},${0.82 * a})`;
-      ctx.fillText(done > 0.5 ? "1 OBJ" : `V${view(id, 0)}`, cx + R + 4, cy - R * 0.6);
+function trackTable(frames: Reticle[][]): Map<number, Track> {
+  const out = new Map<number, Track & { rs: number[] }>();
+  frames.forEach((list, i) => {
+    for (const [id, , , r] of list) {
+      const t = out.get(id);
+      if (t) {
+        t.last = i;
+        t.rs.push(r);
+      } else out.set(id, { first: i, last: i, r, rs: [r] });
     }
   });
-
-  if (cams > 0.01) {
-    camPts.forEach(([x, y], i) => {
-      ctx.strokeStyle = `rgba(${OPTIC},${0.95 * cams})`;
-      ctx.fillStyle = `rgba(11,16,27,${0.9 * cams})`;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(x - 9, y + 7);
-      ctx.lineTo(x - 5, y - 4);
-      ctx.lineTo(x + 5, y - 4);
-      ctx.lineTo(x + 9, y + 7);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = `rgba(${INK},${0.95 * cams})`;
-      ctx.fillText(`CAM ${pad2([2, 7, 11][i]!)}`, x + 13, y + 2);
-    });
-  }
+  for (const t of out.values()) t.r = t.rs.sort((a, b) => a - b)[t.rs.length >> 1]!;
+  return out;
 }
 
-function Beat({ n, eyebrow, children }: { n: number; eyebrow: string; children: ReactNode }) {
+/** The steadiest track on screen through the merge: it plays the refused sighting. */
+function outlierTrack(frames: Reticle[][], from: number, to: number): number {
+  const seen = new Map<number, number>();
+  for (let i = from; i <= to; i++) for (const [id] of frames[i] ?? []) seen.set(id, (seen.get(id) ?? 0) + 1);
+  let best = -1;
+  let n = -1;
+  for (const [id, c] of seen) if (id % 2 === 0 && (c > n || (c === n && id < best))) [best, n] = [id, c];
+  return best;
+}
+
+/** Corner brackets drawn twice: a dark outline under a bright stroke, so they hold on sunlit leaves. */
+function Brackets({ className }: { className: string }) {
+  const d = "M1 9V1h8M23 1h8v8M31 23v8h-8M9 31H1v-8";
   return (
-    <div data-beat={n} className="cinema-beat" inert={n !== 0}>
-      <p className="eyebrow cinema-eyebrow">
-        <span className="tabular text-optic">0{n + 1}</span>
-        <span aria-hidden className="cinema-eyebrow-rule" />
-        {eyebrow}
-      </p>
-      {children}
+    <svg viewBox="-1 -1 34 34" aria-hidden className={className} preserveAspectRatio="none">
+      <path d={d} className="ret-halo" />
+      <path d={d} className="ret-stroke" />
+    </svg>
+  );
+}
+
+function Slot() {
+  return (
+    <div className="ret" data-ret>
+      <div className="ret-ghost" data-ghost>
+        <Brackets className="ret-b ret-b-ghost" />
+        <Brackets className="ret-b ret-b-refused" />
+        <span className="ret-tag ret-tag-ghost" data-ghost-tag />
+        <span className="ret-tag ret-tag-refused">✕ refused</span>
+      </div>
+      <div className="ret-fill" />
+      <Brackets className="ret-b ret-b-main" />
+      <Brackets className="ret-b ret-b-merged" />
+      <span className="ret-tag ret-tag-main" data-main-tag />
+      <span className="ret-tag ret-tag-merged">1 object</span>
     </div>
   );
 }
 
-export function CinemaHero({ facts, workbenchHref, stageHref }: { facts: CinemaFacts; workbenchHref: string; stageHref: string }) {
+export function CinemaHero({ facts, stageHref }: { facts: CinemaFacts; stageHref: string }) {
   const track = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const layer = useRef<HTMLDivElement>(null);
   const copy = useRef<HTMLDivElement>(null);
-  const rail = useRef<HTMLSpanElement>(null);
-  const vrail = useRef<HTMLSpanElement>(null);
-  const counter = useRef<HTMLSpanElement>(null);
-  const pill = useRef<HTMLDivElement>(null);
-  const scrub = useRef<HTMLInputElement>(null);
-  const scrubTo = useRef<((p: number) => void) | null>(null);
-  const optIn = useSyncExternalStore(subscribeOptIn, readOptIn, () => false);
+  const readout = useRef<HTMLDivElement>(null);
+  const jump = useRef<((p: number) => void) | null>(null);
+  const [beat, setBeat] = useState(0);
   const reduced = useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED).matches, () => false);
-  const scrubMode = reduced && !optIn;
-
-  const toggleMotion = () => {
-    // Turning the film off collapses the runway; keep the visitor on the hero rather than mid-page.
-    if (optIn && track.current && track.current.getBoundingClientRect().top < 0) window.scrollTo({ top: 0 });
-    writeOptIn(!optIn);
-  };
+  const paused = useSyncExternalStore(subscribeStatic, readStatic, () => false);
+  const still = reduced && paused;
 
   useEffect(() => {
-    // Hydration renders with the server snapshot (motion allowed) before the real preference is
-    // read; skip that pass so a reduced-motion visitor never starts the frame download.
-    if (!scrubMode && window.matchMedia(REDUCED).matches && !readOptIn()) return;
-
     const el = canvas.current;
     const root = track.current;
-    if (!el || !root) return;
+    const hudLayer = layer.current;
+    if (!el || !root || !hudLayer) return;
     const ctx = el.getContext("2d", { alpha: false });
     if (!ctx) return;
-    const counterEl = counter.current;
-    const railEl = rail.current;
-    const vrailEl = vrail.current;
-    const pillEl = pill.current;
-    const scrubEl = scrub.current;
-    const pillMain = pillEl?.querySelector<HTMLElement>("[data-main]");
-    const pillLabel = pillEl?.querySelector<HTMLElement>("[data-label]");
-    const pillDelta = pillEl?.querySelector<HTMLElement>("[data-delta]");
-    const steps = Array.from(root.parentElement?.querySelectorAll<HTMLElement>("[data-step]") ?? []);
+
+    const q = (node: HTMLElement, sel: string) => node.querySelector<HTMLElement>(sel)!;
+    const slots = Array.from(hudLayer.querySelectorAll<HTMLElement>("[data-ret]")).map((node) => ({
+      node,
+      ghost: q(node, "[data-ghost]"),
+      mainB: q(node, ".ret-b-main"),
+      mergedB: q(node, ".ret-b-merged"),
+      ghostB: q(node, ".ret-b-ghost"),
+      refusedB: q(node, ".ret-b-refused"),
+      mainTag: q(node, "[data-main-tag]"),
+      mergedTag: q(node, ".ret-tag-merged"),
+      ghostTag: q(node, "[data-ghost-tag]"),
+      refusedTag: q(node, ".ret-tag-refused"),
+      track: -1,
+      size: 0,
+      cache: new Map<string, string>(),
+    }));
+    const beats = Array.from(copy.current?.querySelectorAll<HTMLElement>("[data-beat]") ?? []);
+    const rLabel = readout.current?.querySelector<HTMLElement>("[data-label]");
+    const rMain = readout.current?.querySelector<HTMLElement>("[data-main]");
+    const rDelta = readout.current?.querySelector<HTMLElement>("[data-delta]");
+    const write = (node: HTMLElement, cache: Map<string, string>, key: string, prop: "transform" | "opacity" | "visibility", value: string) => {
+      if (cache.get(key) === value) return;
+      cache.set(key, value);
+      node.style[prop] = value;
+    };
+    const rootCache = new Map<string, string>();
+    const text = (node: HTMLElement | null | undefined, value: string) => {
+      if (node && node.textContent !== value) node.textContent = value;
+    };
 
     const portraitQ = window.matchMedia(PORTRAIT);
     let portrait = portraitQ.matches;
     let seq: Sequence = portrait ? manifest.mobile : manifest.desktop;
     let dets = (portrait ? hud.mobile : hud.desktop) as Reticle[][];
-    let frames: (HTMLImageElement | null)[] = new Array(seq.count).fill(null);
+    let tracks = trackTable(dets);
+    let outlier = -1;
+    let blobs: (Blob | null)[] = [];
+    let bitmaps: (ImageBitmap | HTMLImageElement | null)[] = [];
+    let decoding = new Set<number>();
     let generation = 0;
-    let loading = false;
     let alive = true;
     let W = 0;
     let H = 0;
     let target = 0;
     let current = 0;
-    // The film has its own playhead in frame units. It eases toward the nearest whole frame, so it
-    // cross-fades while moving but always comes to rest on one crisp frame, never a double exposure.
-    let film = 0;
-    let filmTarget = 0;
     let raf = 0;
     let last = 0;
-    let drawn = -1;
-    const beats = Array.from(copy.current?.querySelectorAll<HTMLElement>("[data-beat]") ?? []);
+    let drawnIndex = -1;
+    let drawnExact = false;
+    let shownBeat = -1;
+    let direction = 1;
+    let geom = placement(1, 1, seq, portrait);
+    const canBitmap = typeof createImageBitmap === "function";
 
+    const frameIndex = (p: number) => Math.round(clamp01(p / FILM_SHARE) * (seq.count - 1));
     const progress = () => {
+      if (still) return current;
       const r = root.getBoundingClientRect();
       const run = root.offsetHeight - window.innerHeight;
       return run > 0 ? clamp01(-r.top / run) : 0;
     };
-
-    const nearest = (i: number) => {
-      for (let d = 0; d < frames.length; d++) {
-        if (frames[i - d]) return i - d;
-        if (frames[i + d]) return i + d;
+    const nearestDecoded = (i: number) => {
+      for (let d = 0; d < bitmaps.length; d++) {
+        if (bitmaps[i - d]) return i - d;
+        if (bitmaps[i + d]) return i + d;
       }
       return -1;
     };
 
-    const framePos = (p: number) => Math.round(clamp01(p / FILM_SHARE) * (seq.count - 1));
-
-    const paint = (pos: number) => {
-      const i0 = Math.floor(pos);
-      const a = nearest(i0);
-      if (a < 0) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = GROUND;
-      ctx.fillRect(0, 0, W, H);
-      const g = placement(W, H, seq, portrait);
-      ctx.drawImage(frames[a]!, g.dx, g.dy, g.dw, g.dh);
-      // Cross-fade into the next frame when both sides of the position are loaded.
-      const f = pos - i0;
-      const b = frames[i0 + 1];
-      if (a === i0 && b && f > 0.01) {
-        ctx.globalAlpha = f;
-        ctx.drawImage(b, g.dx, g.dy, g.dw, g.dh);
-        ctx.globalAlpha = 1;
-      }
-      const fade = (x0: number, y0: number, x1: number, y1: number, from: string, to: string) => {
-        const gr = ctx.createLinearGradient(x0, y0, x1, y1);
-        gr.addColorStop(0, from);
-        gr.addColorStop(1, to);
-        ctx.fillStyle = gr;
+    const decode = (i: number, gen: number) => {
+      const blob = blobs[i];
+      if (!blob || bitmaps[i] || decoding.has(i)) return;
+      decoding.add(i);
+      const done = (img: ImageBitmap | HTMLImageElement | null) => {
+        decoding.delete(i);
+        if (!alive || gen !== generation) {
+          if (img && "close" in img) img.close();
+          return;
+        }
+        if (img) bitmaps[i] = img;
+        schedule();
+        // A frame nearer the playhead than the one on screen: draw it now.
+        const want = frameIndex(current);
+        if (!drawnExact && Math.abs(i - want) <= Math.abs(drawnIndex - want)) wake(true);
       };
-      const clear = "rgba(5,7,13,0)";
-      if (g.portrait) {
-        fade(0, g.dy, 0, g.dy + g.dh * 0.2, GROUND, clear);
-        ctx.fillRect(0, g.dy - 1, W, g.dh * 0.2 + 1);
-        fade(0, g.dy + g.dh * 0.78, 0, g.dy + g.dh, clear, GROUND);
-        ctx.fillRect(0, g.dy + g.dh * 0.78, W, g.dh * 0.22 + 1);
+      if (canBitmap) {
+        createImageBitmap(blob)
+          .then(done)
+          .catch(() => done(null));
       } else {
-        fade(g.dx, 0, g.dx + g.dw * 0.24, 0, GROUND, clear);
-        ctx.fillRect(g.dx - 1, 0, g.dw * 0.24 + 1, H);
+        const img = new Image();
+        const url = URL.createObjectURL(blob);
+        img.src = url;
+        img
+          .decode()
+          .then(() => done(img))
+          .catch(() => done(null))
+          .finally(() => URL.revokeObjectURL(url));
       }
-      // The film dims under the last beat so the page below reads as the continuation, not a cut.
-      const dim = smooth(0.8, 1, current) * 0.45;
-      if (dim > 0) {
-        ctx.fillStyle = `rgba(5,7,13,${dim})`;
-        ctx.fillRect(0, 0, W, H);
-      }
-      drawHud(ctx, g, dets[Math.min(a, dets.length - 1)] ?? [], current, W, H, facts.photos);
-      if (el.dataset.live !== "true") el.dataset.live = "true";
-      drawn = pos;
     };
 
-    const choreograph = (p: number) => {
-      beats.forEach((b, i) => {
-        const { opacity, y } = beatState(i, p);
-        b.style.opacity = opacity.toFixed(3);
-        b.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
-        b.style.visibility = opacity < 0.01 ? "hidden" : "visible";
-        b.inert = opacity < 0.5;
-      });
-      const step = Math.min(BEATS, Math.floor(p * BEATS) + 1);
-      if (counterEl) counterEl.textContent = `0${step}`;
-      if (railEl) railEl.style.transform = `scaleX(${p.toFixed(4)})`;
-      if (vrailEl) vrailEl.style.transform = `scaleY(${p.toFixed(4)})`;
-      steps.forEach((s, i) => (s.dataset.state = i + 1 < step ? "done" : i + 1 === step ? "on" : "off"));
-      const t = telemetry(p, facts);
-      if (pillEl) {
-        pillEl.dataset.on = t ? "true" : "false";
-        if (t) {
-          if (pillLabel) pillLabel.textContent = t.label;
-          if (pillMain && pillMain.textContent !== t.main) pillMain.textContent = t.main;
-          if (pillDelta) {
-            pillDelta.textContent = t.delta ?? "";
-            pillDelta.hidden = !t.delta;
-          }
+    /** Keep a window of decoded frames around the playhead; close the rest. */
+    const schedule = () => {
+      if (!alive) return;
+      const at = frameIndex(current);
+      const lo = at - (direction > 0 ? KEEP_BEHIND : KEEP_AHEAD);
+      const hi = at + (direction > 0 ? KEEP_AHEAD : KEEP_BEHIND);
+      for (let i = 0; i < bitmaps.length; i++) {
+        const b = bitmaps[i];
+        if (b && (i < lo - 2 || i > hi + 2) && i !== drawnIndex) {
+          if ("close" in b) b.close();
+          bitmaps[i] = null;
+        }
+      }
+      // Nearest first, in the direction of travel first at equal distance.
+      for (let d = 0; d <= Math.max(KEEP_AHEAD, KEEP_BEHIND) && decoding.size < DECODES; d++) {
+        for (const i of direction > 0 ? [at + d, at - d] : [at - d, at + d]) {
+          if (i >= lo && i <= hi && i >= 0 && i < seq.count && decoding.size < DECODES) decode(i, generation);
         }
       }
     };
 
-    const tick = (now: number) => {
-      const dt = last ? Math.min(64, now - last) / (1000 / 60) : 1;
-      last = now;
-      const k = scrubMode ? 1 : 1 - Math.pow(1 - EASE, dt);
-      current += (target - current) * k;
-      if (Math.abs(target - current) < 0.0004) current = target;
-      film += (filmTarget - film) * k;
-      if (Math.abs(filmTarget - film) < 0.01) film = filmTarget;
-      paint(film);
-      choreograph(current);
-      raf = current !== target || film !== filmTarget ? requestAnimationFrame(tick) : 0;
-      if (!raf) last = 0;
-    };
-    const wake = () => {
-      if (!raf) raf = requestAnimationFrame(tick);
-    };
-    const onScroll = () => {
-      target = progress();
-      filmTarget = framePos(target);
-      wake();
+    const fetchAll = () => {
+      const gen = ++generation;
+      for (const b of bitmaps) if (b && "close" in b) b.close();
+      blobs = new Array(seq.count).fill(null);
+      bitmaps = new Array(seq.count).fill(null);
+      decoding = new Set();
+      drawnIndex = -1;
+      drawnExact = false;
+      const queue = loadOrder(seq.count);
+      const next = (): Promise<void> | undefined => {
+        const i = queue.shift();
+        if (i === undefined || !alive || gen !== generation) return;
+        return fetch(frameUrl(seq, i))
+          .then((r) => (r.ok ? r.blob() : null))
+          .then((b) => {
+            if (!alive || gen !== generation || !b) return;
+            blobs[i] = b;
+            const at = frameIndex(current);
+            if (Math.abs(i - at) <= KEEP_AHEAD || drawnIndex < 0) schedule();
+          })
+          .catch(() => undefined)
+          .then(next);
+      };
+      for (let c = 0; c < FETCHES; c++) void next();
     };
 
     const resize = () => {
       const rect = el.getBoundingClientRect();
       W = rect.width;
       H = rect.height;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      el.width = Math.round(W * dpr);
-      el.height = Math.round(H * dpr);
-      paint(film);
+      const scale = Math.min(window.devicePixelRatio || 1, MAX_DPR, MAX_BACKING / Math.max(W, 1));
+      el.width = Math.round(W * scale);
+      el.height = Math.round(H * scale);
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      geom = placement(W, H, seq, portrait);
+      drawnIndex = -1;
+      wake(true);
     };
 
-    const load = () => {
-      loading = true;
-      const gen = ++generation;
-      frames = new Array(seq.count).fill(null);
-      const queue = loadOrder(seq.count);
-      const next = (): Promise<void> | undefined => {
-        const i = queue.shift();
-        if (i === undefined || !alive || gen !== generation) return;
-        const img = new Image();
-        img.decoding = "async";
-        img.src = frameUrl(seq, i);
-        return img
-          .decode()
-          .then(() => {
-            if (!alive || gen !== generation) return;
-            frames[i] = img;
-            // Repaint when the new frame is nearer the playhead than the one on screen.
-            if (drawn < 0 || Math.abs(i - film) < Math.abs(nearest(Math.floor(film)) - film) + 1) paint(film);
-          })
-          .catch(() => undefined)
-          .then(next);
-      };
-      for (let c = 0; c < CONCURRENCY; c++) void next();
+    const draw = (at: number) => {
+      const i = nearestDecoded(at);
+      if (i < 0) return;
+      const exact = i === at;
+      if (i === drawnIndex && exact === drawnExact) return;
+      const g = geom;
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = GROUND;
+      ctx.fillRect(0, 0, W, H);
+      ctx.drawImage(bitmaps[i]!, g.dx, g.dy, g.dw, g.dh);
+      drawnIndex = i;
+      drawnExact = exact;
+      if (el.dataset.live !== "true") el.dataset.live = "true";
     };
 
-    const onOrientation = () => {
+    /** Reticles, written straight to the DOM; only transform and opacity change per frame. */
+    const reticles = (p: number, at: number) => {
+      const list = dets[Math.min(at, dets.length - 1)] ?? [];
+      const st = reticleState(p);
+      const present = new Set(list.map((d) => d[0]));
+      for (const s of slots) if (s.track >= 0 && !present.has(s.track)) s.track = -1;
+      const bound = new Map(slots.filter((s) => s.track >= 0).map((s) => [s.track, s]));
+      const g = geom;
+      // The copy owns the lower left (landscape) or the lower half (portrait).
+      const blocked = (x: number, y: number) => (g.portrait ? y > H * 0.58 || y < 72 : (x < Math.min(W * 0.46, 640) && y > H * 0.42) || y < 120);
+      let k = 0;
+      for (const [id, x, y] of list) {
+        let s = bound.get(id);
+        if (!s) {
+          s = slots.find((c) => c.track < 0);
+          if (!s) continue;
+          s.track = id;
+          // Size and tags change only when a slot is bound to a new apple, never per frame.
+          const t = tracks.get(id);
+          const size = Math.round(Math.max(g.portrait ? 18 : 22, (t?.r ?? 0.01) * 2 * g.dw * 1.55));
+          if (size !== s.size) {
+            s.size = size;
+            s.node.style.width = s.node.style.height = `${size}px`;
+          }
+          s.mainTag.textContent = `V${pad2(((id * 5) % facts.photos) + 1)}`;
+          s.ghostTag.textContent = `V${pad2(((id * 5 + 7) % facts.photos) + 1)}`;
+        }
+        const t = tracks.get(id)!;
+        const life = (t.first > 0 ? smooth(t.first - 1, t.first + 3, at) : 1) * (t.last < dets.length - 1 ? 1 - smooth(t.last - 3, t.last + 1, at) : 1);
+        const cx = g.dx + x * g.dw;
+        const cy = g.dy + y * g.dh;
+        const lock = smooth(0.26 + k * 0.009, 0.31 + k * 0.009, p);
+        const zone = blocked(cx, cy) ? 0 : 1;
+        k++;
+        const a = st.show * lock * life * zone;
+        const scale = 1 + (1 - lock) * 0.6;
+        write(s.node, s.cache, "t", "transform", `translate3d(${(cx - s.size / 2).toFixed(1)}px,${(cy - s.size / 2).toFixed(1)}px,0) scale(${scale.toFixed(3)})`);
+        write(s.node, s.cache, "o", "opacity", a.toFixed(3));
+        write(s.node, s.cache, "v", "visibility", a < 0.005 ? "hidden" : "visible");
+        const dup = id % 2 === 0;
+        const refused = id === outlier;
+        // Tags label the first few reticles only, and step back under the final beat.
+        const tagged = k <= 6 ? 1 - smooth(0.78, 0.86, p) : 0;
+        const op = (node: HTMLElement, key: string, v: number) => write(node, s.cache, key, "opacity", v.toFixed(3));
+        if (dup) {
+          // The second sighting of the same apple, from another photo, slides into the first; the
+          // refused one stops short and is struck in coral.
+          const ang = id * 2.39996;
+          const reach = refused ? 0.45 * st.merge : st.merge;
+          const off = (1 - reach) * s.size * 0.62;
+          write(s.ghost, s.cache, "gt", "transform", `translate3d(${(Math.cos(ang) * off).toFixed(1)}px,${(Math.sin(ang) * off).toFixed(1)}px,0)`);
+          op(s.ghost, "go", refused ? 1 : 1 - st.merge);
+          const r = refused ? st.refuse : 0;
+          op(s.ghostB, "gb", 1 - r);
+          op(s.refusedB, "rb", r);
+          op(s.ghostTag, "gtg", tagged * (1 - r));
+          op(s.refusedTag, "rtg", r);
+        } else op(s.ghost, "go", 0);
+        const merged = dup && !refused ? smooth(0.6, 0.68, p) : 0;
+        op(s.mainB, "mb", 1 - merged);
+        op(s.mergedB, "eb", merged);
+        op(s.mainTag, "mtg", tagged * (1 - merged));
+        op(s.mergedTag, "etg", tagged * merged);
+      }
+      for (const s of slots) {
+        if (s.track < 0) {
+          write(s.node, s.cache, "o", "opacity", "0");
+          write(s.node, s.cache, "v", "visibility", "hidden");
+        }
+      }
+    };
+
+    const choreograph = (p: number, at: number) => {
+      beats.forEach((b, i) => {
+        const { opacity, y } = beatState(i, p, reduced);
+        const c = rootCache;
+        write(b, c, `bo${i}`, "opacity", opacity.toFixed(3));
+        write(b, c, `bt${i}`, "transform", `translate3d(0,${y.toFixed(1)}px,0)`);
+        write(b, c, `bv${i}`, "visibility", opacity < 0.01 ? "hidden" : "visible");
+        b.inert = opacity < 0.5;
+      });
+      const t = telemetry(p, facts, { index: at, count: seq.count });
+      text(rLabel, t.label);
+      text(rMain, t.main);
+      if (rDelta) {
+        text(rDelta, t.delta ?? "");
+        rDelta.hidden = !t.delta;
+      }
+      const b = beatOf(p);
+      if (b !== shownBeat) {
+        shownBeat = b;
+        setBeat(b);
+      }
+    };
+
+    const tick = (now: number) => {
+      raf = 0;
+      const dt = last ? Math.min(4, (now - last) / (1000 / 60)) : 1;
+      last = now;
+      const before = frameIndex(current);
+      current = still ? target : damp(current, target, dt);
+      const at = frameIndex(current);
+      if (at !== before) {
+        direction = at > before ? 1 : -1;
+        schedule();
+      }
+      draw(at);
+      reticles(current, at);
+      choreograph(current, at);
+      if (current !== target) raf = requestAnimationFrame(tick);
+      else last = 0;
+    };
+    /** Start the loop if it sleeps. `force` repaints even when the playhead has not moved. */
+    function wake(force = false) {
+      if (force) drawnIndex = -1;
+      if (!raf) raf = requestAnimationFrame(tick);
+    }
+    const onScroll = () => {
+      target = progress();
+      wake();
+    };
+    jump.current = (p: number) => {
+      target = clamp01(p);
+      wake();
+    };
+
+    const setup = () => {
       portrait = portraitQ.matches;
       seq = portrait ? manifest.mobile : manifest.desktop;
       dets = (portrait ? hud.mobile : hud.desktop) as Reticle[][];
+      tracks = trackTable(dets);
+      outlier = outlierTrack(dets, frameIndex(0.55), frameIndex(0.75));
+      for (const s of slots) s.track = -1;
       el.dataset.live = "false";
-      drawn = -1;
-      film = filmTarget = framePos(target);
-      if (loading) load();
+      fetchAll();
       resize();
     };
 
-    if (scrubMode) {
-      // Scrub mode: the slider is the playhead. Frames load on the first touch, so a visitor who
-      // never scrubs downloads nothing beyond the poster.
-      target = current = 0;
-      scrubTo.current = (p: number) => {
-        if (!loading) load();
-        target = clamp01(p);
-        filmTarget = framePos(target);
-        wake();
-      };
-      choreograph(0);
-      resize();
-    } else {
-      target = current = progress();
-      film = filmTarget = framePos(target);
-      choreograph(current);
-      resize();
-      load();
-      window.addEventListener("scroll", onScroll, { passive: true });
-    }
+    target = current = still ? 0 : progress();
+    setup();
+    if (!still) window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", resize);
-    portraitQ.addEventListener("change", onOrientation);
+    portraitQ.addEventListener("change", setup);
     return () => {
       alive = false;
-      scrubTo.current = null;
+      jump.current = null;
       cancelAnimationFrame(raf);
+      for (const b of bitmaps) if (b && "close" in b) b.close();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", resize);
-      portraitQ.removeEventListener("change", onOrientation);
-      // Hand back to the CSS still: hide the canvas and put the opening beat back on top.
+      portraitQ.removeEventListener("change", setup);
       el.dataset.live = "false";
-      beats.forEach((b, i) => {
-        b.style.opacity = "";
-        b.style.transform = "";
-        b.style.visibility = "";
-        b.inert = i !== 0;
-      });
-      if (counterEl) counterEl.textContent = "01";
-      if (railEl) railEl.style.transform = "";
-      if (vrailEl) vrailEl.style.transform = "";
-      if (pillEl) pillEl.dataset.on = "false";
-      steps.forEach((s, i) => (s.dataset.state = i === 0 ? "on" : "off"));
-      if (scrubEl) scrubEl.value = "0";
     };
-  }, [scrubMode, facts]);
+  }, [still, reduced, facts]);
+
+  /** Chips: scroll to the middle of a beat (its end, for the last), or switch in place when still. */
+  const goTo = useCallback(
+    (i: number) => {
+      const p = i === BEATS - 1 ? 1 : (i + 0.5) / BEATS;
+      if (still) {
+        jump.current?.(p);
+        return;
+      }
+      const root = track.current;
+      if (!root) return;
+      const run = root.offsetHeight - window.innerHeight;
+      const top = root.getBoundingClientRect().top + window.scrollY + run * p;
+      window.scrollTo({ top, behavior: reduced ? "instant" : "smooth" });
+    },
+    [still, reduced],
+  );
 
   const n = (v: number | null) => <span className="tabular">{v ?? "n/a"}</span>;
   const merged = facts.sightings - facts.unique;
 
   return (
-    <section aria-label="Count it once" data-testid="hero" data-motion={optIn ? "on" : "auto"} className="cinema theme-film relative">
+    <section aria-label="Count it once" data-testid="hero" data-film={still ? "static" : "scroll"} data-nav-theme="dark" data-nav-opener className="cinema theme-film relative">
       <div ref={track} id="hero-film" data-hero-track className="cinema-track">
         <div data-hero-sticky className="cinema-sticky [container-type:size]">
           <picture className="cinema-poster">
-            <source media={PORTRAIT} srcSet={frameUrl(manifest.mobile, 0)} width={manifest.mobile.width} height={manifest.mobile.height} />
-            <img
-              src={manifest.poster.src}
-              width={manifest.poster.width}
-              height={manifest.poster.height}
-              alt=""
-              fetchPriority="high"
-              decoding="async"
-              data-testid="hero-poster"
-            />
+            <source media={PORTRAIT} srcSet={manifest.posterMobile.src} width={manifest.posterMobile.width} height={manifest.posterMobile.height} />
+            <img src={manifest.poster.src} width={manifest.poster.width} height={manifest.poster.height} alt="" fetchPriority="high" decoding="async" data-testid="hero-poster" />
           </picture>
           <canvas ref={canvas} aria-hidden data-testid="hero-canvas" className="cinema-canvas" />
-          <div aria-hidden className="cinema-veil" />
-          <div aria-hidden className="cinema-scrim" />
-
-          {/* Optical frame: corner marks, as in a camera viewfinder. */}
-          <div aria-hidden className="cinema-frame">
-            <span data-c="tl" />
-            <span data-c="tr" />
-            <span data-c="bl" />
-            <span data-c="br" />
+          <div aria-hidden className="cinema-grain" />
+          <div aria-hidden className="cinema-vignette" />
+          <div ref={layer} aria-hidden className="cinema-reticles" data-testid="hero-reticles">
+            {Array.from({ length: SLOTS }, (_, i) => (
+              <Slot key={i} />
+            ))}
           </div>
 
           {/* The real run's numbers, ticking with the scroll. */}
-          <div ref={pill} className="cinema-telemetry" data-on="false" data-testid="hero-telemetry" aria-hidden>
-            <span className="cinema-telemetry-dot" />
-            <span className="cinema-telemetry-label">
-              <span data-label>Detect</span> · Real run · FruitNeRF tree 1
+          <div ref={readout} className="cinema-readout" data-testid="hero-telemetry" aria-hidden>
+            <span className="cinema-readout-label">
+              <span className="cinema-readout-dot" />
+              <span data-label>Capture</span>
+              <span className="cinema-readout-src">Real run · FruitNeRF tree 1</span>
             </span>
-            <span className="cinema-telemetry-main tabular">
-              <span data-main>
-                {facts.photos} views · 0 raw sightings
-              </span>
-              <span data-delta className="cinema-telemetry-delta" hidden />
+            <span className="cinema-readout-main tabular">
+              <span data-main>{facts.photos} views</span>
+              <span data-delta className="cinema-readout-delta" hidden />
             </span>
           </div>
 
-          {/* Vertical progress rail: where the visitor is in the four beats. */}
-          <ol aria-hidden className="cinema-vrail">
-            {STEPS.map((s, i) => (
-              <li key={s} data-step data-state={i === 0 ? "on" : "off"}>
-                <span className="tabular">0{i + 1}</span>
-                <span>{s}</span>
-              </li>
-            ))}
-            <span className="cinema-vrail-line">
-              <span ref={vrail} />
-            </span>
-          </ol>
-
           <div ref={copy} className="cinema-copy">
             <div className="cinema-beats">
-              <Beat n={0} eyebrow="Multi-view counting, open research">
-                <h1 className="cinema-display mt-5 text-ink">Count it once.</h1>
-                <p className="mt-5 max-w-[33rem] text-[0.9375rem] leading-relaxed text-ink/80 sm:mt-6 sm:text-lg">
-                  Walk around anything and take a few photos. CountOnce rebuilds the scene in 3D, works out which sightings
-                  are the same object, and keeps the proof for every merge.
+              <div data-beat={0} className="cinema-beat">
+                <p className="cinema-eyebrow">
+                  <span className="tabular">01</span> Capture
                 </p>
-                <div className="mt-7 flex flex-wrap items-center gap-2.5 sm:mt-8 sm:gap-3">
-                  <Link href={workbenchHref} className="btn btn-primary max-sm:h-10 max-sm:px-4 max-sm:text-[0.8125rem]">
-                    Launch 3D workbench
-                  </Link>
-                  <Link href="/research" className="btn btn-secondary max-sm:h-10 max-sm:px-4 max-sm:text-[0.8125rem]">
-                    Read the research
-                  </Link>
-                </div>
-              </Beat>
-              <Beat n={1} eyebrow="Detect">
-                <h2 className="display-lg mt-5 text-ink">Every photo sees the same apple again.</h2>
-                <p className="mt-5 max-w-[32rem] text-[0.9375rem] leading-relaxed text-ink/80 sm:text-lg">
-                  {n(facts.photos)} photos of one real tree give {n(facts.sightings)} sightings. Neighbouring shots
-                  overlap, so add them up and every repeat is counted twice.
+                <h1 className="cinema-display">Count it once.</h1>
+                <p className="cinema-lede">
+                  Walk around anything and take a few photos. CountOnce rebuilds the scene in 3D, works out which sightings are the
+                  same object, and keeps the proof for every merge.
                 </p>
-              </Beat>
-              <Beat n={2} eyebrow="Merge">
-                <h2 className="display-lg mt-5 text-ink">Rebuild the scene. Merge what lines up.</h2>
-                <p className="mt-5 max-w-[32rem] text-[0.9375rem] leading-relaxed text-ink/80 sm:text-lg">
-                  Sightlines from different photos that meet in 3D within a few pixels of reprojection error become one
-                  object. On this tree {n(merged)} pairs merged, leaving {n(facts.unique)}. The rest are refused, with the
-                  reason kept.
+              </div>
+              <div data-beat={1} className="cinema-beat" inert>
+                <p className="cinema-eyebrow">
+                  <span className="tabular">02</span> Detect
                 </p>
-              </Beat>
-              <Beat n={3} eyebrow="Explore the real run">
-                <h2 className="display-lg mt-5 text-ink">
+                <h2 className="cinema-title">Every photo sees the same apple again.</h2>
+                <p className="cinema-lede">
+                  {n(facts.photos)} photos of one real tree give {n(facts.sightings)} sightings. Neighbouring shots overlap, so add
+                  them up and every repeat is counted twice.
+                </p>
+              </div>
+              <div data-beat={2} className="cinema-beat" inert>
+                <p className="cinema-eyebrow">
+                  <span className="tabular">03</span> Merge
+                </p>
+                <h2 className="cinema-title">Rebuild the scene. Merge what lines up.</h2>
+                <p className="cinema-lede">
+                  Sightlines from different photos that meet in 3D within a few pixels become one object. On this tree{" "}
+                  {n(merged)} sightings merged, leaving {n(facts.unique)}. A match that misses is refused, with the reason kept.
+                </p>
+              </div>
+              <div data-beat={3} className="cinema-beat" inert>
+                <p className="cinema-eyebrow">
+                  <span className="tabular">04</span> Explore
+                </p>
+                <h2 className="cinema-title">
                   {n(facts.unique)} counted.
-                  {facts.hand !== null && (
-                    <>
-                      <br />
-                      <span className="text-ink/55">{n(facts.hand)} by hand.</span>
-                    </>
-                  )}
+                  {facts.hand !== null && <span className="cinema-title-dim"> {n(facts.hand)} by hand.</span>}
                 </h2>
-                <p className="mt-5 max-w-[34rem] text-[0.9375rem] leading-relaxed text-ink/80 sm:text-lg">
-                  A research prototype, under-counting this tree; adding up the per-photo counts gives {n(facts.sum)}. Below
-                  is the actual reconstruction. Pick any apple to see the photos behind it.
+                <p className="cinema-lede">
+                  A research prototype, under-counting this tree; adding up the per-photo counts gives {n(facts.sum)}. Below is the
+                  real reconstruction.
                 </p>
-                <div className="mt-7 flex flex-wrap items-center gap-3">
-                  <a href={stageHref} className="btn btn-primary">
-                    Enter the 3D stage
-                    <svg aria-hidden viewBox="0 0 16 16" className="size-3.5">
-                      <path d="M8 3v9M4.5 8.5 8 12l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </a>
-                  <Link href={workbenchHref} className="btn btn-secondary">
-                    Open full workbench
-                  </Link>
-                </div>
-              </Beat>
+                <a href={stageHref} className="cinema-cta" data-testid="hero-cta">
+                  Try the 3D demo
+                  <svg aria-hidden viewBox="0 0 16 16" className="size-3.5">
+                    <path d="M8 3v9M4.5 8.5 8 12l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </a>
+              </div>
             </div>
 
             <div className="cinema-foot">
-              <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3">
+              <nav aria-label="Film steps" className="cinema-chips" data-testid="hero-chips">
+                {STEPS.map((s, i) => (
+                  <button
+                    key={s}
+                    type="button"
+                    className="cinema-chip"
+                    data-active={beat === i ? "true" : "false"}
+                    aria-current={beat === i ? "step" : undefined}
+                    aria-label={`${s}, step ${i + 1} of ${STEPS.length}`}
+                    onClick={() => goTo(i)}
+                  >
+                    <span className="tabular">0{i + 1}</span>
+                    <span className="cinema-chip-label">{s}</span>
+                  </button>
+                ))}
+              </nav>
+              {reduced && (
                 <button
                   type="button"
-                  onClick={toggleMotion}
-                  className="cinema-motion-toggle"
+                  onClick={() => writeStatic(!paused)}
+                  className="cinema-pause"
                   data-testid="hero-motion-toggle"
+                  aria-pressed={paused}
                   aria-controls="hero-film"
                 >
-                  {optIn ? (
-                    <svg aria-hidden viewBox="0 0 12 12" className="size-3">
-                      <rect x="2" y="2" width="2.75" height="8" rx="0.75" fill="currentColor" />
-                      <rect x="7.25" y="2" width="2.75" height="8" rx="0.75" fill="currentColor" />
-                    </svg>
-                  ) : (
-                    <svg aria-hidden viewBox="0 0 12 12" className="size-3">
-                      <path d="M3 1.8v8.4a.6.6 0 0 0 .9.52l7-4.2a.6.6 0 0 0 0-1.04l-7-4.2A.6.6 0 0 0 3 1.8Z" fill="currentColor" />
-                    </svg>
-                  )}
-                  {optIn ? "Stop scroll film" : "Play scroll film"}
+                  {paused ? "Play film" : "Pause film"}
                 </button>
-                <label className="cinema-scrub" data-testid="hero-scrub">
-                  <span className="cinema-scrub-label">Scrub the film</span>
-                  <input
-                    ref={scrub}
-                    type="range"
-                    min={0}
-                    max={1000}
-                    step={1}
-                    defaultValue={0}
-                    aria-valuetext="Step 1 of 4"
-                    onPointerDown={() => scrubTo.current?.(Number(scrub.current?.value ?? 0) / 1000)}
-                    onInput={(e) => {
-                      const v = Number(e.currentTarget.value) / 1000;
-                      e.currentTarget.setAttribute("aria-valuetext", `Step ${Math.min(BEATS, Math.floor(v * BEATS) + 1)} of ${BEATS}: ${STEPS[Math.min(BEATS - 1, Math.floor(v * BEATS))]}`);
-                      scrubTo.current?.(v);
-                    }}
-                  />
-                </label>
-                <div className="cinema-steps flex items-center gap-4" aria-hidden>
-                  <span className="tabular text-xs text-ink">
-                    <span ref={counter}>01</span>
-                    <span className="text-ink-2"> / 0{BEATS}</span>
-                  </span>
-                  <span className="cinema-rail">
-                    <span ref={rail} />
-                  </span>
-                </div>
-              </div>
-              <p className="max-w-[26rem] text-xs leading-relaxed text-ink-2 md:ml-auto md:text-right" data-testid="hero-caption">
-                The opening film and its reticles are an atmospheric intro. Every 3D scene and benchmark below is real
-                pipeline output.
-              </p>
+              )}
             </div>
           </div>
         </div>
       </div>
+      <div aria-hidden className="cinema-handoff" />
     </section>
   );
 }

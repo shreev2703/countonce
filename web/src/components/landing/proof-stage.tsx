@@ -1,20 +1,27 @@
 "use client";
 
 /**
- * The live 3D proof stage on the home page: the real FruitNeRF tree 1 reconstruction, its twelve
- * photos floating at their recovered camera poses, and a crop dock that shows, for the picked
- * apple, the exact pixels each photo contributed (emerald, kept) or had refused (coral, dashed).
- * Everything comes from the committed demo run (lib/hero/stage.ts).
+ * The 3D proof stage: the real FruitNeRF tree 1 reconstruction (points.bin, cameras, markers and
+ * proofs from the committed demo run, lib/hero/stage.ts), first as a guided simulation, then, after
+ * "Try it now", as a free orbit-and-pick view on the same canvas with no cut.
  *
- * The 3D view (three.js and points.bin) loads only when the stage nears the viewport. Wheel zoom is
- * off so the page keeps scrolling; on touch screens the canvas takes gestures only after a tap on
- * "Explore in 3D", for the same reason.
+ * Simulation, four chapters on a slow establishing orbit:
+ *   01 Capture      the ring of camera positions lights up
+ *   02 Detect       every photo's sightings float in 3D (the raw count)
+ *   03 Triangulate  one merged apple: only its two photos open, their sightlines meet, the crop card
+ *                   shows the pixels and the mean error
+ *   04 Verify       the refused candidate's sightline misses (coral), then the sightings collapse
+ *                   into objects and the counter locks at the run's count
+ * Every number shown is read from the run; nothing here is invented or re-scored.
+ *
+ * The canvas renders only near the viewport and takes pointer input only after "Try it now", so the
+ * page keeps scrolling on every device. Reduced motion: no orbit, the tour opens on its last step
+ * and only moves when a chapter is chosen.
  */
 import { useQuery } from "@tanstack/react-query";
-import { m } from "framer-motion";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import type { ViewCommand } from "@/components/result-view/viewer";
 import { PhotoCrop } from "@/components/result-view/photo-crop";
@@ -31,13 +38,16 @@ const Viewer = dynamic(() => import("@/components/result-view/viewer"), {
   loading: () => <StageLoading text="Loading 3D scene…" />,
 });
 
-const COARSE = "(pointer: coarse)";
 const NO_OUTLIERS = new Set<number>();
+
+export const CHAPTERS = ["Capture", "Detect", "Triangulate", "Verify"] as const;
+/** How long each chapter holds in the guided loop. */
+const CHAPTER_MS = [3600, 3600, 4600, 6400];
 
 function StageLoading({ text }: { text: string }) {
   return (
     <div role="progressbar" aria-label={text} className="grid h-full place-items-center">
-      <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
+      <div className="flex flex-col items-center gap-3 text-sm text-ink-2">
         <span aria-hidden className="stage-spinner" />
         {text}
       </div>
@@ -47,17 +57,33 @@ function StageLoading({ text }: { text: string }) {
 
 const PICK_DOT: Record<string, string> = { merged: "bg-emerald", refused: "bg-coral", dense: "bg-optic" };
 
-export function ProofStage({ data, workbenchHref }: { data: StageData; workbenchHref: string }) {
+export function ProofStage({
+  data,
+  workbenchHref,
+  id = "proof-stage",
+  heading,
+  chapterText,
+}: {
+  data: StageData;
+  workbenchHref: string;
+  id?: string;
+  /** Replaces the default heading block (the how-it-works page brings its own). */
+  heading?: ReactNode;
+  /** One line per chapter, shown under the chapter steps. */
+  chapterText?: readonly string[];
+}) {
   const root = useRef<HTMLElement>(null);
   const [near, setNear] = useState(false);
-  const coarse = useMedia(COARSE);
+  const [onScreen, setOnScreen] = useState(false);
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
-  const [engaged, setEngaged] = useState(false);
+  const [live, setLive] = useState(false);
+  const [chapter, setChapter] = useState(0);
+  const [touring, setTouring] = useState(true);
   const [selected, setSelected] = useState<number | null>(null);
   const [hover, setHover] = useState<number | null>(null);
-  const [mode, setMode] = useState<ViewMode>("merged");
-  const [merge] = useState(() => new MergeProgress(1));
-  const [rolling, setRolling] = useState(data.counts.unique);
+  const [mode, setMode] = useState<ViewMode>("sightings");
+  const [merge] = useState(() => new MergeProgress(0));
+  const [rolling, setRolling] = useState(data.counts.sightings);
   const [command, setCommand] = useState<ViewCommand>({ kind: "reset", n: 0 });
   const [camera, setCamera] = useState<number | null>(null);
   useEffect(() => () => merge.dispose(), [merge]);
@@ -66,9 +92,14 @@ export function ProofStage({ data, workbenchHref }: { data: StageData; workbench
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setNear(true), { rootMargin: "800px 0px" });
-    io.observe(el);
-    return () => io.disconnect();
+    const pre = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && setNear(true), { rootMargin: "900px 0px" });
+    const vis = new IntersectionObserver((e) => setOnScreen(e.some((x) => x.isIntersecting)), { rootMargin: "120px 0px" });
+    pre.observe(el);
+    vis.observe(el);
+    return () => {
+      pre.disconnect();
+      vis.disconnect();
+    };
   }, []);
 
   const pts = useQuery({
@@ -78,30 +109,64 @@ export function ProofStage({ data, workbenchHref }: { data: StageData; workbench
     enabled: near,
   });
 
-  const run = useCallback((kind: ViewCommand["kind"], id?: number) => setCommand((c) => ({ kind, id, n: c.n + 1 })), []);
-  const select = useCallback(
-    (id: number | null) => {
-      setSelected(id);
-      setCamera(null);
-      if (id !== null) run("object", id);
-    },
-    [run],
-  );
-  // Open on the first curated pick once the scene is drawn, so the sightlines are there from the start.
-  const opened = useRef(false);
-  useEffect(() => {
-    if (!pts.data || opened.current || !data.picks[0]) return;
-    opened.current = true;
-    const id = window.setTimeout(() => setSelected(data.picks[0]!.id), 400);
-    return () => window.clearTimeout(id);
-  }, [pts.data, data.picks]);
+  const run = useCallback((kind: ViewCommand["kind"], obj?: number) => setCommand((c) => ({ kind, id: obj, n: c.n + 1 })), []);
+  const merged = data.picks.find((p) => p.kind === "merged") ?? data.picks[0];
+  /** Reduced motion opens the tour on its last chapter and holds there until one is chosen. */
+  const shown = reduced && touring ? CHAPTERS.length - 1 : chapter;
 
+  // The guided loop: advances while the stage is on screen and nobody has taken over.
+  useEffect(() => {
+    if (!touring || live || !pts.data || !onScreen || reduced) return;
+    const t = window.setTimeout(() => setChapter((c) => (c + 1) % CHAPTERS.length), CHAPTER_MS[chapter]);
+    return () => window.clearTimeout(t);
+  }, [chapter, touring, live, pts.data, onScreen, reduced]);
+
+  // Each chapter's merge state: sightings apart, then collapsing into objects once the refused
+  // sightline has been seen in Verify.
+  useEffect(() => {
+    if (live || !pts.data) return;
+    if (shown === CHAPTERS.length - 1) {
+      const t = window.setTimeout(() => merge.animateTo(1, reduced, 1600), reduced ? 0 : 1800);
+      return () => window.clearTimeout(t);
+    }
+    merge.animateTo(0, reduced || merge.value === 0, 700);
+  }, [shown, live, pts.data, reduced, merge]);
+
+  const pickChapter = (c: number) => {
+    setTouring(false);
+    setChapter(c);
+  };
+
+  const tryNow = () => {
+    setLive(true);
+    setTouring(false);
+    setMode("merged");
+    setCamera(null);
+    merge.animateTo(1, reduced, 900);
+    setSelected(shown >= 2 && merged ? merged.id : (selected ?? merged?.id ?? null));
+  };
+  const replay = () => {
+    setLive(false);
+    setTouring(true);
+    setChapter(0);
+    setMode("sightings");
+    setHover(null);
+    setCamera(null);
+    run("reset");
+  };
+
+  const select = useCallback((obj: number | null) => {
+    setSelected(obj);
+    setCamera(null);
+  }, []);
   const chooseMode = (next: ViewMode) => {
     setMode(next);
     merge.animateTo(next === "merged" ? 1 : 0, reduced, 1100);
   };
 
-  const proof = selected === null ? null : (data.proofs[selected] ?? null);
+  /** The tour focuses the merged pick from Triangulate on; after "Try it now" the visitor picks. */
+  const focus = live ? selected : shown >= 2 && merged ? merged.id : null;
+  const proof = focus === null ? null : (data.proofs[focus] ?? null);
   const camSize = useMemo(() => new Map(data.cameras.map((c) => [c.view, c])), [data.cameras]);
   const photo = useCallback(
     (view: number) => {
@@ -111,270 +176,270 @@ export function ProofStage({ data, workbenchHref }: { data: StageData; workbench
     },
     [data],
   );
-  const live = !coarse || engaged;
 
+  // What the tour shows of the focused object: sightlines in chapter 3, the refusal from chapter 4.
+  const refusalsShown = live ? 1 : shown >= 3 ? 1 : 0;
   const crops = proof
     ? [
         ...proof.observations.map((o) => ({ key: o.det, view: o.view, uv: data.uv[o.det], tone: "kept" as const, note: o.errorPx === null ? "kept" : `${o.errorPx.toFixed(1)} px` })),
-        ...proof.refusals.map((r) => ({ key: r.other, view: r.otherView, uv: data.uv[r.other], tone: "refused" as const, note: `✕ ${r.reprojectionPx.toFixed(0)} px` })),
+        ...proof.refusals
+          .slice(0, refusalsShown)
+          .map((r) => ({ key: r.other, view: r.otherView, uv: data.uv[r.other], tone: "refused" as const, note: `✕ ${r.reprojectionPx.toFixed(0)} px` })),
       ].filter((c) => c.uv)
     : [];
-  const lit = new Map<number, "kept" | "refused">();
-  for (const c of crops) if (!lit.has(c.view) || c.tone === "kept") lit.set(c.view, c.tone);
+  const showCount = live || shown >= 1;
+  const locked = rolling === data.counts.unique;
+  const caption = [
+    `${data.counts.photos} photos, taken along one arc around the tree`,
+    `${data.counts.sightings} raw sightings: every photo's apples, placed in 3D`,
+    proof ? `Object ${objectLabel(proof.id)}: ${proof.views.length} photos, sightlines meet at ${proof.meanErrorPx?.toFixed(1) ?? "n/a"} px` : "One apple, two photos",
+    proof?.refusals[0] ? `A candidate from photo ${proof.refusals[0].otherView + 1} misses by ${proof.refusals[0].reprojectionPx.toFixed(0)} px: refused` : "Refused matches are kept with their reason",
+  ];
 
   return (
-    <section ref={root} id="proof-stage" aria-labelledby="stage-title" data-testid="proof-stage" className="stage-shell">
-      <header className="pb-8">
-        <h2 id="stage-title" className="display-lg max-w-3xl">
-          Pick any apple. See every photo that saw it.
-        </h2>
-        <p className="lede mt-4">
-          The real reconstruction of the tree, with its {data.counts.photos} photos hanging where they were taken. Sightlines that
-          met become one apple; the ones that missed are drawn too, with the distance they missed by.
-        </p>
-      </header>
-      <div className="stage-frame theme-film xl:-mx-10">
-        <div aria-hidden className="film-sprockets" />
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 pt-3 sm:px-6">
-          <p className="eyebrow flex items-center gap-2">
-            <span aria-hidden className="size-1.5 rounded-full bg-emerald" />
-            Real pipeline output, FruitNeRF tree 1
-          </p>
-          <div role="group" aria-label="What to show" data-testid="stage-mode" data-mode={mode} className="stage-toggle">
-            {(
-              [
-                ["sightings", "Raw sightings", "Raw", data.counts.sightings],
-                ["merged", "CountOnce merged", "Merged", data.counts.unique],
-              ] as const
-            ).map(([key, label, short, n]) => (
-              <button key={key} type="button" aria-pressed={mode === key} data-testid={`stage-mode-${key}`} onClick={() => chooseMode(key)} className={cn("relative rounded-[3px] px-3.5 py-1.5 text-[0.8125rem] font-semibold transition-colors sm:px-4", mode === key ? "text-ground" : "text-ink-2 hover:text-ink")}>
-                {mode === key && <m.span aria-hidden layoutId="stage-mode-pill" className="absolute inset-0 rounded-[3px] bg-ink" transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
-                <span className="relative whitespace-nowrap">
-                  <span className="max-sm:hidden">{label}</span>
-                  <span className="sm:hidden">{short}</span> <span className="tabular">({n})</span>
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
+    <section ref={root} id={id} aria-labelledby={`${id}-title`} data-testid="proof-stage" data-nav-theme="dark" data-live={live ? "true" : "false"} className="stage theme-film">
+      <div className="mx-auto max-w-[80rem] px-5 sm:px-8">
+        {heading ?? (
+          <header className="stage-head">
+            <p className="stage-eyebrow">
+              <span aria-hidden className="size-1.5 rounded-full bg-emerald" />
+              Real pipeline output · FruitNeRF tree 1
+            </p>
+            <h2 id={`${id}-title`} className="stage-title">
+              Pick any apple. See every photo that saw it.
+            </h2>
+            <p className="stage-lede">
+              The real reconstruction, its {data.counts.photos} camera positions on a ring around it. Watch one apple get counted
+              once, then take the controls.
+            </p>
+          </header>
+        )}
+      </div>
 
-        <div className="mt-5 grid gap-px border-t border-white/[0.08] bg-white/[0.06] lg:grid-cols-[minmax(0,1fr)_19.5rem]">
-          <div className="relative min-w-0 bg-ground">
-            <div className="relative aspect-[4/5] w-full sm:aspect-[16/10] lg:aspect-auto lg:h-[min(70svh,40rem)] lg:min-h-[32rem]">
-              <div className={cn("absolute inset-0", !live && "pointer-events-none")} data-testid="stage-canvas">
-                {pts.data ? (
-                  <ViewerBoundary>
-                    <Viewer
-                      xyz={pts.data.xyz}
-                      rgb={pts.data.rgb}
-                      maxPoints={MAX_POINTS_PHONE}
-                      markers={data.markers}
-                      cameras={data.cameras}
-                      rejected={[]}
-                      showRejected={false}
-                      showCameras
-                      sightings={data.sightings}
-                      merge={merge}
-                      outliers={NO_OUTLIERS}
-                      selectedObject={selected}
-                      hoverObject={hover}
-                      highlightObject={hover ?? selected}
-                      selectedCamera={camera}
-                      command={command}
-                      reducedMotion={reduced}
-                      visible={null}
-                      photos={data.counts.photos}
-                      proof={proof}
-                      ghost={null}
-                      photoUrl={photo}
-                      onSelectObject={select}
-                      onHoverObject={setHover}
-                      onSelectCamera={(v) => {
-                        setCamera(v);
-                        run("camera", v);
-                      }}
-                      onReady={() => undefined}
-                      enableZoom={false}
-                      maxLabels={8}
-                      frustumScale={1.8}
-                    />
-                  </ViewerBoundary>
-                ) : (
-                  <div className="relative h-full bg-[radial-gradient(55%_60%_at_50%_45%,rgb(142_174_255/0.08),transparent)]">
-                    {pts.isError ? (
-                      <div className="grid h-full place-items-center">
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => void pts.refetch()}>
-                          Retry 3D view
-                        </button>
-                      </div>
-                    ) : (
-                      <StageLoading text="Loading 3D scene…" />
-                    )}
-                  </div>
-                )}
+      <div className="stage-grid">
+        <div className="stage-view">
+          <div className={cn("absolute inset-0", !live && "pointer-events-none")} data-testid="stage-canvas">
+            {pts.data ? (
+              <ViewerBoundary>
+                <Viewer
+                  xyz={pts.data.xyz}
+                  rgb={pts.data.rgb}
+                  maxPoints={MAX_POINTS_PHONE}
+                  markers={data.markers}
+                  cameras={data.cameras}
+                  rejected={[]}
+                  showRejected={false}
+                  showCameras
+                  sightings={data.sightings}
+                  merge={merge}
+                  outliers={NO_OUTLIERS}
+                  selectedObject={focus}
+                  hoverObject={live ? hover : null}
+                  highlightObject={live ? (hover ?? focus) : focus}
+                  selectedCamera={live ? camera : null}
+                  command={command}
+                  reducedMotion={reduced}
+                  visible={null}
+                  photos={data.counts.photos}
+                  proof={proof}
+                  ghost={null}
+                  photoUrl={photo}
+                  onSelectObject={live ? select : () => undefined}
+                  onHoverObject={live ? setHover : () => undefined}
+                  onSelectCamera={(v) => {
+                    setCamera(v);
+                    run("camera", v);
+                  }}
+                  onReady={() => undefined}
+                  enableZoom={false}
+                  interactive={live}
+                  autoRotate={!live && !reduced}
+                  camerasLit={!live && shown === 0}
+                  refusalsShown={refusalsShown}
+                  frustumScale={1.6}
+                  paused={!onScreen}
+                />
+              </ViewerBoundary>
+            ) : pts.isError ? (
+              <div className="grid h-full place-items-center">
+                <button type="button" className="stage-btn" onClick={() => void pts.refetch()}>
+                  Retry 3D view
+                </button>
               </div>
+            ) : (
+              <StageLoading text="Loading 3D scene…" />
+            )}
+          </div>
 
-              {/* Curated jumps. */}
-              <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex gap-1.5 overflow-x-auto [scrollbar-width:none] sm:inset-x-4 sm:top-4 sm:flex-wrap" role="group" aria-label="Jump to an example">
+          {/* Tour: chapter steps and what this chapter shows. */}
+          {!live && (
+            <div className="stage-tour">
+              <ol className="stage-chapters" aria-label="Simulation chapters">
+                {CHAPTERS.map((c, i) => (
+                  <li key={c}>
+                    <button
+                      type="button"
+                      data-testid={`stage-chapter-${i + 1}`}
+                      aria-current={shown === i ? "step" : undefined}
+                      onClick={() => pickChapter(i)}
+                      className="stage-chapter"
+                    >
+                      <span className="tabular">0{i + 1}</span>
+                      <span>{c}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <p className="stage-caption" aria-live="polite" data-testid="stage-caption">
+                {chapterText?.[shown] ?? caption[shown]}
+              </p>
+            </div>
+          )}
+
+          {/* Rolling count: sightings collapsing into objects. */}
+          {showCount && (
+            <div className="stage-readout" aria-live="polite" data-testid="stage-count" data-locked={locked ? "true" : "false"}>
+              <span className="stage-readout-label">{locked ? "Counted once" : "Raw sightings"}</span>
+              <span className="tabular stage-readout-num">{rolling}</span>
+            </div>
+          )}
+
+          {/* Interactive HUD: curated jumps and the raw / merged toggle. */}
+          {live && (
+            <div className="stage-hud" role="group" aria-label="Explore the scene">
+              <div className="stage-hud-picks" role="group" aria-label="Jump to an example">
                 {data.picks.map((p) => (
                   <button
                     key={p.kind}
                     type="button"
                     data-testid={`stage-pick-${p.kind}`}
                     aria-pressed={selected === p.id}
-                    onClick={() => {
-                      setEngaged(true);
-                      select(p.id);
-                    }}
-                    className={cn("stage-chip pointer-events-auto", selected === p.id && "stage-chip-on")}
+                    onClick={() => select(p.id)}
+                    className={cn("stage-hud-btn", selected === p.id && "stage-hud-btn-on")}
+                    title={p.detail}
                   >
                     <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", PICK_DOT[p.kind])} />
-                    <span className="font-medium text-ink">{p.label}</span>
-                    <span className="tabular hidden text-[0.6875rem] text-ink-2 sm:inline">{p.detail}</span>
+                    {p.label}
                   </button>
                 ))}
               </div>
-
-              {/* Rolling count while the toggle animates. */}
-              <div className="pointer-events-none absolute bottom-3 left-3 z-10 sm:bottom-4 sm:left-4">
-                <div className="stage-readout" aria-live="polite" data-testid="stage-count">
-                  <span className="eyebrow !text-[0.8125rem]">{mode === "merged" ? "Counted once" : "Every photo's sightings"}</span>
-                  <span className="tabular text-2xl font-medium leading-none tracking-[-0.04em] text-ink sm:text-[1.75rem]">{rolling}</span>
-                </div>
-              </div>
-              <p className="pointer-events-none absolute bottom-4 right-4 z-10 hidden text-xs text-ink-2 sm:block">Drag to orbit, click an apple</p>
-
-              {coarse && !engaged && pts.data && (
-                // The canvas is already inert until engaged; only the button catches taps, so the chips stay usable.
-                <div className="pointer-events-none absolute inset-0 z-20 grid place-items-center">
-                  <button type="button" data-testid="stage-engage" onClick={() => setEngaged(true)} className="stage-chip stage-chip-on pointer-events-auto !px-4 !py-2.5 !text-sm">
-                    Touch to explore in 3D
+              <div role="group" aria-label="What to show" data-testid="stage-mode" data-mode={mode} className="stage-hud-toggle">
+                {(
+                  [
+                    ["sightings", "Raw", data.counts.sightings],
+                    ["merged", "Merged", data.counts.unique],
+                  ] as const
+                ).map(([key, label, n]) => (
+                  <button key={key} type="button" aria-pressed={mode === key} data-testid={`stage-mode-${key}`} onClick={() => chooseMode(key)} className={cn("stage-hud-btn", mode === key && "stage-hud-btn-on")}>
+                    {label} <span className="tabular">{n}</span>
                   </button>
-                </div>
-              )}
-              {coarse && engaged && (
-                <button type="button" onClick={() => setEngaged(false)} className="stage-chip pointer-events-auto absolute bottom-3 right-3 z-20">
-                  Done
-                </button>
-              )}
-            </div>
-          </div>
-
-          <aside aria-label="Crop dock" data-testid="crop-dock" className="flex min-w-0 flex-col bg-[rgb(11_16_27/0.92)]">
-            <div className="flex items-baseline justify-between gap-3 px-5 pt-4">
-              <p className="eyebrow">Why it counts once</p>
-              {proof && (
-                <p className="tabular text-xs text-ink-2" data-testid="dock-object">
-                  {objectLabel(proof.id)}
-                </p>
-              )}
-            </div>
-            {proof ? (
-              <div className="flex min-h-0 flex-1 flex-col px-5 pb-5">
-                <p className="mt-1.5 text-sm leading-snug text-ink" data-testid="dock-summary">
-                  {proof.views.length >= 2 ? (
-                    <>
-                      Merged: seen in photos <span className="tabular">{proof.views.map((v) => v + 1).join(" + ")}</span>, sightlines meet at{" "}
-                      <span className="tabular text-emerald">{proof.meanErrorPx?.toFixed(1) ?? "n/a"} px</span>.
-                    </>
-                  ) : (
-                    <>
-                      Seen once, in photo <span className="tabular">{proof.views[0]! + 1}</span>
-                      {proof.refusals[0] ? (
-                        <>
-                          . A match from photo <span className="tabular">{proof.refusals[0].otherView + 1}</span> was refused at{" "}
-                          <span className="tabular text-coral">{proof.refusals[0].reprojectionPx.toFixed(1)} px</span>.
-                        </>
-                      ) : (
-                        "; nothing else lined up."
-                      )}
-                    </>
-                  )}
-                </p>
-                <ul className="mt-3.5 grid grid-cols-2 gap-2 max-lg:grid-cols-4 max-sm:grid-cols-2" data-testid="dock-crops">
-                  {crops.map((c) => {
-                    const cam = camSize.get(c.view);
-                    const src = photo(c.view);
-                    if (!cam || !src || !c.uv) return null;
-                    return (
-                      <li key={`${c.tone}-${c.key}`}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCamera(c.view);
-                            run("camera", c.view);
-                          }}
-                          className={cn("group block w-full overflow-hidden rounded-lg text-left ring-1 transition-shadow", c.tone === "kept" ? "ring-emerald/45 hover:ring-emerald" : "ring-coral/40 hover:ring-coral")}
-                          aria-label={`Photo ${c.view + 1}, ${c.tone === "kept" ? "kept" : "refused"} sighting, ${c.note}. Stand where it was taken.`}
-                        >
-                          <PhotoCrop src={src} uv={c.uv} width={cam.width} height={cam.height} tone={c.tone} />
-                          <span className="flex items-center justify-between gap-1 bg-surface-1 px-1.5 py-1 text-[0.6875rem]">
-                            <span className="tabular text-ink">P{String(c.view + 1).padStart(2, "0")}</span>
-                            <span className={cn("tabular truncate", c.tone === "kept" ? "text-emerald" : "text-coral")}>{c.note}</span>
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <div className="mt-auto pt-4">
-                  <p className="eyebrow !text-[0.8125rem]">All {data.counts.photos} photos</p>
-                  <ol className="mt-2 grid grid-cols-6 gap-1" aria-label="Photos that saw this object">
-                    {data.frames.map((f, v) => {
-                      const tone = lit.get(v);
-                      return (
-                        <li key={f}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCamera(v);
-                              run("camera", v);
-                            }}
-                            aria-label={`Photo ${v + 1}${tone ? (tone === "kept" ? ", saw this object" : ", refused match") : ""}. Stand where it was taken.`}
-                            className={cn(
-                              "relative block aspect-[3/2] w-full overflow-hidden rounded-[5px] ring-1 transition",
-                              tone === "kept" ? "ring-emerald" : tone === "refused" ? "ring-coral" : "opacity-40 ring-white/10 hover:opacity-80",
-                              camera === v && "outline outline-1 outline-offset-1 outline-optic",
-                            )}
-                          >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={`${data.base}/thumbs/${f}.jpg`} alt="" width={160} height={107} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </div>
+                ))}
               </div>
-            ) : (
-              <div className="flex flex-1 flex-col justify-center px-5 pb-6 pt-3">
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  Pick an apple in the scene, or one of the examples, to see the photo crops that prove it was counted once.
-                </p>
-              </div>
-            )}
-          </aside>
+            </div>
+          )}
         </div>
 
-        <footer className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-white/[0.08] px-5 py-4 sm:px-7">
-          <dl className="flex flex-wrap gap-x-7 gap-y-2 text-sm">
+        <aside aria-label="Crop proof" data-testid="crop-dock" className="stage-dock">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="stage-dock-title">Why it counts once</p>
+            {proof && (
+              <p className="tabular text-xs text-ink-2" data-testid="dock-object">
+                {objectLabel(proof.id)}
+              </p>
+            )}
+          </div>
+          {proof ? (
+            <>
+              <p className="mt-2 text-sm leading-snug text-ink" data-testid="dock-summary">
+                {proof.views.length >= 2 ? (
+                  <>
+                    Merged: seen in photos <span className="tabular">{proof.views.map((v) => v + 1).join(" + ")}</span>, sightlines meet at{" "}
+                    <span className="tabular text-emerald">{proof.meanErrorPx?.toFixed(1) ?? "n/a"} px</span>.
+                    {refusalsShown > 0 && proof.refusals[0] && (
+                      <>
+                        {" "}
+                        A candidate from photo <span className="tabular">{proof.refusals[0].otherView + 1}</span> was refused at{" "}
+                        <span className="tabular text-coral">{proof.refusals[0].reprojectionPx.toFixed(1)} px</span>.
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    Seen once, in photo <span className="tabular">{proof.views[0]! + 1}</span>
+                    {proof.refusals[0] ? (
+                      <>
+                        . A match from photo <span className="tabular">{proof.refusals[0].otherView + 1}</span> was refused at{" "}
+                        <span className="tabular text-coral">{proof.refusals[0].reprojectionPx.toFixed(1)} px</span>.
+                      </>
+                    ) : (
+                      "; nothing else lined up."
+                    )}
+                  </>
+                )}
+              </p>
+              <ul className="stage-crops" data-testid="dock-crops">
+                {crops.map((c) => {
+                  const cam = camSize.get(c.view);
+                  const src = photo(c.view);
+                  if (!cam || !src || !c.uv) return null;
+                  return (
+                    <li key={`${c.tone}-${c.key}`}>
+                      <button
+                        type="button"
+                        disabled={!live}
+                        onClick={() => {
+                          setCamera(c.view);
+                          run("camera", c.view);
+                        }}
+                        className={cn("stage-crop", c.tone === "kept" ? "ring-emerald/50" : "ring-coral/50")}
+                        aria-label={`Photo ${c.view + 1}, ${c.tone === "kept" ? "kept" : "refused"} sighting, ${c.note}. Stand where it was taken.`}
+                      >
+                        <PhotoCrop src={src} uv={c.uv} width={cam.width} height={cam.height} tone={c.tone} />
+                        <span className="stage-crop-meta">
+                          <span className="tabular text-ink">P{String(c.view + 1).padStart(2, "0")}</span>
+                          <span className={cn("tabular truncate", c.tone === "kept" ? "text-emerald" : "text-coral")}>{c.note}</span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          ) : (
+            <p className="mt-2 text-sm leading-relaxed text-ink-2">
+              {live ? "Pick an apple in the scene, or one of the examples below it." : "The crops behind one merged apple appear here as the tour reaches it."}
+            </p>
+          )}
+          <dl className="stage-facts">
             {[
               [data.counts.photos, "photos"],
-              [data.counts.sightings, "sightings"],
-              [data.counts.unique, "objects counted", true],
-              [data.counts.hand ?? "n/a", "apples by hand"],
-            ].map(([v, label, accent]) => (
-              <div key={String(label)} className="flex items-baseline gap-2">
-                <dd className={cn("tabular text-lg font-medium tracking-[-0.03em]", accent ? "text-marker" : "text-ink")}>{v}</dd>
-                <dt className="order-last text-muted-foreground">{label}</dt>
+              [data.counts.sightings, "raw sightings"],
+              [data.counts.unique, "counted once"],
+              [data.counts.hand ?? "n/a", "by hand"],
+            ].map(([v, label]) => (
+              <div key={String(label)}>
+                <dd className="tabular">{v}</dd>
+                <dt>{label}</dt>
               </div>
             ))}
           </dl>
-          <Link href={selected !== null ? `${workbenchHref}?obj=${selected + 1}&rays=1` : workbenchHref} className="btn btn-primary btn-sm" data-testid="stage-open">
-            Open full workbench
-          </Link>
-        </footer>
-        <div aria-hidden className="film-sprockets" />
+        </aside>
+      </div>
+
+      <div className="mx-auto flex max-w-[80rem] flex-wrap items-center gap-x-6 gap-y-3 px-5 pt-5 sm:px-8">
+        {live ? (
+          <button type="button" onClick={replay} className="stage-btn" data-testid="stage-replay">
+            Replay the tour
+          </button>
+        ) : (
+          <button type="button" onClick={tryNow} className="stage-btn stage-btn-primary" data-testid="stage-try" disabled={!pts.data}>
+            Try it now
+          </button>
+        )}
+        <Link href={focus !== null ? `${workbenchHref}?obj=${focus + 1}&rays=1` : workbenchHref} className="stage-link" data-testid="stage-open">
+          Open full workbench
+        </Link>
+        <p className="text-xs text-ink-2 sm:ml-auto">{live ? "Drag to orbit · click an apple" : "Guided simulation of the real run"}</p>
       </div>
     </section>
   );
