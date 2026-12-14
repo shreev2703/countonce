@@ -43,6 +43,17 @@ from countonce.recon.result import Recon
 
 APACHE_CHECKPOINT = "facebook/map-anything-apache"
 NC_CHECKPOINT = "facebook/map-anything"
+DEFAULT_CHECKPOINT = APACHE_CHECKPOINT  # Apache-2.0 code and weights: the commercial-safe default
+# Short names accepted in ``backbone_options.checkpoint``; resolved before anything is stored, so
+# the recon cache key is the same whichever spelling a config uses.
+CHECKPOINT_ALIASES = {
+    "apache": APACHE_CHECKPOINT,
+    "map-anything-apache": APACHE_CHECKPOINT,
+    "commercial": APACHE_CHECKPOINT,
+    "nc": NC_CHECKPOINT,
+    "map-anything": NC_CHECKPOINT,
+    "cc-by-nc": NC_CHECKPOINT,
+}
 SIZE = 518
 DINO_MEAN = np.array([0.485, 0.456, 0.406], np.float32)
 DINO_STD = np.array([0.229, 0.224, 0.225], np.float32)
@@ -131,7 +142,7 @@ class MapAnythingMethod:
 
     def __init__(
         self,
-        checkpoint: str = APACHE_CHECKPOINT,
+        checkpoint: str = DEFAULT_CHECKPOINT,
         device: str = "cuda",
         memory_efficient: bool = True,
         minibatch_size: int | None = None,
@@ -140,9 +151,15 @@ class MapAnythingMethod:
         max_points: int = 200_000,
         seed: int = 0,
         model: Any = None,
+        require_commercial_licence: bool = False,
     ) -> None:
+        checkpoint = CHECKPOINT_ALIASES.get(str(checkpoint).strip().lower(), checkpoint)
         if checkpoint not in (APACHE_CHECKPOINT, NC_CHECKPOINT) and not Path(checkpoint).exists():
             raise ValueError(f"unknown MapAnything checkpoint {checkpoint!r}")
+        if require_commercial_licence and checkpoint == NC_CHECKPOINT:
+            raise ValueError(
+                f"{NC_CHECKPOINT} is CC-BY-NC-4.0 (benchmark only); use {APACHE_CHECKPOINT}"
+            )
         self.checkpoint = checkpoint
         self.device = device
         self.memory_efficient = memory_efficient
@@ -156,6 +173,11 @@ class MapAnythingMethod:
     @property
     def licence(self) -> str:
         return "CC-BY-NC-4.0" if self.checkpoint == NC_CHECKPOINT else "Apache-2.0"
+
+    @property
+    def commercial_safe(self) -> bool:
+        """True for the Apache-2.0 checkpoint (a local path is assumed to be the user's own)."""
+        return self.checkpoint != NC_CHECKPOINT
 
     def config(self) -> dict[str, Any]:
         """Settings that change the output (recon cache key)."""

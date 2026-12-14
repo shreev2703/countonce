@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 from countonce.types import Frame, Instance, LiftedDetection, MatchEvidence, Recon
 
@@ -21,6 +21,8 @@ class ClusterResult:
     evidence: list[MatchEvidence] = field(default_factory=list)
     # instance id -> flag, e.g. v4 marks single-view instances placed by depth lifting
     instance_flags: dict[int, str] = field(default_factory=dict)
+    # one entry per one-view instance judged by merge.visibility.prune_singletons (kept or pruned)
+    pruning_audit: list[dict[str, Any]] = field(default_factory=list)
 
 
 @runtime_checkable
