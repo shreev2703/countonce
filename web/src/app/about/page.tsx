@@ -4,17 +4,15 @@ import type { ReactNode } from "react";
 
 import { FruitNerfAttribution } from "@/components/attribution";
 import { DarkIntro, PageShell } from "@/components/chrome/site-chrome";
-import { GITHUB, LINKEDIN } from "@/components/chrome/site-header";
 import { Cite } from "@/components/cite";
+import { RepoLink } from "@/components/repo-link";
+import { CODE_ON_REQUEST, LINKEDIN_URL, PROFILE_URL, repoLink, repoPublic } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "About & Works Cited · CountOnce",
   description:
     "Who built CountOnce, how it was made, the works and licences it depends on, and how to get help or report a problem.",
 };
-
-const BLOB = `${GITHUB}/blob/main`;
-const ISSUES = `${GITHUB}/issues`;
 
 const SECTIONS = [
   ["author", "Who built this"],
@@ -56,6 +54,15 @@ function Step({ tag, title, children }: { tag: string; title: string; children: 
   );
 }
 
+/** A file in the CountOnce repository named in a sentence; plain text while the repository is private. */
+function RepoFile({ path, children }: { path: string; children: ReactNode }) {
+  return (
+    <RepoLink path={path} inline external className="font-medium text-ink underline underline-offset-4">
+      {children}
+    </RepoLink>
+  );
+}
+
 /** A reference: authors, title, venue and identifier, then the licence note that matters here. */
 function Ref({
   authors,
@@ -68,7 +75,8 @@ function Ref({
   authors: string;
   title: string;
   where: string;
-  href: string;
+  /** Omitted: the work has no public link yet (the CountOnce repository while it is private). */
+  href?: string;
   licence: ReactNode;
   children?: ReactNode;
 }) {
@@ -76,9 +84,13 @@ function Ref({
     <li className="grid gap-1 border-t border-hairline pt-4 first:border-t-0 first:pt-0">
       <p className="text-ink">
         {authors}. <cite className="italic">{title}</cite>. {where}.{" "}
-        <a href={href} target="_blank" rel="noopener noreferrer" className="break-all underline underline-offset-4">
-          {href.replace(/^https:\/\//, "")}
-        </a>
+        {href ? (
+          <a href={href} target="_blank" rel="noopener noreferrer" className="break-all underline underline-offset-4">
+            {href.replace(/^https:\/\//, "")}
+          </a>
+        ) : (
+          <span data-repo-private="link">{CODE_ON_REQUEST}.</span>
+        )}
       </p>
       <p className="text-sm">
         <span className="font-medium text-ink">Licence:</span> {licence}
@@ -112,30 +124,36 @@ export default function About() {
               CountOnce is designed, built and evaluated by{" "}
               <strong className="font-semibold text-ink">Shreevatson Babu Sreegeetha</strong>, a Computer Science student at
               Cal Poly San Luis Obispo. The pipeline, the benchmark, the evaluation protocol and this site are all in one
-              public repository.
+              repository{repoPublic() ? "" : ", shared on request for now"}.
             </p>
             <ul className="flex flex-wrap gap-x-6 gap-y-2">
               <li>
-                <Ext href={GITHUB}>GitHub repository</Ext>
+                <RepoLink external className="font-medium text-ink underline underline-offset-4">
+                  GitHub repository
+                </RepoLink>
               </li>
               <li>
-                <Ext href="https://github.com/shreev2703">GitHub profile</Ext>
+                <Ext href={PROFILE_URL}>GitHub profile</Ext>
               </li>
               <li>
-                <Ext href={LINKEDIN}>LinkedIn</Ext>
+                <Ext href={LINKEDIN_URL}>LinkedIn</Ext>
               </li>
               <li>
                 <Ext href="https://github.com/shreev2703/vggtProject">Earlier work: VGGT against COLMAP on sparse views</Ext>
               </li>
             </ul>
-            <p>
-              To get in touch, send a message on LinkedIn. For bugs, wrong numbers or questions about the method, open a
-              GitHub issue (see{" "}
-              <a href="#support" className="underline underline-offset-4">
-                Support
-              </a>{" "}
-              below), so the answer is public for the next person.
-            </p>
+            {repoPublic() ? (
+              <p>
+                To get in touch, send a message on LinkedIn. For bugs, wrong numbers or questions about the method, open a
+                GitHub issue (see{" "}
+                <a href="#support" className="underline underline-offset-4">
+                  Support
+                </a>{" "}
+                below), so the answer is public for the next person.
+              </p>
+            ) : (
+              <p>To get in touch, about a bug, a wrong number or the method, send a message on LinkedIn.</p>
+            )}
           </Section>
 
           <Section id="how-it-was-built" index="02 / Method history" title="How CountOnce was made">
@@ -145,7 +163,7 @@ export default function About() {
               <Link href="/research" className="underline underline-offset-4">
                 Research
               </Link>{" "}
-              and in <Ext href={`${BLOB}/docs/REPORT.md`}>docs/REPORT.md</Ext>.
+              and in <RepoFile path="docs/REPORT.md">docs/REPORT.md</RepoFile>.
             </p>
             <ol className="grid gap-4">
               <Step tag="v2 · the default" title="Lift every detection into 3D, then merge neighbours">
@@ -190,7 +208,7 @@ export default function About() {
           <Section id="works-cited" index="03 / References" title="Works cited & licences">
             <p>
               CountOnce builds on the work below. Licences are as recorded in{" "}
-              <Ext href={`${BLOB}/docs/MODEL_CARD.md`}>docs/MODEL_CARD.md</Ext>, which also lists the entries not yet
+              <RepoFile path="docs/MODEL_CARD.md">docs/MODEL_CARD.md</RepoFile>, which also lists the entries not yet
               verified. The CountOnce code is Apache-2.0; that does not change any model&rsquo;s licence.
             </p>
             <p className="rounded-[6px] border border-hairline-strong bg-surface-1 p-4 text-ink" data-testid="noncommercial-note">
@@ -262,16 +280,16 @@ export default function About() {
                 authors="Shreevatson Babu Sreegeetha"
                 title="SparseCount: a benchmark for counting from a few views"
                 where="CountOnce repository, bench/sparsecount"
-                href={`${GITHUB}/tree/main/bench/sparsecount`}
+                href={repoPublic() ? repoLink("bench/sparsecount/") : undefined}
                 licence="Apache-2.0 for its own synthetic scenes and code. Its real scenes are FruitNeRF and keep the CC BY 4.0 credit above."
               >
                 SparseCount-Synth is procedural: it measures association and counting logic, not real-world accuracy (
-                <Ext href={`${BLOB}/docs/SPARSECOUNT_DATASHEET.md`}>datasheet</Ext>).
+                <RepoFile path="docs/SPARSECOUNT_DATASHEET.md">datasheet</RepoFile>).
               </Ref>
             </ol>
             <p className="text-sm">
               Also used: GroundingDINO for text-prompted detection (Apache-2.0). To cite CountOnce itself, use{" "}
-              <Ext href={`${BLOB}/CITATION.cff`}>CITATION.cff</Ext>.
+              <RepoFile path="CITATION.cff">CITATION.cff</RepoFile>.
             </p>
             <FruitNerfAttribution />
           </Section>
@@ -280,24 +298,35 @@ export default function About() {
             <ul className="grid gap-3">
               <li>
                 <span className="font-medium text-ink">Found a bug or a wrong number?</span>{" "}
-                <Ext href={`${ISSUES}/new`}>Open a GitHub issue</Ext> with the page, what you expected and what you saw.
-                Every number on this site traces to a committed file, so a report that names the figure is quick to check.
+                {repoPublic() ? <Ext href={repoLink("issues/new")}>Open a GitHub issue</Ext> : <>Send a message on <Ext href={LINKEDIN_URL}>LinkedIn</Ext></>}{" "}
+                with the page, what you expected and what you saw. Every number on this site traces to a committed file, so a
+                report that names the figure is quick to check.
               </li>
               <li>
-                <span className="font-medium text-ink">A question about the method or the results?</span> Search or ask in{" "}
-                <Ext href={ISSUES}>the issues</Ext>, or read <Ext href={`${BLOB}/docs/STATUS.md`}>docs/STATUS.md</Ext> for
-                what has and has not been run.
+                <span className="font-medium text-ink">A question about the method or the results?</span>{" "}
+                {repoPublic() ? (
+                  <>
+                    Search or ask in <Ext href={repoLink("issues")}>the issues</Ext>, or read{" "}
+                    <Ext href={repoLink("docs/STATUS.md")}>docs/STATUS.md</Ext> for what has and has not been run.
+                  </>
+                ) : (
+                  <>
+                    Read <Link href="/research" className="underline underline-offset-4">Research</Link> for what has and has
+                    not been run, or ask on <Ext href={LINKEDIN_URL}>LinkedIn</Ext>.
+                  </>
+                )}
               </li>
               <li>
                 <span className="font-medium text-ink">Anything else, or to collaborate?</span> Send a message on{" "}
-                <Ext href={LINKEDIN}>LinkedIn</Ext>.
+                <Ext href={LINKEDIN_URL}>LinkedIn</Ext>.
               </li>
               <li>
                 <span className="font-medium text-ink">Your data:</span> what is stored and for how long is on{" "}
                 <Link href="/privacy" className="underline underline-offset-4">
                   Privacy
                 </Link>
-                . To have a job removed, delete it from History, or ask in an issue without attaching any photos.
+                . To have a job removed, delete it from History, or {repoPublic() ? "ask in an issue" : "ask on LinkedIn"} without
+                attaching any photos.
               </li>
               <li>
                 <span className="font-medium text-ink">Is it up?</span> See{" "}

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { FruitNerfAttribution } from "@/components/attribution";
 import { DarkIntro, PageShell } from "@/components/chrome/site-chrome";
 import { ReplaySandbox } from "@/components/developers/replay-sandbox";
+import { RepoLink } from "@/components/repo-link";
 import { loadTraces } from "@/lib/developers/trace";
 
 export const metadata: Metadata = {
@@ -12,7 +13,6 @@ export const metadata: Metadata = {
     "Count objects from photos with the CountOnce API or the MCP server: quick start, limits and licences.",
 };
 
-const REPO = "https://github.com/shreev2703/countonce/blob/main";
 
 const CURL = `export COUNTONCE_API_URL=https://YOUR-COUNTONCE-API-HOST
 export COUNTONCE_API_KEY=co_live_REPLACE_ME
@@ -141,9 +141,9 @@ export default function Developers() {
             <p className="mt-3 text-sm text-muted-foreground">
               Longer captures can use sessions (<code>POST /v1/sessions</code>,
               then raw photo uploads, then finish). Full reference:{" "}
-              <a className="link" href={`${REPO}/docs/API.md`}>
+              <RepoLink inline className="link" path="docs/API.md">
                 docs/API.md
-              </a>{" "}
+              </RepoLink>{" "}
               and the{" "}
               <a className="link" href="/openapi.json">
                 OpenAPI schema
@@ -167,9 +167,9 @@ export default function Developers() {
             <Code label="Claude Desktop config">{MCP}</Code>
             <p className="mt-3 text-sm text-muted-foreground">
               Details and troubleshooting:{" "}
-              <a className="link" href={`${REPO}/docs/MCP.md`}>
+              <RepoLink inline className="link" path="docs/MCP.md">
                 docs/MCP.md
-              </a>
+              </RepoLink>
               . Errors come back as typed results (<code>ok: false</code>,{" "}
               <code>error.code</code>, a tip), so the model can correct itself.
             </p>
@@ -264,9 +264,9 @@ export default function Developers() {
               research and non-commercial use only. GroundingDINO, OWLv2, DINOv2
               and SAM 2 are Apache-2.0 as far as checked. The full table,
               including unverified entries, is in{" "}
-              <a className="link" href={`${REPO}/docs/MODEL_CARD.md`}>
+              <RepoLink inline className="link" path="docs/MODEL_CARD.md">
                 docs/MODEL_CARD.md
-              </a>
+              </RepoLink>
               ; see also{" "}
               <a className="link" href="/about#licences">
                 About

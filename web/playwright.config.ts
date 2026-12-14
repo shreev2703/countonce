@@ -13,6 +13,8 @@ export const webEnv = {
   COUNTONCE_AUTH_SECRET: SECRET,
   COUNTONCE_SESSION_SECRET: "e2e-session-secret-not-for-prod",
   COUNTONCE_DEV_AUTH: "1",
+  // Repo links render only for a public repository; e2e checks the linked state (unit tests cover private).
+  NEXT_PUBLIC_REPO_PUBLIC: "true",
 };
 
 export default defineConfig({
