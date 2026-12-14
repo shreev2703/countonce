@@ -1,0 +1,161 @@
+# Self-host the whole CountOnce stack on one Linux box (docs/SELF_HOSTING.md).
+#
+#   cp deploy/.env.selfhost.example deploy/.env      # then fill in the secrets
+#   docker compose -f deploy/docker-compose.selfhost.yml up -d --build
+#
+# Compose reads deploy/.env (the project directory is the folder of this file). Services:
+#
+#   web           Next.js site on :3000 (COUNTONCE_WEB_PORT); the only port meant for browsers
+#   api           FastAPI job store and uploads; published on 127.0.0.1 only (CLI, MCP, curl)
+#   worker        GPU queue worker (profile `gpu`): runs the pipeline on this box's NVIDIA GPU
+#   modal-runner  CPU queue worker (profile `modal`): sends each job to the Modal GPU endpoint
+#
+# Pick exactly one worker with COMPOSE_PROFILES in deploy/.env: `gpu` (default) or `modal`.
+# Without either, jobs stay `queued` and the site shows the paused-worker banner.
+#
+# State lives in two named volumes: `countonce-data` (/data: jobs.db, uploads/, outputs/) and
+# `countonce-hf-cache` (Hugging Face weights, downloaded on the worker's first job). The API and the
+# workers share /data, so with the default SQLite store everything stays on this machine.
+
+name: countonce
+
+x-api-env: &api-env
+  COUNTONCE_AUTH_SECRET: ${COUNTONCE_AUTH_SECRET:?set COUNTONCE_AUTH_SECRET in deploy/.env}
+  COUNTONCE_PG_URL: ${COUNTONCE_PG_URL:-}
+  COUNTONCE_STORAGE: ${COUNTONCE_STORAGE:-local}
+  COUNTONCE_STORAGE_DIR: ${COUNTONCE_STORAGE_DIR:-/data/storage}
+  COUNTONCE_STORAGE_SECRET: ${COUNTONCE_STORAGE_SECRET:-}
+  COUNTONCE_S3_BUCKET: ${COUNTONCE_S3_BUCKET:-}
+  COUNTONCE_S3_ENDPOINT_URL: ${COUNTONCE_S3_ENDPOINT_URL:-}
+  COUNTONCE_S3_REGION: ${COUNTONCE_S3_REGION:-}
+  COUNTONCE_S3_ACCESS_KEY_ID: ${COUNTONCE_S3_ACCESS_KEY_ID:-}
+  COUNTONCE_S3_SECRET_ACCESS_KEY: ${COUNTONCE_S3_SECRET_ACCESS_KEY:-}
+  COUNTONCE_S3_PREFIX: ${COUNTONCE_S3_PREFIX:-}
+  COUNTONCE_PUBLIC_URL: ${COUNTONCE_PUBLIC_URL:-}
+  COUNTONCE_SSE_MAX_S: ${COUNTONCE_SSE_MAX_S:-}
+  COUNTONCE_V1_MAX_PHOTOS: ${COUNTONCE_V1_MAX_PHOTOS:-}
+  COUNTONCE_V1_MIN_PHOTOS: ${COUNTONCE_V1_MIN_PHOTOS:-}
+  COUNTONCE_V1_MAX_PHOTO_BYTES: ${COUNTONCE_V1_MAX_PHOTO_BYTES:-}
+  COUNTONCE_V1_RATE_LIMIT_PER_MIN: ${COUNTONCE_V1_RATE_LIMIT_PER_MIN:-}
+  COUNTONCE_V1_DAILY_SPEND_CAP_USD: ${COUNTONCE_V1_DAILY_SPEND_CAP_USD:-}
+  COUNTONCE_V1_GLOBAL_DAILY_SPEND_CAP_USD: ${COUNTONCE_V1_GLOBAL_DAILY_SPEND_CAP_USD:-}
+  COUNTONCE_V1_USD_PER_JOB: ${COUNTONCE_V1_USD_PER_JOB:-}
+  COUNTONCE_V1_USD_PER_PHOTO: ${COUNTONCE_V1_USD_PER_PHOTO:-}
+
+x-worker-env: &worker-env
+  COUNTONCE_PG_URL: ${COUNTONCE_PG_URL:-}
+  COUNTONCE_STORAGE: ${COUNTONCE_STORAGE:-local}
+  COUNTONCE_STORAGE_DIR: ${COUNTONCE_STORAGE_DIR:-/data/storage}
+  COUNTONCE_STORAGE_SECRET: ${COUNTONCE_STORAGE_SECRET:-}
+  COUNTONCE_S3_BUCKET: ${COUNTONCE_S3_BUCKET:-}
+  COUNTONCE_S3_ENDPOINT_URL: ${COUNTONCE_S3_ENDPOINT_URL:-}
+  COUNTONCE_S3_REGION: ${COUNTONCE_S3_REGION:-}
+  COUNTONCE_S3_ACCESS_KEY_ID: ${COUNTONCE_S3_ACCESS_KEY_ID:-}
+  COUNTONCE_S3_SECRET_ACCESS_KEY: ${COUNTONCE_S3_SECRET_ACCESS_KEY:-}
+  COUNTONCE_S3_PREFIX: ${COUNTONCE_S3_PREFIX:-}
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    image: countonce-api:selfhost
+    command:
+      - serve-api
+      - --db=/data/jobs.db
+      - --store=${COUNTONCE_STORE:-sqlite}
+      - --host=0.0.0.0
+      - --port=8000
+    environment: *api-env
+    volumes:
+      - countonce-data:/data
+    ports:
+      # Loopback only: browsers reach the API through the web proxy, never directly.
+      - "127.0.0.1:${COUNTONCE_API_PORT:-8000}:8000"
+    restart: unless-stopped
+
+  worker:
+    profiles: [gpu]
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.worker
+    image: countonce-worker:selfhost
+    command:
+      - worker
+      - --db=/data/jobs.db
+      - --out=/data/outputs
+      - --store=${COUNTONCE_STORE:-sqlite}
+      - --retention-days=${COUNTONCE_RETENTION_DAYS:-30}
+    environment:
+      <<: *worker-env
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+    volumes:
+      - countonce-data:/data
+      - countonce-hf-cache:/models
+    depends_on:
+      api:
+        condition: service_healthy  # the API creates the job store schema first
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    # SIGTERM lets the current job finish; give it time before Docker kills the container.
+    stop_grace_period: 15m
+    restart: unless-stopped
+
+  modal-runner:
+    profiles: [modal]
+    image: countonce-api:selfhost  # CPU only: the Modal runner just POSTs photos to the endpoint
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    command:
+      - worker
+      - --db=/data/jobs.db
+      - --out=/data/outputs
+      - --store=${COUNTONCE_STORE:-sqlite}
+      - --runner=modal
+      - --retention-days=${COUNTONCE_RETENTION_DAYS:-30}
+    healthcheck:
+      disable: true  # the API image's HTTP check does not apply to a queue worker
+    environment:
+      <<: *worker-env
+      # Required for this profile; without it `countonce worker --runner modal` exits with an error.
+      COUNTONCE_MODAL_URL: ${COUNTONCE_MODAL_URL:-}
+      COUNTONCE_MODAL_TOKEN: ${COUNTONCE_MODAL_TOKEN:-}
+    volumes:
+      - countonce-data:/data
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ../web
+      dockerfile: ../deploy/Dockerfile.web
+      args:
+        NEXT_PUBLIC_UPLOADS_ENABLED: "1"
+        NEXT_PUBLIC_WORKER_URL: ""  # uploads go through the API queue, never browser -> GPU
+    image: countonce-web:selfhost
+    environment:
+      COUNTONCE_API_URL: http://api:8000
+      COUNTONCE_AUTH_SECRET: ${COUNTONCE_AUTH_SECRET:?set COUNTONCE_AUTH_SECRET in deploy/.env}
+      COUNTONCE_SESSION_SECRET: ${COUNTONCE_SESSION_SECRET:?set COUNTONCE_SESSION_SECRET (16+ characters) in deploy/.env}
+      COUNTONCE_PUBLIC_URL: ${COUNTONCE_PUBLIC_URL:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      COUNTONCE_DEV_AUTH: ${COUNTONCE_DEV_AUTH:-}
+    ports:
+      - "${COUNTONCE_WEB_BIND:-127.0.0.1}:${COUNTONCE_WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  countonce-data:
+  countonce-hf-cache:

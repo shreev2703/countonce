@@ -1,0 +1,36 @@
+# CountOnce web app (Next.js, web/) for self-hosting (docs/SELF_HOSTING.md).
+#
+#   docker build -f deploy/Dockerfile.web -t countonce-web web     (context is web/, not the repo root)
+#
+# The browser only talks to this app; /api/backend/* proxies to COUNTONCE_API_URL and adds the
+# signed-in user's API key from the encrypted session cookie, so the API needs no CORS and no public
+# port. Runtime variables (COUNTONCE_API_URL, COUNTONCE_AUTH_SECRET, COUNTONCE_SESSION_SECRET,
+# COUNTONCE_PUBLIC_URL, GOOGLE_*, COUNTONCE_DEV_AUTH) are read per request; NEXT_PUBLIC_* values are
+# inlined into the browser bundle, so they are build arguments.
+FROM node:22-slim
+
+# 1 = /new uploads through the self-hosted API and queue (the compose default).
+# Leave NEXT_PUBLIC_WORKER_URL empty unless the browser should call a Modal worker directly.
+ARG NEXT_PUBLIC_UPLOADS_ENABLED=1
+ARG NEXT_PUBLIC_WORKER_URL=
+ENV NEXT_PUBLIC_UPLOADS_ENABLED=$NEXT_PUBLIC_UPLOADS_ENABLED \
+    NEXT_PUBLIC_WORKER_URL=$NEXT_PUBLIC_WORKER_URL \
+    NEXT_TELEMETRY_DISABLED=1 \
+    NODE_ENV=production
+
+WORKDIR /app
+COPY package.json package-lock.json ./
+# Full install: the build needs the dev dependencies (TypeScript, Tailwind), and `next start` loads
+# next.config.ts, so the image keeps them rather than pruning.
+RUN npm ci --include=dev
+COPY . .
+# Without ../results in the context, the benchmark pages read the committed content/ copies.
+RUN npm run build \
+    && chown -R node:node /app/.next  # `next start` writes its runtime cache under .next/
+
+USER node
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD ["node", "-e", "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.status < 500 ? 0 : 1)).catch(() => process.exit(1))"]
+
+CMD ["npx", "next", "start", "-H", "0.0.0.0", "-p", "3000"]

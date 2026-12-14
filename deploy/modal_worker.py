@@ -1,6 +1,7 @@
 """CountOnce serverless GPU worker on Modal (scale-to-zero).
 
     modal deploy deploy/modal_worker.py
+    COUNTONCE_MODAL_GPU=A10G COUNTONCE_REQUIRE_TOKEN=1 modal deploy deploy/modal_worker.py
 
 POST JSON to the printed ``web`` URL (CORS-enabled; ``GET /health`` for a ping):
 
@@ -9,13 +10,33 @@ POST JSON to the printed ``web`` URL (CORS-enabled; ``GET /health`` for a ping):
 
 and receive the standard ``result.json`` payload (``CountResult.to_dict()``). Weights
 (facebook/VGGT-1B, IDEA-Research/grounding-dino-tiny) are cached in a Modal Volume so cold starts
-after the first one do not re-download them. See deploy/MODAL_DEPLOY.md.
+after the first one do not re-download them. See deploy/MODAL_DEPLOY.md and docs/SELF_HOSTING.md.
+
+Deploy-time settings (read by ``modal deploy`` on your machine, then fixed in the deployment):
+
+    COUNTONCE_MODAL_GPU          GPU class, default L4 (also A10G, T4; see GPU below)
+    COUNTONCE_MODAL_SCALEDOWN_S  idle seconds before a container stops, default 120
+    COUNTONCE_MAX_CONTAINERS     hard cap on parallel GPUs, default 3 (your worst-case spend rate)
+    COUNTONCE_MAX_CONCURRENT     jobs per container, default 2
+    COUNTONCE_MAX_FRAMES         photos per job, default 32
+    COUNTONCE_REQUIRE_TOKEN=1    require ``Authorization: Bearer <WORKER_TOKEN>``
+    COUNTONCE_ALLOWED_ORIGINS    CORS allow-list for browser callers
+
+Keeping the bill at $0 when idle: nothing here runs unless a request arrives (``min_containers=0``),
+and a container stops ``COUNTONCE_MODAL_SCALEDOWN_S`` after its last request, so an idle deployment
+costs nothing. To bound what an active one can cost, set a workspace spending limit in the Modal
+dashboard (Settings, Usage and Billing); at the limit Modal stops starting containers. Setting it
+to the plan's included monthly credit keeps the bill at $0, at the price of the endpoint going
+unavailable once the credit is used. ``COUNTONCE_MAX_CONTAINERS`` caps the spend *rate*
+(GPUs x hourly price); the spending limit caps the *total*. Check modal.com/pricing for the current
+included credit and per-GPU prices before relying on either number.
 """
 
 from __future__ import annotations
 
 import base64
 import binascii
+import hmac
 import ipaddress
 import os
 import socket
@@ -35,7 +56,11 @@ except ImportError:
 
 APP_NAME = "countonce-worker"
 HF_CACHE = "/root/.cache/huggingface"
-GPU = "L4"  # A10G also works; both fit VGGT-1B at the default 32-frame cap
+# GPU class (a Modal GPU string). L4 (24 GB) is the default and A10G (24 GB) the same size; both are
+# expected to fit VGGT-1B at the 32-frame cap. T4 (16 GB) is the cheapest but tighter: lower
+# COUNTONCE_MAX_FRAMES if it runs out of memory. None of these has been run on Modal yet.
+GPU = os.environ.get("COUNTONCE_MODAL_GPU", "L4")
+SCALEDOWN_S = int(os.environ.get("COUNTONCE_MODAL_SCALEDOWN_S", "120"))  # idle s before scale-to-0
 # Cost guardrails (E5). Every limit is enforced before the GPU is touched and fails with a typed
 # `GuardrailError` (HTTP status + stable `code`) so the web client can explain it.
 MAX_FRAMES = int(os.environ.get("COUNTONCE_MAX_FRAMES", "32"))  # hard per-job frame cap
@@ -48,13 +73,13 @@ MAX_PIXELS = 100_000_000  # decode-bomb guard, checked before the image is decod
 MAX_CONCURRENT_JOBS = int(os.environ.get("COUNTONCE_MAX_CONCURRENT", "2"))  # per container
 MAX_CONTAINERS = int(os.environ.get("COUNTONCE_MAX_CONTAINERS", "3"))  # cluster-wide GPU cap
 ASSOCS = ("v1", "v2")
-# Optional bearer token: `modal secret create countonce-worker-token WORKER_TOKEN=...` and deploy
-# with COUNTONCE_REQUIRE_TOKEN=1 (docs: deploy/MODAL_DEPLOY.md). Without it the endpoint is open.
-SECRETS = (
-    [modal.Secret.from_name("countonce-worker-token")]
-    if os.environ.get("COUNTONCE_REQUIRE_TOKEN") == "1"
-    else []
-)
+# Bearer token, the same `Authorization: Bearer <key>` scheme the web proxy and the API use:
+# `modal secret create countonce-worker-token WORKER_TOKEN=...` and deploy with
+# COUNTONCE_REQUIRE_TOKEN=1 (docs: deploy/MODAL_DEPLOY.md). Without it the endpoint is open, which
+# is only acceptable for a browser-direct demo with tight CORS and caps. With it, a deployment whose
+# secret lacks WORKER_TOKEN refuses every count (503) instead of silently running open.
+REQUIRE_TOKEN = os.environ.get("COUNTONCE_REQUIRE_TOKEN") == "1"
+SECRETS = [modal.Secret.from_name("countonce-worker-token")] if REQUIRE_TOKEN else []
 
 app = modal.App(APP_NAME)
 
@@ -81,6 +106,14 @@ image = (
     .env(
         {
             "HF_HOME": HF_CACHE,
+            "COUNTONCE_REQUIRE_TOKEN": "1" if REQUIRE_TOKEN else "0",
+            # The container re-imports this module; pin the deploy-time values so the in-container
+            # guardrails (frame cap, job slots) match what `modal deploy` registered.
+            "COUNTONCE_MODAL_GPU": GPU,
+            "COUNTONCE_MODAL_SCALEDOWN_S": str(SCALEDOWN_S),
+            "COUNTONCE_MAX_FRAMES": str(MAX_FRAMES),
+            "COUNTONCE_MAX_CONCURRENT": str(MAX_CONCURRENT_JOBS),
+            "COUNTONCE_MAX_CONTAINERS": str(MAX_CONTAINERS),
             "COUNTONCE_ALLOWED_ORIGINS": os.environ.get("COUNTONCE_ALLOWED_ORIGINS", ""),
             # E7: face/plate blur is on by default; set COUNTONCE_PRIVACY_BLUR=0 to opt out.
             "COUNTONCE_PRIVACY_BLUR": os.environ.get("COUNTONCE_PRIVACY_BLUR", "1"),
@@ -189,6 +222,23 @@ def materialize_inputs(payload: dict[str, Any], dest: Path) -> list[Path]:
     return paths
 
 
+def check_token(authorization: str | None) -> None:
+    """Enforce ``Authorization: Bearer <WORKER_TOKEN>`` when a token is configured (or required)."""
+    token = os.environ.get("WORKER_TOKEN", "")
+    if not token:
+        if os.environ.get("COUNTONCE_REQUIRE_TOKEN") == "1":
+            raise HTTPException(
+                status_code=503,
+                detail={
+                    "code": "token_not_configured",
+                    "message": "COUNTONCE_REQUIRE_TOKEN=1 but the secret has no WORKER_TOKEN",
+                },
+            )
+        return
+    if not hmac.compare_digest((authorization or "").encode(), f"Bearer {token}".encode()):
+        raise HTTPException(status_code=401, detail="missing or invalid bearer token")
+
+
 def count_payload(
     payload: Any, authorization: str | None, models: tuple[Any, Any]
 ) -> dict[str, Any]:
@@ -197,9 +247,7 @@ def count_payload(
     from countonce.ingest.privacy import upload_privacy_options
     from countonce.pipeline import run
 
-    token = os.environ.get("WORKER_TOKEN")
-    if token and authorization != f"Bearer {token}":
-        raise HTTPException(status_code=401, detail="missing or invalid bearer token")
+    check_token(authorization)
     if not isinstance(payload, dict):
         raise HTTPException(status_code=422, detail="body must be a JSON object")
     prompt = payload.get("prompt")
@@ -308,9 +356,10 @@ def build_app(get_models: Any) -> Any:
     gpu=GPU,
     volumes={HF_CACHE: hf_cache},
     secrets=SECRETS,
-    scaledown_window=120,  # seconds idle before scaling to zero
-    timeout=900,
-    max_containers=MAX_CONTAINERS,  # hard cap on parallel GPUs (cost ceiling)
+    min_containers=0,  # nothing stays warm: $0 while idle (raising this bills 24/7)
+    scaledown_window=SCALEDOWN_S,  # seconds idle before scaling to zero
+    timeout=900,  # per-request ceiling, so a stuck job cannot bill indefinitely
+    max_containers=MAX_CONTAINERS,  # hard cap on parallel GPUs (cost-rate ceiling)
 )
 @modal.concurrent(max_inputs=MAX_CONCURRENT_JOBS)
 class Worker:

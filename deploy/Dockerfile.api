@@ -1,0 +1,34 @@
+# CountOnce HTTP API (FastAPI) for self-hosting: CPU only, no torch (docs/SELF_HOSTING.md).
+#
+#   docker build -f deploy/Dockerfile.api -t countonce-api .     (from the repository root)
+#
+# Runs `countonce serve-api`: the routes the web proxy (web/src/app/api/backend/) forwards to
+# (/jobs, /uploads, /share, /auth/exchange, /me, open GET /health and /status) and the public /v1
+# API the MCP server calls. It only stores jobs, receives uploads and reports status; counting
+# happens in the GPU worker (deploy/Dockerfile.worker) or on Modal (`countonce worker --runner modal`
+# also runs in this image, since that runner only POSTs photos to the Modal endpoint).
+FROM python:3.11-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+# uid 10001 matches deploy/Dockerfile.worker, so both containers can write the shared /data volume.
+RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin countonce \
+    && mkdir -p /data \
+    && chown countonce:countonce /data
+
+WORKDIR /app
+COPY pyproject.toml README.md ./
+COPY countonce ./countonce
+# configs/uploads.yaml ships inside the package (countonce/configs), so no repo checkout is needed.
+RUN pip install ".[api,db,storage]"
+
+VOLUME ["/data"]
+USER countonce
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+
+ENTRYPOINT ["countonce"]
+CMD ["serve-api", "--db", "/data/jobs.db", "--host", "0.0.0.0", "--port", "8000"]

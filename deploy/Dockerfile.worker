@@ -1,0 +1,52 @@
+# CountOnce GPU queue worker for self-hosting (deploy/docker-compose.selfhost.yml, docs/SELF_HOSTING.md).
+#
+#   docker build -f deploy/Dockerfile.worker -t countonce-worker .     (from the repository root)
+#
+# Runs `countonce worker`: claims queued jobs from the job store the API writes (SQLite on the shared
+# /data volume, or Postgres via COUNTONCE_PG_URL), runs the default pipeline (Grounding DINO + VGGT,
+# assoc v2) on the GPU and stores result.json. Needs an NVIDIA GPU with a driver that supports
+# CUDA 12.8 (R570 or newer) and the NVIDIA Container Toolkit on the host.
+#
+# Weights are never baked in: Hugging Face downloads them on the first job into HF_HOME, which the
+# compose file mounts as the `hf-cache` volume, so later starts reuse them. VGGT-1B weights are
+# CC BY-NC 4.0 (non-commercial only); see docs/MODEL_CARD.md.
+#
+# Differences from docker/worker.Dockerfile: Ubuntu 24.04 (Python 3.12; the package needs >= 3.11,
+# Ubuntu 22.04 ships 3.10), a virtualenv instead of system pip, the db + storage extras so the same
+# image works against Postgres and S3/R2, and a persistent HF cache.
+FROM nvidia/cuda:12.8.1-cudnn-runtime-ubuntu24.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    VIRTUAL_ENV=/opt/venv \
+    PATH=/opt/venv/bin:$PATH \
+    HF_HOME=/models/hf \
+    PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        python3 python3-venv git ffmpeg libgl1 libglib2.0-0 ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# uid 10001 matches deploy/Dockerfile.api, so both containers can write the shared /data volume.
+RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin worker \
+    && mkdir -p /data /models/hf \
+    && chown -R worker:worker /data /models
+
+RUN python3 -m venv "$VIRTUAL_ENV" \
+    && pip install --upgrade pip \
+    && pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+
+WORKDIR /app
+COPY pyproject.toml README.md ./
+COPY countonce ./countonce
+# `worker` = everything the default gdino + vggt + v2 path imports (see pyproject.toml); torch and
+# torchvision are already satisfied by the cu128 wheels above.
+RUN pip install ".[worker,db,storage]"
+
+VOLUME ["/data", "/models"]
+USER worker
+
+ENTRYPOINT ["countonce"]
+CMD ["worker", "--db", "/data/jobs.db", "--out", "/data/outputs"]

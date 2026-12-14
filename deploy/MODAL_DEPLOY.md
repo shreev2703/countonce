@@ -52,7 +52,17 @@ modal secret create countonce-worker-token WORKER_TOKEN=<random string>
 COUNTONCE_REQUIRE_TOKEN=1 modal deploy deploy/modal_worker.py
 ```
 
-Callers then send `Authorization: Bearer <random string>`.
+Callers then send `Authorization: Bearer <random string>`. With `COUNTONCE_REQUIRE_TOKEN=1`, a secret that
+has no `WORKER_TOKEN` makes every count fail with 503 `token_not_configured` rather than leaving the endpoint
+open. The token is compared in constant time.
+
+## GPU class and a $0 budget cap
+
+`COUNTONCE_MODAL_GPU` picks the GPU at deploy time (default `L4`; `A10G` and `T4` also work as Modal GPU
+names), and `COUNTONCE_MODAL_SCALEDOWN_S` the idle window (default 120 s). These and the caps below are
+written into the container's environment, so the in-container limits match what was deployed. Nothing
+stays warm (`min_containers=0`). To cap the total bill, set a workspace spending limit in the Modal
+dashboard; at your plan's included credit, the bill stays at $0. Details: [SELF_HOSTING](../docs/SELF_HOSTING.md#3b-gpu-on-modal-0-while-idle).
 
 ## Not verified here
 
