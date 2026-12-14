@@ -396,6 +396,18 @@ def _all_frames_output(partial: Path, job: Any) -> Any:
     return None
 
 
+def _point_counts_only() -> None:
+    """Skip the count interval: this check reads only the point count.
+
+    ``pipeline.run`` takes the count from the configured associator before the sensitivity sweep,
+    and the sweep reuses that default cell without re-associating, so a one-cell grid leaves every
+    count unchanged and only makes ``low``/``high`` equal the count. It removes 40-60 s per run."""
+    import countonce.pipeline as pipeline
+
+    setattr(pipeline, "k_grid", lambda base, *a, **kw: [base])  # noqa: B010
+    setattr(pipeline, "threshold_grid", lambda base, *a, **kw: [base])  # noqa: B010
+
+
 def run(part: str, budget_min: float) -> int:
     """Resumable. Returns 0 when every run of ``part`` is ``ok`` (CSV renamed from .partial),
     3 when the time budget ran out first (call again), 1 on errored runs. The budget is checked
@@ -410,6 +422,7 @@ def run(part: str, budget_min: float) -> int:
         print(f"{final} is complete")
         return 0
     deadline = time.monotonic() + 60 * budget_min
+    _point_counts_only()
     cfg = bench_config(part, partial)
     scenes = _scenes(part, cfg)
     shared = _Shared()
