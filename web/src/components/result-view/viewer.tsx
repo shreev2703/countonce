@@ -71,7 +71,6 @@ export interface ViewerProps {
   highlightObject: number | null;
   selectedCamera: number | null;
   command: ViewCommand;
-  reducedMotion: boolean;
   /** Objects passing the photo scrubber and failure lens; null draws all of them. */
   visible: ReadonlySet<number> | null;
   /** Photos 0..photos-1 are in play (the scrubber). */
@@ -105,7 +104,7 @@ export interface ViewerProps {
   refusalsShown?: number;
   /** Brighten every camera node (the simulation's Capture beat). */
   camerasLit?: boolean;
-  /** Pulse the focused object's sightlines (the simulation's active step). Ignored under reduced motion. */
+  /** Pulse the focused object's sightlines (the simulation's active step). */
   pulseRays?: boolean;
   /** Stop rendering (the canvas is off screen). */
   paused?: boolean;
@@ -220,7 +219,6 @@ function Marker({
   active,
   selected,
   dimmed,
-  reducedMotion,
   merge,
   outlier,
   onSelect,
@@ -232,7 +230,6 @@ function Marker({
   active: boolean;
   selected: boolean;
   dimmed: boolean;
-  reducedMotion: boolean;
   onSelect: () => void;
   onHover: (on: boolean) => void;
 }) {
@@ -246,7 +243,7 @@ function Marker({
     const fade = Math.min(1, Math.max(0, (p - 0.4) / 0.6));
     ref.current.visible = fade > 0.02;
     if (mat.current) mat.current.opacity = base * fade;
-    const s = active && !reducedMotion ? 1 + 0.15 * Math.sin(clock.elapsedTime * 6) : 1;
+    const s = active ? 1 + 0.15 * Math.sin(clock.elapsedTime * 6) : 1;
     ref.current.scale.setScalar(s);
   });
   const color = selected ? SELECTED_COLOR : active ? ACTIVE_COLOR : baseColor(m, outlier);
@@ -678,7 +675,6 @@ function CameraRig({
   center,
   radius,
   frame,
-  reducedMotion,
   ghost,
   proof,
   establish,
@@ -692,7 +688,6 @@ function CameraRig({
   markers: MarkersDoc["markers"];
   center: Vec3;
   radius: number;
-  reducedMotion: boolean;
 }) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const controls = useThree((s) => s.controls) as unknown as OrbitControlsImpl | null;
@@ -765,7 +760,7 @@ function CameraRig({
     const f = flight.current;
     if (!f || !controls) return;
     // dt is capped so a stalled first frame does not skip the whole flight.
-    f.t = reducedMotion ? 1 : Math.min(1, f.t + Math.min(dt, 0.05) / FLIGHT_SECONDS);
+    f.t = Math.min(1, f.t + Math.min(dt, 0.05) / FLIGHT_SECONDS);
     const e = easeInOut(f.t);
     camera.position.lerpVectors(f.fromPos, f.pos, e);
     controls.target.lerpVectors(f.fromLook, f.look, e);
@@ -853,7 +848,6 @@ export default function Viewer(props: ViewerProps) {
           active={m.id === highlightObject}
           selected={m.id === selectedObject}
           dimmed={ghost !== null || ((highlightObject ?? selectedObject) !== null && m.id !== highlightObject && m.id !== selectedObject)}
-          reducedMotion={props.reducedMotion}
           merge={props.merge}
           outlier={props.outliers.has(m.id)}
           onSelect={() => props.onSelectObject(m.id)}
@@ -890,7 +884,7 @@ export default function Viewer(props: ViewerProps) {
             <CameraNode key={c.view} cam={c} size={est.ring.radius * 0.016} lit={props.camerasLit ?? false} onSelect={() => props.onSelectCamera(c.view)} />
           ),
         )}
-      {proof && <Sightlines proof={proof} cameras={cameras} refusals={refusalsShown} pulse={(props.pulseRays ?? false) && !props.reducedMotion} />}
+      {proof && <Sightlines proof={proof} cameras={cameras} refusals={refusalsShown} pulse={props.pulseRays ?? false} />}
       {ghost && cameras[0] && <GhostCamera ghost={ghost} like={cameras[0]} depth={frustumDepth} />}
       {!proof &&
         lineMarker &&
@@ -917,7 +911,6 @@ export default function Viewer(props: ViewerProps) {
         center={view.center}
         radius={view.radius}
         frame={frame}
-        reducedMotion={props.reducedMotion}
         ghost={ghost}
         proof={proof}
         establish={establish}

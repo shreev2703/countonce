@@ -108,61 +108,22 @@ for (const vp of VIEWPORTS) {
       expect(problems).toEqual([]);
     });
 
-    test("reduced motion: the poster only, no frames fetched, chips step the copy in place", async ({ page }) => {
+    test("reduced motion (Windows animation effects off) still gets the scroll film", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       const problems = watch(page);
       const frames: string[] = [];
-      page.on("request", (r) => /\/hero\/(frames-|hud\.json)/.test(r.url()) && frames.push(r.url()));
+      page.on("request", (r) => r.url().includes("/hero/frames-") && frames.push(r.url()));
       await page.goto("/");
-      const hero = page.getByTestId("hero");
-      await expect(hero).toHaveAttribute("data-film", "static");
-      await expect(page.getByTestId("hero-poster")).toBeVisible();
-      const parts = [hero.getByRole("heading", { level: 1 }), page.getByTestId("hero-motion-toggle"), page.getByTestId("hero-chips")];
-      const boxes = [];
-      for (const part of parts) {
-        await expect(part).toBeVisible();
-        boxes.push((await part.boundingBox())!);
-      }
-      for (const [i, a] of boxes.entries())
-        for (const b of boxes.slice(i + 1)) {
-          const hit = a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1;
-          expect(hit, JSON.stringify([a, b])).toBe(false);
-        }
-      await page.mouse.wheel(0, 400);
-      await page.getByTestId("hero-chips").getByRole("button", { name: /Merge/ }).click();
-      await expect(page.locator('[data-beat="2"]')).toBeVisible();
-      // Crossfade only: the incoming beat is never lifted.
-      const lift = await page.locator('[data-beat="2"]').evaluate((e) => getComputedStyle(e).transform);
-      expect(["none", "matrix(1, 0, 0, 1, 0, 0)"]).toContain(lift);
-      await page.waitForTimeout(1000);
-      expect(frames).toEqual([]);
-      await expect(page.getByTestId("hero-canvas")).not.toHaveAttribute("data-live", "true");
+      await scrollHero(page, 0.05);
+      await expect(page.getByTestId("hero-canvas")).toHaveAttribute("data-live", "true", { timeout: 15_000 });
+      await scrollHero(page, 0.62);
+      await expect(page.getByTestId("hero-chips").getByRole("button", { name: /Merge/ })).toHaveAttribute("aria-current", "step");
+      await expect.poll(() => frames.length, { timeout: 15_000 }).toBeGreaterThan(10);
       expect(await overflow(page)).toBe(0);
       expect(problems).toEqual([]);
     });
 
-    test("reduced motion: Play film opts into the scroll film, and Pause film goes back to the poster", async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      const problems = watch(page);
-      await page.goto("/");
-      const pill = page.getByTestId("hero-motion-toggle");
-      await expect(pill).toHaveText("Play film");
-      await pill.click();
-      await expect(page.getByTestId("hero")).toHaveAttribute("data-film", "scroll");
-      await scrollHero(page, 0.05);
-      await expect(page.getByTestId("hero-canvas")).toHaveAttribute("data-live", "true", { timeout: 15_000 });
-      await expect(page.getByTestId("hero-motion-toggle")).toHaveText("Pause film");
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await page.getByTestId("hero-motion-toggle").click();
-      await expect(page.getByTestId("hero")).toHaveAttribute("data-film", "static");
-      await page.getByTestId("hero-chips").getByRole("button", { name: /Explore/ }).click();
-      await expect(page.locator('[data-beat="3"]')).toBeVisible();
-      await expect(page.locator('[data-beat="0"]')).toBeHidden();
-      expect(await page.evaluate(() => window.scrollY)).toBe(0);
-      expect(problems).toEqual([]);
-    });
-
-    test("no motion pill without reduced motion, and no unused preloads from route prefetches", async ({ page }, info) => {
+    test("no unused preloads from route prefetches", async ({ page }, info) => {
       test.skip(info.project.name !== "desktop" || vp.width !== 1440, "one run is enough: prefetch hints do not depend on the viewport");
       await page.emulateMedia({ reducedMotion: "no-preference" });
       const warnings: string[] = [];
@@ -172,8 +133,6 @@ for (const vp of VIEWPORTS) {
         await page.mouse.wheel(0, 1200);
         await page.waitForTimeout(5000);
       }
-      await page.goto("/");
-      await expect(page.getByTestId("hero-motion-toggle")).toBeHidden();
       expect(warnings).toEqual([]);
     });
 

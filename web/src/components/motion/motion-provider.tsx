@@ -5,11 +5,11 @@ import type { ReactNode } from "react";
 
 const features = () => import("./features").then((m) => m.default);
 
-/** Loads the animation features after hydration and honours the visitor's reduced-motion setting. */
+/** Loads the animation features after hydration; animations play whatever the OS motion setting. */
 export function MotionProvider({ children }: { children: ReactNode }) {
   return (
     <LazyMotion features={features} strict>
-      <MotionConfig reducedMotion="user">{children}</MotionConfig>
+      <MotionConfig reducedMotion="never">{children}</MotionConfig>
     </LazyMotion>
   );
 }

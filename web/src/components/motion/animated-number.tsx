@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 
 const MS = 420;
 
-/** Tabular digits that roll to a new value. Writes the DOM directly; jumps under reduced motion. */
+/** Tabular digits that roll to a new value. Writes the DOM directly. */
 export function AnimatedNumber({ value, className, testId }: { value: number; className?: string; testId?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const shown = useRef(value);
@@ -16,7 +16,7 @@ export function AnimatedNumber({ value, className, testId }: { value: number; cl
       shown.current = n;
       el.textContent = String(Math.round(n));
     };
-    if (from === value || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return paint(value);
+    if (from === value) return paint(value);
     let raf = 0;
     const t0 = performance.now();
     const step = (now: number) => {

@@ -20,8 +20,7 @@
  * "Try it now" hands the scene over at once. The active chapter's sightlines and crops pulse.
  *
  * The canvas renders only near the viewport and takes pointer input only after "Try it now", so the
- * page keeps scrolling on every device. Reduced motion: no orbit, no pulse, and the tour opens on its
- * last step and only moves when a chapter is chosen.
+ * page keeps scrolling on every device. It plays the same whatever the OS animation setting.
  */
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
@@ -35,7 +34,6 @@ import type { StageData } from "@/lib/hero/stage";
 import { MergeProgress, rollingCount, type ViewMode } from "@/lib/result-view/merge";
 import { loadDemoPoints } from "@/lib/result-view/demo";
 import { MAX_POINTS_PHONE, objectLabel } from "@/lib/result-view/model";
-import { useMedia } from "@/lib/use-media";
 import { cn } from "@/lib/utils";
 
 const Viewer = dynamic(() => import("@/components/result-view/viewer"), {
@@ -92,10 +90,8 @@ export function ProofStage({
   const root = useRef<HTMLElement>(null);
   const [near, setNear] = useState(false);
   const [onScreen, setOnScreen] = useState(false);
-  const reduced = useMedia("(prefers-reduced-motion: reduce)");
   const [live, setLive] = useState(false);
   const [chapter, setChapter] = useState(0);
-  const [touring, setTouring] = useState(true);
   const [selected, setSelected] = useState<number | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const [mode, setMode] = useState<ViewMode>("sightings");
@@ -128,8 +124,7 @@ export function ProofStage({
 
   const run = useCallback((kind: ViewCommand["kind"], obj?: number) => setCommand((c) => ({ kind, id: obj, n: c.n + 1 })), []);
   const merged = data.picks.find((p) => p.kind === "merged") ?? data.picks[0];
-  /** Reduced motion opens the tour on its last chapter and holds there until one is chosen. */
-  const shown = reduced && touring ? CHAPTERS.length - 1 : chapter;
+  const shown = chapter;
 
   /** The chapter band the stage is in right now (read synchronously, so a click never races a frame). */
   const bandNow = useCallback(() => {
@@ -143,7 +138,7 @@ export function ProofStage({
 
   // The tour follows the scroll until "Try it now".
   useEffect(() => {
-    if (live || reduced) return;
+    if (live) return;
     let raf = 0;
     const read = () => {
       raf = 0;
@@ -151,7 +146,6 @@ export function ProofStage({
       if (heldIn.current !== null) {
         if (band === heldIn.current) return;
         heldIn.current = null;
-        setTouring(true);
       }
       setChapter((c) => (c === band ? c : band));
     };
@@ -166,38 +160,35 @@ export function ProofStage({
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, [live, reduced, bandNow]);
+  }, [live, bandNow]);
 
   // Each chapter's merge state: sightings apart, then collapsing into objects once the refused
   // sightline has been seen in Verify.
   useEffect(() => {
     if (live || !pts.data) return;
     if (shown === CHAPTERS.length - 1) {
-      const t = window.setTimeout(() => merge.animateTo(1, reduced, 1600), reduced ? 0 : 1800);
+      const t = window.setTimeout(() => merge.animateTo(1, false, 1600), 1800);
       return () => window.clearTimeout(t);
     }
-    merge.animateTo(0, reduced || merge.value === 0, 700);
-  }, [shown, live, pts.data, reduced, merge]);
+    merge.animateTo(0, merge.value === 0, 700);
+  }, [shown, live, pts.data, merge]);
 
   const pickChapter = (c: number) => {
     heldIn.current = bandNow();
-    setTouring(false);
     setChapter(c);
   };
 
   const tryNow = () => {
     setLive(true);
-    setTouring(false);
     setMode("merged");
     setCamera(null);
-    merge.animateTo(1, reduced, 900);
+    merge.animateTo(1, false, 900);
     setSelected(shown >= 2 && merged ? merged.id : (selected ?? merged?.id ?? null));
   };
   const replay = () => {
     heldIn.current = null;
     setLive(false);
-    setTouring(true);
-    setChapter(reduced ? 0 : bandNow());
+    setChapter(bandNow());
     setMode("sightings");
     setHover(null);
     setCamera(null);
@@ -210,7 +201,7 @@ export function ProofStage({
   }, []);
   const chooseMode = (next: ViewMode) => {
     setMode(next);
-    merge.animateTo(next === "merged" ? 1 : 0, reduced, 1100);
+    merge.animateTo(next === "merged" ? 1 : 0, false, 1100);
   };
 
   /** The tour focuses the merged pick from Triangulate on; after "Try it now" the visitor picks. */
@@ -287,7 +278,6 @@ export function ProofStage({
                   highlightObject={live ? (hover ?? focus) : focus}
                   selectedCamera={live ? camera : null}
                   command={command}
-                  reducedMotion={reduced}
                   visible={null}
                   photos={data.counts.photos}
                   proof={proof}
@@ -302,7 +292,7 @@ export function ProofStage({
                   onReady={() => undefined}
                   enableZoom={false}
                   interactive={live}
-                  autoRotate={!live && !reduced}
+                  autoRotate={!live}
                   camerasLit={!live && shown === 0}
                   refusalsShown={refusalsShown}
                   pulseRays={!live && shown >= 2}

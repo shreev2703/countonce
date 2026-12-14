@@ -26,14 +26,12 @@
  * illustration" and narrates the idea in one plain line per beat. Real-run numbers start in the
  * sections below, which show real pipeline output; the footer says what the film is.
  *
- * Reduced motion means the poster only: one still screen whose step chips switch beats in place,
- * with no frames fetched. A "Play film" toggle (kept in localStorage) opts back into the
- * scroll-scrubbed film, whose copy then crossfades instead of sliding.
+ * The film plays the same for every visitor, whatever the OS animation setting.
  *
  * As the film scrolls away, its copy and readout fade out before they reach the floating nav, so
  * hero text never runs under the nav links at any scroll position.
  */
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import manifest from "../../../public/hero/hero-manifest.json";
 
@@ -74,7 +72,6 @@ export const SEQUENCES = { desktop: seqOf(manifest.desktop), mobile: seqOf(manif
 const PORTRAIT = "(max-aspect-ratio: 1/1)";
 /** Phones: the light frame set, fetched only after the first scroll or touch. */
 export const PHONE = "(max-width: 639px)";
-const REDUCED = "(prefers-reduced-motion: reduce)";
 const HUD_URL = "/hero/hud.json";
 /** A 2x2 AVIF (ffmpeg libaom-av1, still picture): decodes only where AVIF is supported. */
 const AVIF_PROBE =
@@ -98,40 +95,6 @@ const KEEP_AHEAD = 12;
 const MAX_DPR = 1.5;
 const MAX_BACKING = 1600;
 export const STEPS = ["Capture", "Detect", "Merge", "Explore"] as const;
-/** localStorage key: "play" opts a reduced-motion visitor into the scroll-scrubbed film. */
-export const MOTION_KEY = "countonce:hero-film";
-const MOTION_EVENT = "countonce:hero-film";
-
-function readPlay(): boolean {
-  try {
-    return localStorage.getItem(MOTION_KEY) === "play";
-  } catch {
-    return false;
-  }
-}
-function writePlay(on: boolean) {
-  try {
-    if (on) localStorage.setItem(MOTION_KEY, "play");
-    else localStorage.removeItem(MOTION_KEY);
-  } catch {
-    // Storage can be blocked; the choice then lasts for this page view only.
-  }
-  window.dispatchEvent(new Event(MOTION_EVENT));
-}
-function subscribePlay(onChange: () => void) {
-  window.addEventListener(MOTION_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(MOTION_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
-function subscribeReduced(onChange: () => void) {
-  const m = window.matchMedia(REDUCED);
-  m.addEventListener("change", onChange);
-  return () => m.removeEventListener("change", onChange);
-}
-
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const smooth = (a: number, b: number, x: number) => {
   const t = clamp01((x - a) / (b - a));
@@ -212,14 +175,13 @@ export const beatOf = (p: number) => Math.min(BEATS - 1, Math.max(0, Math.floor(
 
 /**
  * Opacity and lift of beat `i` at progress `p`: one beat at a time, with a short dark gap between.
- * With `still` (reduced motion) the copy only crossfades.
  */
-export function beatState(i: number, p: number, still = false): { opacity: number; y: number } {
+export function beatState(i: number, p: number): { opacity: number; y: number } {
   const t = p * BEATS - i;
   const fadeIn = i === 0 ? 1 : smooth(0.02, 0.16, t);
   const fadeOut = i === BEATS - 1 ? 1 : 1 - smooth(0.84, 0.98, t);
   const opacity = Math.min(fadeIn, fadeOut);
-  const y = still ? 0 : (1 - fadeIn) * 16 - (1 - fadeOut) * 16;
+  const y = (1 - fadeIn) * 16 - (1 - fadeOut) * 16;
   return { opacity, y };
 }
 
@@ -334,12 +296,7 @@ export function CinemaHero({ stageHref }: { stageHref: string }) {
   const layer = useRef<HTMLDivElement>(null);
   const copy = useRef<HTMLDivElement>(null);
   const readout = useRef<HTMLDivElement>(null);
-  const jump = useRef<((p: number) => void) | null>(null);
   const [beat, setBeat] = useState(0);
-  const reduced = useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED).matches, () => false);
-  const play = useSyncExternalStore(subscribePlay, readPlay, () => false);
-  // Reduced motion: the poster only, unless the visitor opted into the film.
-  const still = reduced && !play;
 
   useEffect(() => {
     const el = canvas.current;
@@ -411,7 +368,6 @@ export function CinemaHero({ stageHref }: { stageHref: string }) {
     /** The reticle-track frame under drawn frame `i`. */
     const hudIndex = (i: number) => Math.min(i * seq.stride, Math.max(0, dets.length - 1));
     const progress = () => {
-      if (still) return current;
       const r = root.getBoundingClientRect();
       const run = root.offsetHeight - window.innerHeight;
       return run > 0 ? clamp01(-r.top / run) : 0;
@@ -604,7 +560,7 @@ export function CinemaHero({ stageHref }: { stageHref: string }) {
 
     const choreograph = (p: number) => {
       beats.forEach((b, i) => {
-        const { opacity, y } = beatState(i, p, reduced);
+        const { opacity, y } = beatState(i, p);
         const c = rootCache;
         write(b, c, `bo${i}`, "opacity", opacity.toFixed(3));
         write(b, c, `bt${i}`, "transform", `translate3d(0,${y.toFixed(1)}px,0)`);
@@ -630,7 +586,7 @@ export function CinemaHero({ stageHref }: { stageHref: string }) {
       const dt = last ? Math.min(4, (now - last) / (1000 / 60)) : 1;
       last = now;
       const before = frameIndex(current);
-      current = still ? target : damp(current, target, dt);
+      current = damp(current, target, dt);
       const at = frameIndex(current);
       if (at !== before) {
         direction = at > before ? 1 : -1;
@@ -649,10 +605,6 @@ export function CinemaHero({ stageHref }: { stageHref: string }) {
     }
     const onScroll = () => {
       target = progress();
-      wake();
-    };
-    jump.current = (p: number) => {
-      target = clamp01(p);
       wake();
     };
 
@@ -707,18 +659,16 @@ export function CinemaHero({ stageHref }: { stageHref: string }) {
       else idleTimer = setTimeout(arm, 200) as unknown as number;
     }
 
-    target = current = still ? 0 : progress();
+    target = current = progress();
     setup();
-    if (!still) {
-      window.addEventListener("scroll", onScroll, { passive: true });
-      // Phones wait for the visitor to scroll or touch; larger screens start once the page is idle.
-      // A page restored mid-scroll has already been scrolled, so it starts at once.
-      for (const t of triggers) window.addEventListener(t, arm, { passive: true });
-      if (window.scrollY > 0) arm();
-      else if (!phoneQ.matches) {
-        if (document.readyState === "complete") whenIdle();
-        else window.addEventListener("load", whenIdle);
-      }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    // Phones wait for the visitor to scroll or touch; larger screens start once the page is idle.
+    // A page restored mid-scroll has already been scrolled, so it starts at once.
+    for (const t of triggers) window.addEventListener(t, arm, { passive: true });
+    if (window.scrollY > 0) arm();
+    else if (!phoneQ.matches) {
+      if (document.readyState === "complete") whenIdle();
+      else window.addEventListener("load", whenIdle);
     }
     window.addEventListener("resize", resize);
     portraitQ.addEventListener("change", setup);
@@ -726,7 +676,6 @@ export function CinemaHero({ stageHref }: { stageHref: string }) {
     return () => {
       alive = false;
       disarm();
-      jump.current = null;
       cancelAnimationFrame(raf);
       for (const b of bitmaps) if (b && "close" in b) b.close();
       window.removeEventListener("scroll", onScroll);
@@ -735,7 +684,7 @@ export function CinemaHero({ stageHref }: { stageHref: string }) {
       phoneQ.removeEventListener("change", setup);
       el.dataset.live = "false";
     };
-  }, [still, reduced]);
+  }, []);
 
   /**
    * The film's exit: as the pinned screen scrolls away, its copy and readout fade out before their
@@ -790,32 +739,23 @@ export function CinemaHero({ stageHref }: { stageHref: string }) {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, [still]);
+  }, []);
 
-  /** Chips: scroll to the middle of a beat (its end, for the last), or switch in place when still. */
-  const goTo = useCallback(
-    (i: number) => {
-      const p = i === BEATS - 1 ? 1 : (i + 0.5) / BEATS;
-      if (still) {
-        jump.current?.(p);
-        return;
-      }
-      const root = track.current;
-      if (!root) return;
-      const run = root.offsetHeight - window.innerHeight;
-      const top = root.getBoundingClientRect().top + window.scrollY + run * p;
-      window.scrollTo({ top, behavior: reduced ? "instant" : "smooth" });
-    },
-    [still, reduced],
-  );
+  /** Chips: scroll to the middle of a beat (its end, for the last). */
+  const goTo = useCallback((i: number) => {
+    const p = i === BEATS - 1 ? 1 : (i + 0.5) / BEATS;
+    const root = track.current;
+    if (!root) return;
+    const run = root.offsetHeight - window.innerHeight;
+    const top = root.getBoundingClientRect().top + window.scrollY + run * p;
+    window.scrollTo({ top, behavior: "smooth" });
+  }, []);
 
 
   return (
     <section
       aria-label="Count it once"
       data-testid="hero"
-      data-film={still ? "static" : "scroll"}
-      data-motion-optin={play ? "true" : undefined}
       data-nav-theme="dark"
       data-nav-opener
       className="cinema theme-film relative"
@@ -917,18 +857,6 @@ export function CinemaHero({ stageHref }: { stageHref: string }) {
                   </button>
                 ))}
               </nav>
-              {reduced && (
-                <button
-                  type="button"
-                  onClick={() => writePlay(still)}
-                  className="cinema-pause"
-                  data-testid="hero-motion-toggle"
-                  aria-pressed={still}
-                  aria-controls="hero-film"
-                >
-                  {still ? "Play film" : "Pause film"}
-                </button>
-              )}
             </div>
           </div>
         </div>

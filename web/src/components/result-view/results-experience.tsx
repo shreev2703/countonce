@@ -53,10 +53,9 @@ const PHONE_QUERY = "(pointer: coarse), (max-width: 767px)";
  * Media queries are read here, in a client-only mount. Reading them in the page component made the
  * server value differ on phones, which forced a second synchronous render during hydration.
  */
-function LiveViewer(props: Omit<ComponentProps<typeof Viewer>, "maxPoints" | "reducedMotion">) {
+function LiveViewer(props: Omit<ComponentProps<typeof Viewer>, "maxPoints">) {
   const phone = useMedia(PHONE_QUERY);
-  const reducedMotion = useMedia("(prefers-reduced-motion: reduce)");
-  return <Viewer {...props} maxPoints={phone ? MAX_POINTS_PHONE : MAX_POINTS_DESKTOP} reducedMotion={reducedMotion} />;
+  return <Viewer {...props} maxPoints={phone ? MAX_POINTS_PHONE : MAX_POINTS_DESKTOP} />;
 }
 
 const TABS = ["Explain", "Warnings"] as const;
@@ -128,14 +127,13 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
     },
     [scene],
   );
-  const reducedMotion = useMedia("(prefers-reduced-motion: reduce)");
   const chooseMode = useCallback(
     (next: ViewMode) => {
       setMode(next);
       setView3d(true);
-      merge.animateTo(next === "merged" ? 1 : 0, reducedMotion);
+      merge.animateTo(next === "merged" ? 1 : 0, false);
     },
-    [merge, reducedMotion],
+    [merge],
   );
   const rejected = useMemo(() => detections.filter((d) => d.status === "rejected"), [detections]);
   const ids = useMemo(() => scene.markers.markers.map((m) => m.id), [scene]);
@@ -389,7 +387,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                     data-testid="camera-photo"
                     src={`${scene.base}/thumbs/${camPhoto}.jpg`}
                     alt={`What photo ${(selectedCamera ?? 0) + 1} saw`}
-                    className="pointer-events-none absolute inset-0 h-full w-full object-contain opacity-60 transition-opacity duration-500 motion-reduce:transition-none [image-rendering:pixelated]"
+                    className="pointer-events-none absolute inset-0 h-full w-full object-contain opacity-60 transition-opacity duration-500 [image-rendering:pixelated]"
                   />
                 )}
               </div>
@@ -401,7 +399,7 @@ export function ResultsExperience({ scene }: { scene: DemoScene }) {
                 aria-hidden={!photoCam}
                 inert={!photoCam}
                 className={cn(
-                  "absolute inset-0 z-20 flex flex-col bg-ground transition-opacity duration-300 motion-reduce:transition-none",
+                  "absolute inset-0 z-20 flex flex-col bg-ground transition-opacity duration-300",
                   photoCam ? "opacity-100" : "pointer-events-none opacity-0",
                 )}
               >

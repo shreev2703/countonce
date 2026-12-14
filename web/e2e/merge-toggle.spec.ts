@@ -28,8 +28,9 @@ test.describe("2D/3D toggle", () => {
     });
   }
 
-  test("counter rolls through intermediate values, taking about 900 ms", async ({ page }, info) => {
+  for (const motion of ["no-preference", "reduce"] as const) test(`counter rolls through intermediate values, taking about 900 ms (${motion})`, async ({ page }, info) => {
     test.skip(info.project.name !== "desktop");
+    await page.emulateMedia({ reducedMotion: motion });
     await open(page, "fruitnerf-tree-01");
     await page.getByTestId("mode-sightings").click();
     await expect(page.getByTestId("count")).toHaveText("171");
@@ -48,15 +49,6 @@ test.describe("2D/3D toggle", () => {
     expect(run.ms).toBeLessThan(1500);
     // A roll, not a jump. The frame count is bounded by software WebGL (SwiftShader) here, not by the animation.
     expect(run.seen.length).toBeGreaterThan(3);
-  });
-
-  test("reduced motion jumps instantly", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await open(page, "fruitnerf-tree-01");
-    await page.getByTestId("mode-sightings").click();
-    await expect(page.getByTestId("count")).toHaveText("171", { timeout: 200 });
-    await page.getByTestId("mode-merged").click();
-    await expect(page.getByTestId("count")).toHaveText("156", { timeout: 200 });
   });
 
   test("no frame drops below 30 fps while merging (desktop trace)", async ({ page, browser }, info) => {

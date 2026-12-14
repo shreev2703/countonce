@@ -218,14 +218,10 @@ body {
   outline-offset: 2px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
+/*
+ * Motion is the same for every visitor: the site does not branch on prefers-reduced-motion (which
+ * Windows' "Animation effects" switch and similar OS settings report).
+ */
 
 /*
  * Categorical chart slots. On the sheet: CountOnce's own series in marker red, the rest in
@@ -777,21 +773,6 @@ table.tabular thead th {
 .cinema-chip[data-active="true"] .cinema-chip-label {
   display: inline;
 }
-.cinema-pause {
-  height: 1.875rem;
-  border: 1px solid rgb(255 255 255 / 0.2);
-  border-radius: 999px;
-  padding: 0 0.75rem;
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
-  font-size: 0.625rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgb(244 246 250 / 0.82);
-}
-.cinema-pause:hover {
-  border-color: rgb(255 255 255 / 0.4);
-  color: #ffffff;
-}
 /* The dark film hands off to the light page over ~38vh, not at a hard edge. */
 .cinema-handoff {
   height: 38vh;
@@ -848,37 +829,13 @@ table.tabular thead th {
   }
 }
 
-/* Still (reduced motion, unless the visitor chose Play film): the poster on one screen, chips switch
-   beats in place. The media query gives the still layout from first paint, before any script runs. */
-.cinema[data-film="static"] .cinema-track {
-  height: auto;
-}
-.cinema[data-film="static"] .cinema-sticky {
-  position: relative;
-}
-.cinema[data-film="static"] .cinema-reticles {
-  display: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .cinema:not([data-motion-optin="true"]) .cinema-track {
-    height: auto;
-  }
-  .cinema:not([data-motion-optin="true"]) .cinema-sticky {
-    position: relative;
-  }
-  .cinema:not([data-motion-optin="true"]) .cinema-reticles {
-    display: none;
-  }
-}
 
 /* Sections lift into place as they enter the viewport. Transform only, so text is never faded out. */
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .reveal {
-      animation: rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 35%;
-    }
+  .reveal {
+    animation: rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
   }
 }
 
@@ -1134,15 +1091,6 @@ table.tabular thead th {
     box-shadow:
       0 0 0 2px var(--tw-ring-color),
       0 0 16px var(--tw-ring-color);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .stage-caption,
-  .stage-crop-pulse {
-    animation: none;
-  }
-  .stage-chapters::after {
-    transition: none;
   }
 }
 .stage-readout {
@@ -1562,11 +1510,6 @@ table.tabular thead th {
     gap: 1.75rem;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .site-wordmark-mark {
-    transition: none;
-  }
-}
 
 /* Dark page opener with a short, deliberate hand-off into the light page (not a tall dead band). */
 .dark-intro {
@@ -1647,11 +1590,6 @@ table.tabular thead th {
   width: 100%;
   height: auto;
   overflow: visible;
-}
-@media (prefers-reduced-motion: reduce) {
-  .site-footer-light {
-    display: none;
-  }
 }
 
 /* Editorial pieces on the light ground: mono section indices and hairline-ruled statements. */
@@ -1775,12 +1713,6 @@ table.tabular thead th {
 }
 .research-part + .research-part {
   border-top: 1px solid var(--hairline);
-}
-@media (prefers-reduced-motion: reduce) {
-  .jumpbar,
-  .jumpbar-link {
-    transition: none;
-  }
 }
 
 /* Phones: one HUD row; the example picks scroll sideways (with a fade) so the readout above stays clear. */

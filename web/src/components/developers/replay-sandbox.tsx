@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 
 import { MotionProvider } from "@/components/motion/motion-provider";
 import type { Trace } from "@/lib/developers/trace";
-import { useMedia } from "@/lib/use-media";
 import { cn } from "@/lib/utils";
 
 const STEP_MS = 1100;
@@ -22,7 +21,6 @@ export function ReplaySandbox({ traces }: { traces: Trace[] }) {
   const [at, setAt] = useState(-1);
   const [playing, setPlaying] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
-  const reduced = useMedia("(prefers-reduced-motion: reduce)");
 
   useEffect(() => {
     if (!playing || at >= last) return;
@@ -35,10 +33,6 @@ export function ReplaySandbox({ traces }: { traces: Trace[] }) {
 
   const run = () => {
     setPicked(null);
-    if (reduced) {
-      setAt(last);
-      return;
-    }
     setAt(-1);
     setPlaying(true);
   };

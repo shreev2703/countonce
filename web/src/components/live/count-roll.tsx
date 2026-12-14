@@ -2,11 +2,10 @@
 
 import { useEffect, useState } from "react";
 
-/** Counts up from 0 to `value` once when first shown; later changes (corrections) show directly. Reduced motion: no roll. */
+/** Counts up from 0 to `value` once when first shown; later changes (corrections) show directly. */
 export function CountRoll({ value, durationMs = 700, ...rest }: { value: number; durationMs?: number } & React.HTMLAttributes<HTMLParagraphElement> & { "data-testid"?: string }) {
   const [p, setP] = useState(1); // roll progress; 1 = finished
   useEffect(() => {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     let raf = 0;
     let t0 = 0;
     const tick = (now: number) => {

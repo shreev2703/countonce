@@ -35,7 +35,7 @@ export function sightingPlan(markers: MarkersDoc["markers"], detections: Detecti
 
 /**
  * Merge progress shared by the 3D viewer (reads `value` every frame) and the counter (subscribes).
- * Lives outside React state so a 900 ms tween never re-renders the page. Reduced motion jumps.
+ * Lives outside React state so a 900 ms tween never re-renders the page.
  */
 export class MergeProgress {
   value: number;
@@ -56,9 +56,10 @@ export class MergeProgress {
     this.listeners.forEach((fn) => fn(p));
   }
 
-  animateTo(target: number, reduced: boolean, ms = MERGE_MS) {
+  /** Ease to `target` over `ms`; `instant` sets it at once. */
+  animateTo(target: number, instant: boolean, ms = MERGE_MS) {
     cancelAnimationFrame(this.raf);
-    if (reduced || ms <= 0) return this.set(target);
+    if (instant || ms <= 0) return this.set(target);
     const from = this.value;
     const t0 = performance.now();
     const step = (now: number) => {

@@ -13,8 +13,7 @@
  *
  * Motion: the pointer writes a target; one requestAnimationFrame loop eases the light toward it and
  * fades it in or out, writing SVG attributes through refs (no React state per move), and sleeps
- * once settled. Under `prefers-reduced-motion: reduce` nothing is tracked and the plain debossed
- * metal is all that renders.
+ * once settled.
  */
 import { useEffect, useId, useRef } from "react";
 
@@ -46,7 +45,6 @@ export function FooterWordmark() {
     const grad = spot.current;
     const layer = light.current;
     if (!el || !root || !grad || !layer) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const s = { x: W / 2, y: H / 2, tx: W / 2, ty: H / 2, g: 0, tg: 0, raf: 0, fresh: true };
 
     const paint = () => {
@@ -94,26 +92,9 @@ export function FooterWordmark() {
       wake();
     };
 
-    let attached = false;
-    const sync = () => {
-      if (reduced.matches && attached) {
-        el.removeEventListener("pointermove", onMove);
-        el.removeEventListener("pointerleave", onLeave);
-        attached = false;
-        cancelAnimationFrame(s.raf);
-        s.raf = 0;
-        s.g = s.tg = 0;
-        paint();
-      } else if (!reduced.matches && !attached) {
-        el.addEventListener("pointermove", onMove, { passive: true });
-        el.addEventListener("pointerleave", onLeave, { passive: true });
-        attached = true;
-      }
-    };
-    sync();
-    reduced.addEventListener("change", sync);
+    el.addEventListener("pointermove", onMove, { passive: true });
+    el.addEventListener("pointerleave", onLeave, { passive: true });
     return () => {
-      reduced.removeEventListener("change", sync);
       el.removeEventListener("pointermove", onMove);
       el.removeEventListener("pointerleave", onLeave);
       cancelAnimationFrame(s.raf);

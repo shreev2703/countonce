@@ -24,10 +24,8 @@ describe("beatState", () => {
     for (let p = 0; p <= 1; p += 0.0025) expect(visible(p).length).toBeLessThanOrEqual(1);
   });
 
-  it("only lifts the copy when motion is allowed", () => {
+  it("lifts the incoming copy as it fades in, and maps progress to beats", () => {
     expect(beatState(1, 0.26).y).not.toBe(0);
-    expect(beatState(1, 0.26, true).y).toBe(0);
-    expect(beatState(1, 0.26, true).opacity).toBeCloseTo(beatState(1, 0.26).opacity, 9);
     expect([0, 0.3, 0.55, 0.8, 1].map(beatOf)).toEqual([0, 1, 2, 3, 3]);
   });
 
