@@ -1,0 +1,39 @@
+# Q4 oracle check: v4 and v6 given true boxes. PRE-REGISTERED 2026-12-14 in docs/REPORT.md
+# ("Pre-registration: Q4 oracle check, v4 and v6 with true boxes"), committed before any run row.
+# Supersedes the unrun v4-only plan in docs/ORACLE_EXPERIMENT.md (adds v6 and k = 10, 20 on Synth).
+# Nothing is tuned here: every setting is copied from an earlier frozen protocol, named per line.
+# Do not edit after the first run row is written. Run: python -m bench.oracle {render,apple-boxes,run,report}
+protocol: oracle_q4
+frozen_before_run: true
+out_dir: results/oracle
+
+synth:                              # primary: exact instance masks
+  split: val                        # 77 scenes; the test split is not read
+  render_views: 20                  # same scenes and 120 deg arc as the 6-view renders, 20 views
+  views: [3, 5, 10, 20]
+  random_samples: 1                 # random0 + even (as the v6 LOSO protocol); 77 scenes carry the power
+  even_sample: true                 # k = 20 is all 20 frames: both samples are one frame set, run once
+  seed: 0
+  frozen: configs/sparsecount/detector_frozen.yaml   # real-detector prompt, threshold 0.05, dedup 0.0, v4 cell
+  oracle_boxes: {source: ids, targets_only: true, min_px: 4, scale: 4}   # = bench.sparsecount_synth._gt_boxes
+  v6_cell: e0.25_s1                 # modal v6 LOSO fold cell (results/ablate_v6_full/loso_folds.csv), as E4 did for v4
+  arms: [co_v4_vggt_realdet, co_v4_vggt_oracle, co_v6_vggt_oracle,
+         sum_oracle, max_oracle, median_oracle, sum_realdet, max_realdet, median_realdet]
+
+apple:                              # secondary: the one FruitNeRF synthetic tree with validated per-fruit truth
+  scene: fruitnerf_synth_apple
+  views: [3, 5, 10, 20]
+  random_samples: 3
+  even_sample: true
+  seed: 0
+  v4_settings: configs/pivot_a_v4.yaml        # fixed + folds.fruitnerf_synth_apple (e0.25_s1)
+  v6_settings: configs/ablate_v6_full.yaml    # fixed + LOSO cell for apple (e0.25_s0, results/ablate_v6_full/loso_folds.csv)
+  truth: results/k20_diagnosis/gt_fruits_apple.npz   # bench.k20_truth rebuild (287 centres; known count 283)
+  oracle_boxes: {visible: semantics_mask_near_centre_and_not_behind_a_nearer_fruit, box: projected_sphere}
+  arms: [co_v4_vggt_oracle, co_v6_vggt_oracle, sum_oracle, max_oracle, median_oracle]
+  real_rows:                        # reused, not re-run
+    co_v4_vggt_realdet: results/pivot_a_v4/v4_runs.csv
+    co_v6_vggt_realdet: results/pivot_a_v6_full/v6_full_runs.csv
+    baselines_realdet: results/pivot_a_v4/sweep.csv
+
+bootstrap: {resamples: 10000, seed: 0, level: 0.95}   # over scenes, paired

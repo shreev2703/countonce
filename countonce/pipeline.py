@@ -218,6 +218,10 @@ def _build_base_detector(config: Config) -> Detector:
         from countonce.detect.color_blob import ColorBlobDetector
 
         return ColorBlobDetector(**config.detector_options)
+    if config.detector == "oracle":  # evaluation only: true boxes from a file (bench.oracle)
+        from countonce.detect.oracle import OracleDetector
+
+        return OracleDetector(**config.detector_options)
     raise NotImplementedError(f"detector {config.detector!r} is not implemented yet")
 
 

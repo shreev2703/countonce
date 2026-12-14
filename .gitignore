@@ -54,6 +54,16 @@ results/pivot_a_v4/*
 !results/pivot_a_v4/before_after.csv
 !results/pivot_a_v4/cost.csv
 !results/pivot_a_v4/apple_merges.csv
+!results/oracle/
+results/oracle/*
+!results/oracle/synth_runs.csv
+!results/oracle/apple_runs.csv
+!results/oracle/summary.csv
+!results/oracle/paired.csv
+!results/oracle/per_scene.csv
+!results/oracle/finding.json
+!results/oracle/oracle_boxes_audit.csv
+!results/oracle/oracle_error_vs_k.png
 !results/match_v3_real/
 results/match_v3_real/*
 !results/match_v3_real/v3_runs.csv

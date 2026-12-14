@@ -3,7 +3,12 @@
 **Question.** If CountOnce v4 gets the *true* boxes, does it count well? If it does, the 3D method
 works and the detector is the bottleneck. If it does not, association still needs work.
 
-**Status.** Not run. The decision rule is in `docs/REPORT.md` ("Pre-registration: oracle-detection
+**Status (2026-12-14).** Superseded before any run by the Q4 registration in `docs/REPORT.md`
+("Pre-registration: Q4 oracle check, v4 and v6 with true boxes"), which adds v6 and k = 10, 20 on
+Synth (20-view re-render). It runs through `bench/oracle.py` and `configs/oracle.yaml`; the
+`oracle` detector is `countonce/detect/oracle.py`. The plan below is kept as first written.
+
+**Original status.** Not run. The decision rule is in `docs/REPORT.md` ("Pre-registration: oracle-detection
 check") and was written before any run. This file has the config, the code it needs and the exact
 commands. Queue it only after `gpuq` has finished. Related: [REPORT](REPORT.md),
 [K20_DIAGNOSIS](K20_DIAGNOSIS.md), [GATES](GATES.md).

@@ -674,7 +674,11 @@ Checkpoint v002 (the E7 seed-0 model, trained on SparseCount-Synth only) was run
 
 Caveats: 9 trees from one dataset, so the CIs are wide; the training distribution is synthetic and cleaner than a real detector's output. This is real-data evidence for gate G4, not the G4 decision, which needs the owner's own captures (H1). Files: `results/match_v3_real/{v3_runs.csv,v3_vs_v2_v4_by_k.csv,finding.json}`. The SparseCount-Synth test-split submission (`countonce-v3`, the task's `baseline-v3`) is now in the E4 table above: MAPE 432% [325, 550] on 79 scenes, about equal to Sum, so v3 merges almost nothing on real detector output there either.
 
-## Pre-registration: oracle-detection check (not run)
+## Pre-registration: oracle-detection check (not run; superseded)
+
+*Superseded on 2026-12-14, before any run, by "Pre-registration: Q4 oracle check, v4 and v6 with true
+boxes" below, which adds v6 and k = 10, 20 on Synth. Kept as written.*
+<!-- protocol change only, no result: configs/oracle.yaml -->
 
 Written 2026-12-13, before any oracle-box run. Config, prerequisites and commands are in
 `docs/ORACLE_EXPERIMENT.md`. The question: with true boxes and the same VGGT reconstruction, does v4
@@ -712,6 +716,81 @@ Outcomes:
 Limits written in advance: the apple tree is one scene, and its boxes come from rebuilt fruit
 centres, not instance masks. Synth renders are 96 px primitives. The outcome does not decide Gate
 G-A, which is defined on real detections.
+
+## Pre-registration: Q4 oracle check, v4 and v6 with true boxes
+
+Written 2026-12-14 and committed before any evaluated run. Only inputs exist so far: the re-rendered
+frames, the true-box files and their audit (`results/oracle/oracle_boxes_audit.csv`), plus a
+plumbing and timing test on two SparseCount-Synth **train** scenes (not part of this check) whose
+counts were not read. Config: `configs/oracle.yaml`. Code: `bench/oracle.py`,
+`countonce/detect/oracle.py` (true boxes served through the normal pipeline, so the true-box arm and
+the real-detector arm share the same cached VGGT reconstruction of the same frames). Nothing is tuned.
+<!-- protocol parameters, not results: configs/oracle.yaml, results/oracle/oracle_boxes_audit.csv -->
+
+**Question.** Given true boxes and VGGT geometry, does CountOnce count well? If yes, merging works and
+the detector is the bottleneck. If no, merging still needs work before a better detector can help.
+
+**Data.**
+- *SparseCount-Synth validation, primary.* The 77 val scenes, re-rendered with 20 views on the same
+  120 degree arc (`synth.sparsecount.render_scene` with `views: 20`; same scene, lighting and arc
+  end points; the first and last views are byte-identical to the 6-view renders, checked for every
+  scene). This makes k = 10 and 20 possible; the 6-view renders stop at k = 6. True boxes use the E4
+  rule (`bench.sparsecount_synth._gt_boxes`): every target id with at least 4 visible pixels in the
+  exact instance mask, box = min/max of its pixels, x4 for the upscaled detector input. Distractors
+  and occluders are never boxed. k = 3, 5, 10, 20; view samples even + random0 (seed 0). At k = 20
+  both samples are all 20 frames, so that run is done once and recorded for both. The test split is
+  not read.
+- *FruitNeRF synthetic apple, secondary.* The Zenodo extract has **no instance masks** (only binary
+  fruit masks, 25 of 300 views), so "true boxes from instance masks" cannot be built for any
+  FruitNeRF tree. The apple tree is the one scene with validated per-fruit truth: 287 fruit centres
+  rebuilt from the binary masks and true poses (`bench.k20_truth`; known count 283). A fruit is boxed
+  in a view when the fruit mask is set within max(3, r/2) px of its projected centre and no nearer
+  fruit's projected disc covers that centre; the box is the projected sphere. k = 3, 5, 10, 20 with
+  the Pivot A samples (random0-2 + even). The other five synthetic trees (the rebuild recovers 72 of
+  250 pears) and the three real trees (hand counts only) have no per-fruit truth and are not run.
+<!-- protocol parameters, not results: configs/oracle.yaml -->
+
+**Arms.** v4 with true boxes; v6 (`v6_full` switches) with true boxes; Sum, Max and Median on the same
+true boxes. Real-detector arms: on Synth, v4 and Sum/Max/Median with the frozen E4 detector
+(GroundingDINO, threshold 0.05, dedup 0.0, `configs/sparsecount/detector_frozen.yaml`); on apple, the
+committed Pivot A rows are reused, not re-run (v4: `results/pivot_a_v4/v4_runs.csv`; v6:
+`results/pivot_a_v6_full/v6_full_runs.csv`; baselines: `results/pivot_a_v4/sweep.csv`). Settings:
+Synth v4 = the frozen E4 cell (e0.25_s1, from the FruitNeRF folds); Synth v6 = the modal v6 LOSO
+cell (e0.25_s1, `results/ablate_v6_full/loso_folds.csv`); apple v4 and v6 = apple's own LOSO cells
+(v4 e0.25_s1, v6 e0.25_s0), i.e. the settings of the reused real rows.
+<!-- protocol parameters, not results: configs/oracle.yaml -->
+
+**Metric.** Per scene, the absolute percentage count error averaged over its view samples; MAPE =
+the mean over scenes, in points. 95% CIs: paired percentile bootstrap over scenes, 10,000 resamples,
+seed 0. Apple is one scene: no CI.
+<!-- protocol parameters, not results: configs/oracle.yaml -->
+
+**Criteria, fixed now.** v4 (the shipped method) decides the outcome.
+
+- **O1 (beats the per-photo baselines given true boxes).** Synth, at each of k = 5, 10 and 20:
+  v4-true MAPE is below Max-true and below Sum-true, and each paired CI of the difference lies
+  below 0.
+- **O2 (error stops rising with more photos).** Synth: v4-true MAPE(k=20) <= MAPE(k=10) + 5 points
+  and MAPE(k=10) <= MAPE(k=5) + 5 points. Apple: v4-true MAPE(k=20) <= MAPE(k=10) + 10 points (the
+  v5/v6 P1 tolerance).
+- **O3 (the detector is most of the error).** Synth k = 5: MAPE(v4 real) - MAPE(v4 true) >= 0.5 x
+  MAPE(v4 real).
+<!-- pre-registered thresholds, protocol parameters, not results: configs/oracle.yaml -->
+
+**Outcomes.**
+
+- **"Merging works, detection is the bottleneck"** = O1 and O2 and O3. Next: the detector (Q2, Q3).
+- **"Merging still needs work"** = O1 or O2 fails, whatever O3 says.
+- **Mixed** = O1 and O2 pass, O3 fails. Reported as it is; no other reading inside this registration.
+
+v6 is scored with O1 and O2 only (no real-detector v6 arm on Synth) and reported next to v4 as
+"works with true boxes" or "needs work". It changes nothing about v6's adoption (Q1: not adopted).
+
+**Limits written in advance.** Synth renders are 96 px primitives on one arc, so the 20 views are
+closer together than the 6; apple is one tree with rebuilt (not instance-mask) truth; true boxes
+remove false positives, misses and box jitter together, so O3 bounds the detector's share, it does
+not split it. The outcome does not decide Gate G-A, which is defined on real detections.
+<!-- decision rule only; no result yet -->
 
 ## Failure analysis
 
