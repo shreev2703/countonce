@@ -22,6 +22,16 @@ so this is descriptive, not a general claim. Details, per-tree and per-seed tabl
 **Live demo:** not hosted yet. To run the demo site locally, `cd web && npm ci && npm run dev`, then
 open <http://localhost:3000/demo/tiny> (synthetic scene, CPU stand-in outputs).
 
+## Three ways to use it
+
+| Mode | What you run | GPU |
+|---|---|---|
+| **Web showcase and 3D workbench** | `web/`: findings, research and precomputed scenes you can inspect object by object | none |
+| **Local Python CLI** | `countonce run` on your own photos or video ([Reproduce](#reproduce)) | yours (CPU stand-ins for the bundled scene) |
+| **Self-hosted REST and MCP API** | The full site with uploads, the `/v1` API and the MCP tool, via Docker on any Linux GPU box or a scale-to-zero Modal GPU that costs nothing while idle | yours, or Modal |
+
+Setup for all three, every environment variable and the cost caps: [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md).
+
 ## Example: five views, five red spheres
 
 Input photos. This is a **synthetic test scene** rendered by
@@ -248,7 +258,8 @@ scripts/deploy_vercel.sh
 With `VERCEL_TOKEN` exported (create one at vercel.com/account/tokens, optionally with
 `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`) it runs `vercel deploy --prod --yes`. Without a token it
 runs `vercel deploy --temporary`, a throwaway preview that needs no login. Requires the CLI:
-`npm i -g vercel`.
+`npm i -g vercel`. For uploads and the API without Vercel, see
+[docs/SELF_HOSTING.md](docs/SELF_HOSTING.md).
 
 ## Development
 

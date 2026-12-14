@@ -1,0 +1,11 @@
+# Used by BuildKit for deploy/Dockerfile.web (context: web/), in place of any web/.dockerignore.
+node_modules
+.next
+out
+coverage
+playwright-report
+test-results
+*.tsbuildinfo
+next-env.d.ts
+.env*
+public/hero/hero.prev.mp4

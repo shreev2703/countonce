@@ -1,0 +1,8 @@
+# Used by BuildKit for deploy/Dockerfile.api (context: repo root). The image copies only
+# pyproject.toml, README.md and countonce/, so everything else stays out of the build context.
+*
+!pyproject.toml
+!README.md
+!countonce
+**/__pycache__
+**/*.pyc
