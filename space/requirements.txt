@@ -1,5 +1,5 @@
 # Replay Space: no model, no GPU. Smoke-tested with gradio 6.33.0 (UI builds, /replay serves every
-# scene). gradio 4.44.0 fails to import with huggingface_hub 1.x, so do not pin back to 4.x.
+# scene). gradio 4.44.0 fails to import with huggingface_hub >= 1.0 (HfFolder was removed; 2.7.0 tested), so do not pin back to 4.x.
 # Pillow ships with gradio; listed for clarity.
 gradio>=6.0,<7
 pillow>=10
