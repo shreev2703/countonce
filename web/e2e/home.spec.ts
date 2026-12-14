@@ -45,7 +45,7 @@ test("proof stage: the chapters follow the scroll, the active step is marked, an
   const stage = page.getByTestId("proof-stage");
   const chapter = (n: number) => stage.getByTestId(`stage-chapter-${n}`);
   // On a pin-sized window (PIN_QUERY in proof-stage.tsx) wait for hydration to switch the tour to the runway mapping.
-  const pins = await page.evaluate(() => matchMedia("(min-width: 1024px) and (min-height: 680px) and (prefers-reduced-motion: no-preference)").matches);
+  const pins = await page.evaluate(() => matchMedia("(min-width: 1024px) and (min-height: 680px)").matches);
   await expect(page.getByTestId("stage-runway")).toHaveAttribute("data-pinned", pins ? "true" : "false");
   // Put the stage at a given scroll progress: runwayProgress when the stage pins, else stageProgress.
   const scrollTo = (p: number) =>

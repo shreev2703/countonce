@@ -841,7 +841,6 @@ table.tabular thead th {
   }
 }
 
-
 /* Sections lift into place as they enter the viewport. Transform only, so text is never faded out. */
 @supports (animation-timeline: view()) {
   .reveal {
