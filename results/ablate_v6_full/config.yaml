@@ -1,0 +1,116 @@
+protocol: v4_loso
+candidate: v6_full
+views:
+- 3
+- 5
+- 10
+- 20
+random_samples: 1
+even_sample: true
+seed: 0
+fixed:
+  assoc: v6
+  backbone: vggt
+  appearance_model: dinov2_vits14
+  v4_reproj_thr: 0.5
+  v4_merge_radius: 0.5
+  static_check: warn
+  v6_refine_poses: true
+  v6_gate_mode: noise
+  v6_robust: msac
+  v6_alpha: 0.01
+  v6_gate_cap: 1.0
+  v6_outlier_frac: 0.25
+  v6_attach_ejected: true
+grid:
+- name: e0.25_s0
+  v4_epi_thr: 0.25
+  v4_sim_weight: 0.0
+- name: e0.25_s0.5
+  v4_epi_thr: 0.25
+  v4_sim_weight: 0.5
+- name: e0.25_s1
+  v4_epi_thr: 0.25
+  v4_sim_weight: 1.0
+- name: e0.5_s0
+  v4_epi_thr: 0.5
+  v4_sim_weight: 0.0
+- name: e0.5_s0.5
+  v4_epi_thr: 0.5
+  v4_sim_weight: 0.5
+- name: e0.5_s1
+  v4_epi_thr: 0.5
+  v4_sim_weight: 1.0
+- name: e1_s0
+  v4_epi_thr: 1.0
+  v4_sim_weight: 0.0
+- name: e1_s0.5
+  v4_epi_thr: 1.0
+  v4_sim_weight: 0.5
+- name: e1_s1
+  v4_epi_thr: 1.0
+  v4_sim_weight: 1.0
+folds:
+  fruitnerf_real_tree_01:
+    cell: e0.25_s0.5
+    settings:
+      v4_epi_thr: 0.25
+      v4_sim_weight: 0.5
+    train_mape: 0.5835
+    heldout_mape: 0.4427
+  fruitnerf_real_tree_02:
+    cell: e0.25_s1
+    settings:
+      v4_epi_thr: 0.25
+      v4_sim_weight: 1.0
+    train_mape: 0.5472
+    heldout_mape: 0.7279
+  fruitnerf_real_tree_03:
+    cell: e0.25_s0.5
+    settings:
+      v4_epi_thr: 0.25
+      v4_sim_weight: 0.5
+    train_mape: 0.5871
+    heldout_mape: 0.4145
+  fruitnerf_synth_apple:
+    cell: e0.25_s0
+    settings:
+      v4_epi_thr: 0.25
+      v4_sim_weight: 0.0
+    train_mape: 0.5847
+    heldout_mape: 0.439
+  fruitnerf_synth_lemon:
+    cell: e0.5_s1
+    settings:
+      v4_epi_thr: 0.5
+      v4_sim_weight: 1.0
+    train_mape: 0.5871
+    heldout_mape: 0.4363
+  fruitnerf_synth_mango:
+    cell: e0.25_s1
+    settings:
+      v4_epi_thr: 0.25
+      v4_sim_weight: 1.0
+    train_mape: 0.5136
+    heldout_mape: 0.9961
+  fruitnerf_synth_peach:
+    cell: e0.25_s0.5
+    settings:
+      v4_epi_thr: 0.25
+      v4_sim_weight: 0.5
+    train_mape: 0.582
+    heldout_mape: 0.4548
+  fruitnerf_synth_pear:
+    cell: e0.25_s1
+    settings:
+      v4_epi_thr: 0.25
+      v4_sim_weight: 1.0
+    train_mape: 0.5923
+    heldout_mape: 0.367
+  fruitnerf_synth_plum:
+    cell: e0.25_s1
+    settings:
+      v4_epi_thr: 0.25
+      v4_sim_weight: 1.0
+    train_mape: 0.524
+    heldout_mape: 0.9128

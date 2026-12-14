@@ -1,0 +1,9 @@
+method,k,n_runs,pipeline_s_per_tree,associate_s_per_tree,peak_vram_mb_max
+co_v2_vggt,3,36,21.96,0.938,3754.8
+co_v2_vggt,5,36,29.18,1.323,4408.9
+co_v2_vggt,10,36,45.95,2.664,5526.7
+co_v2_vggt,20,36,77.57,5.685,6001.1
+co_v4_vggt,3,36,20.38,6.32,3754.8
+co_v4_vggt,5,36,41.4,5.904,4408.9
+co_v4_vggt,10,36,149.12,11.724,5526.7
+co_v4_vggt,20,36,539.92,24.807,6001.1
