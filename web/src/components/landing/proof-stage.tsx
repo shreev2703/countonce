@@ -16,7 +16,7 @@
  *
  * The chapters follow the page scroll (one passive scroll listener, read in a frame; React state
  * changes only when the chapter does). On a desktop-sized window the stage pins: it sits in a tall
- * runway with a sticky, full-height inner frame, so the scene stays put while the visitor scrolls
+ * runway with a sticky, near-full-height inner frame, so the scene stays put while the visitor scrolls
  * 01 to 04, each chapter given an equal stretch of scroll and a small dead zone at its edges, and the
  * page scrolls on past it after 04. Nothing captures the wheel: the runway is plain page height.
  * There a chapter click glides the page to that chapter's stretch, and "Skip" glides past the stage.
@@ -187,6 +187,7 @@ export function ProofStage({
       raf = 0;
       if (pinned) {
         const p = progressNow();
+        runway.current?.style.setProperty("--runway-p", p.toFixed(4));
         const g = glide.current;
         if (g) {
           const left = g.until - clock();

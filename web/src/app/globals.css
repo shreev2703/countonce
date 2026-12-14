@@ -1256,7 +1256,7 @@ table.tabular thead th {
 }
 /*
  * Pinned stage (keep this query in step with PIN_QUERY in proof-stage.tsx). The runway is plain page
- * height; the stage inside it is a sticky, full-window frame, so scrolling steps the four chapters
+ * height; the stage inside it is a sticky, near-full-window frame, so scrolling steps the four chapters
  * while the scene holds still, then the page carries on. The frame keeps the fixed header's height
  * clear at its top and fits heading, scene and controls in one window.
  */
@@ -1266,14 +1266,16 @@ table.tabular thead th {
 }
 @media (min-width: 1024px) and (min-height: 680px) {
   .stage-runway {
-    min-height: 340vh;
-    background: #06080c;
+    min-height: 300vh;
   }
+  /* A touch shorter than the window, rounded at the foot, so a strip of the page shows below and
+     the stage reads as one block on a longer page rather than the whole screen. */
   .stage-runway > .stage {
     position: sticky;
     top: 0;
     display: flex;
-    height: 100svh;
+    height: calc(100svh - 1.75rem);
+    border-radius: 0 0 1.25rem 1.25rem;
     flex-direction: column;
     scroll-margin-top: 0;
     padding-block: calc(3.25rem + 1.25rem) 1.25rem;
@@ -1315,6 +1317,21 @@ table.tabular thead th {
   }
   .stage-runway .stage-facts {
     padding-top: 0.75rem;
+  }
+  /* Hairline along the foot: how far through the four chapters the scroll is. */
+  .stage-runway > .stage::after {
+    content: "";
+    position: absolute;
+    left: 1.25rem;
+    bottom: 0;
+    height: 2px;
+    width: calc((100% - 2.5rem) * var(--runway-p, 0));
+    border-radius: 999px;
+    background: rgb(142 174 255 / 0.55);
+    pointer-events: none;
+  }
+  .stage-runway > .stage[data-live="true"]::after {
+    display: none;
   }
 }
 
