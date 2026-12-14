@@ -5,7 +5,11 @@ import { Card } from "@/components/ui/card";
 import { safeNext } from "@/lib/safe-next";
 import { devAuthEnabled, googleConfig } from "@/lib/server/config";
 
-export const metadata = { title: "Sign in · CountOnce" };
+export const metadata = {
+  title: "Sign in · CountOnce",
+  description: "Sign in to upload photos and keep a history of your counts.",
+  robots: { index: false },
+};
 export const dynamic = "force-dynamic";
 
 const ERRORS: Record<string, string> = {

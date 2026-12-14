@@ -15,7 +15,7 @@ Run 2026-12-12 on branch `overnight/20261211`, working tree at HEAD plus the B16
 | 9 | `ruff check .` / `ruff format --check .` | PASS (507 files formatted). |
 | 10 | `pytest -m "not slow and not gpu"` | 1503 passed, 25 skipped, 3 xfailed, **1 failed**: `tests/test_mypy_clean.py::test_mypy_countonce_clean` (pre-existing mypy errors, not touched by B16). |
 | 11 | `cd web && npm run build`, `tsc --noEmit` | PASS. Postbuild `check-no-todo`: 243 files clean. |
-| 12 | Visual QA (B16-final) | PASS. 11 pages x 2 viewports = 44/44: 0 console errors, no overflow, axe clean; Lighthouse 13 all >= 90 (perf 92-100, a11y 100, best-practices 96). One axe `landmark-unique` finding on `/benchmark` mobile fixed. Report: `docs/design-refs/qa-2026-12-12/README.md`. |
+| 12 | Visual QA (B16-final) | PASS. 11 pages x 2 viewports = 44/44: 0 console errors, no overflow, axe clean; Lighthouse 13 all >= 90 (perf 92-100, a11y 100, best-practices 96). One axe `landmark-unique` finding on `/benchmark` mobile fixed. Report: `docs/design-refs/qa-2026-12-12/README.md` (removed from the tree in `e6b593c`; read it with `git show e6b593c~1:docs/design-refs/qa-2026-12-12/README.md`). |
 
 ## Advisory
 - `CLAUDE.md` is untracked (guarded by `tests/test_repo_hygiene.py`). `.claude/settings.json` and hooks are tracked at HEAD: review for personal paths, and `git rm -r --cached .claude` if the repo goes public.

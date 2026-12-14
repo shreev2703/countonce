@@ -2,89 +2,109 @@
 
 [![CI](https://github.com/shreev2703/countonce/actions/workflows/ci.yml/badge.svg)](https://github.com/shreev2703/countonce/actions/workflows/ci.yml)
 
-Count objects in 3D from a few photos or a short video, without counting any object twice.
+CountOnce counts static objects from a handful of ordinary photos by placing every detection in one
+reconstructed 3D scene, so an object seen in several photos is counted once.
 
-**Status: research prototype. It is not yet accurate on real photos.** On held-out orchard trees the
-errors are large (table below), and the project's own "geometry beats simple baselines" gate was not
-met. What has and has not been run is listed per component in [docs/STATUS.md](docs/STATUS.md).
+**Live demo:** coming soon. Until then, run the site locally (below) or read the precomputed scenes
+in `web/public/demo/`.
 
-## Main finding (Pivot A)
+**Status: research prototype, not yet accurate on real photos.** Per-component evidence:
+[docs/STATUS.md](docs/STATUS.md).
 
-On 9 FruitNeRF scenes (6 synthetic, 3 real), CountOnce v2 (VGGT) beats the Max-per-photo baseline at k = 3, 5, 10 views (MAPE 56.3%, 54.4%, 62.1% vs 77.1%, 78.5%, 74.8%) but loses at k = 20 (174.3% vs 72.4%), so 3D association is not better than Max overall (86.8% vs 75.7% pooled over all runs). Tracking is the best of the five methods on the 3 real trees pooled (55.3% vs Max 68.9% and v2 90.4%), but not at k = 3 (90.3%) and not on the synthetic trees. The sample is small (6 synthetic and 3 real trees; scene-level 95% CI of the k=10 advantage includes 0),
-so this is descriptive, not a general claim. Details, per-tree and per-seed tables:
-[docs/REPORT.md](docs/REPORT.md#pivot-a-controlled-fruitnerf-sweep-f1).
+![The 3D workbench on FruitNeRF real apple tree 1: 156 apples counted from 12 photos, hand count 179](docs/assets/tree1_workbench.png)
 
-![Where 3D beats Max](docs/assets/pivot_a_where_3d_beats_max.png)
+*The workbench on a real tree (FruitNeRF tree 1, 12 photos). 171 detections are merged into 156
+apples against a hand count of 179. On the same photos, the per-photo Sum gives 178, which is
+closer. Photos: Meyer, Gilson, Schmid, Stamminger, FruitNeRF, CC BY 4.0.*
+<!-- web/public/demo/fruitnerf-tree-01/comparison.json, web/public/demo/fruitnerf-tree-01/result.json; screenshot docs/design-refs/master-2026-12-13/demo-fruitnerf-tree-01-object-1440x900.png, header cropped -->
 
-**v4 rerun (triangulated association, leave-one-scene-out).** v4 has MAPE 65.1% / 57.6% / 47.5% / 72.9% at k = 3, 5, 10, 20, against 56.3% / 54.4% / 62.1% / 174.3% for v2 and 77.1% / 78.5% / 74.8% / 72.4% for Max. It beats Max at k = 3, 5, 10 but not at k = 20, improves on v2 at k = 10 and 20 but not at k = 3, does not beat Sum at k = 3 or 5, and still over-counts the apple tree at k = 20 (MAPE 142%). The "engine works" gate is not met. Details: [docs/REPORT.md](docs/REPORT.md#pivot-a-v4-triangulated-association-leave-one-scene-out-a2).
-<!-- results/pivot_a_v4/finding.json, before_after.csv, per_tree.csv -->
+## Key result
 
-**Live demo:** not hosted yet. To run the demo site locally, `cd web && npm ci && npm run dev`, then
-open <http://localhost:3000/demo/tiny> (synthetic scene, CPU stand-in outputs).
+- **Depth, not cameras, broke the first version.** On the synthetic apple tree at 20 photos, giving
+  v2 the true cameras barely changes its count (1430 to 1404, for 283 fruit). Better depth raises
+  the share of true matches inside the merge gate from 19% to 89%.
+  <!-- results/k20_diagnosis/summary.csv: a_vggt, b_truepose, c_proxydepth at k=20 -->
+- **Triangulation fixed the collapse, not the problem.** On 9 FruitNeRF trees, v4 (triangulated
+  association) cuts MAPE from 62.1% to 47.5% at 10 photos and from 174.3% to 72.9% at 20 photos,
+  compared with v2.
+  <!-- results/pivot_a_v4/before_after.csv -->
+- **Gate G-A ("the engine works") is not met.** v4 is still worse at 20 photos than at 10, and it
+  does not beat the Sum baseline at 3 or 5 photos. On 70 synthetic multi-domain scenes, v4 (140.1%)
+  loses to Max (97.3%).
+  <!-- results/pivot_a_v4/finding.json; docs/GATES.md "G-A part 1: NOT met"; bench/sparsecount/submissions/synth_only_pooled.csv -->
 
-## Three ways to use it
+Full tables, CIs and caveats: [docs/REPORT.md](docs/REPORT.md). The sample is small (9 scenes), so
+these results are descriptive.
 
-| Mode | What you run | GPU |
-|---|---|---|
-| **Web showcase and 3D workbench** | `web/`: findings, research and precomputed scenes you can inspect object by object | none |
-| **Local Python CLI** | `countonce run` on your own photos or video ([Reproduce](#reproduce)) | yours (CPU stand-ins for the bundled scene) |
-| **Self-hosted REST and MCP API** | The full site with uploads, the `/v1` API and the MCP tool, via Docker on any Linux GPU box or a scale-to-zero Modal GPU that costs nothing while idle | yours, or Modal |
+## How it works
 
-Setup for all three, every environment variable and the cost caps: [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md).
+1. **Detect** the named object in every photo (GroundingDINO, text prompt).
+2. **Reconstruct** cameras and depth from the photos alone (VGGT, feed-forward).
+3. **Match** boxes across photos by epipolar geometry and DINOv2 appearance, with Hungarian
+   assignment per photo pair. Two boxes in one photo never merge.
+4. **Triangulate** each matched track into one 3D point. Single-view boxes fall back to depth and
+   are flagged.
+5. **Count** the 3D objects, and keep the evidence for every merge and refusal for inspection.
 
-## Example: five views, five red spheres
+Steps 3-4 are v4, the engine evaluated above. The CLI default and the demo scenes still use v2,
+which lifts each box with VGGT depth instead of triangulating. Longer walk-through:
+[docs/EXPLAINER.md](docs/EXPLAINER.md). Code: `countonce/merge/triangulate.py` (v4),
+`countonce/pipeline.py`.
 
-Input photos. This is a **synthetic test scene** rendered by
-[`examples/tiny_scene/generate.py`](examples/tiny_scene/generate.py), with blue and green
-distractors. The true count, **5**, is known by construction; there are no hand-counted real photos
-yet.
-
-![Five input views of the synthetic scene](docs/assets/tiny_inputs.png)
-
-**Predicted 5, true 5**, with the same ID on each sphere in every view. This run uses stand-ins (a
-colour detector and the scene's known cameras and depth), so it shows that lifting and association
-work when their inputs are good. It says nothing about model accuracy.
-
-![The same five IDs drawn across all five views](docs/assets/tiny_ids_standin.png)
-
-### Run it (CPU, no model weights)
+## Run it (CPU, no model weights)
 
 ```bash
-pip install -e ".[dev]" && countonce run examples/tiny_scene --prompt "red sphere" --detector color_blob --backbone fixture --assoc v2 --config examples/tiny_scene/all_views.yaml --out results/tiny
+git clone https://github.com/shreev2703/countonce && cd countonce
+python3 -m venv .venv && source .venv/bin/activate      # Python 3.11+
+pip install -e ".[dev]"
+countonce run examples/tiny_scene --prompt "red sphere" --detector color_blob --backbone fixture --assoc v2 --config examples/tiny_scene/all_views.yaml --out results/tiny
 ```
 
-It prints `red sphere: 5` and writes annotated views, `counts.csv` and `result.json` to
-`results/tiny/`. Use a Python 3.11+ virtual environment.
+It prints `red sphere: 5` for the bundled synthetic scene (5 red spheres, 5 views). The colour
+detector and fixture cameras are stand-ins, so this checks the merging logic, not accuracy. The 3D
+workbench runs with `cd web && npm ci && npm run dev`. The real models need a GPU and
+`pip install -e ".[dev,worker]"`. Setup, the CLI, the Python API and benchmarks:
+[docs/USAGE.md](docs/USAGE.md).
 
-## A representative failure
+## Limitations
 
-The same five views through the real models (GroundingDINO-tiny + VGGT-1B, v2): **predicted 14,
-true 5**.
+These are the honest limits. Details are in [docs/USAGE.md](docs/USAGE.md#limitations-in-detail).
 
-![Real models split spheres into different IDs across views](docs/assets/tiny_failure_real.png)
+- **Static scenes only.** Objects that move between photos break the geometry. The static-scene
+  check refuses a job when too many objects look like they moved, but small motions under camera
+  noise are only warned about.
+- **Not accurate on real photos yet.** Errors on real trees are large, and per-photo baselines
+  sometimes win (see the workbench caption above). Gate G-A is not met.
+- **The detector bounds accuracy.** On synthetic validation scenes, oracle detections remove 66% of
+  v4's error, but that arm used perturbed true cameras, not VGGT. The VGGT version is pre-registered
+  in [docs/ORACLE_EXPERIMENT.md](docs/ORACLE_EXPERIMENT.md) and not run.
+  <!-- results/failure_sources_sparsecount.json: attribution v4 -->
+- **No own captures yet.** Every real-photo number comes from 3 FruitNeRF trees. Fuji-SfM numbers
+  are pre-fix (appendix below).
+- **The sensitivity range is not a confidence interval.** It shows how much the count moves when
+  settings change, and is not calibrated coverage.
+- **Licences.** The default VGGT-1B weights are CC BY-NC 4.0 (non-commercial only). See
+  [docs/MODEL_CARD.md](docs/MODEL_CARD.md).
 
-IDs change between views, so one sphere is counted several times; a blue distractor is counted (9);
-and one partly hidden red sphere is missed in the third view. VGGT recovers poor cameras on this
-small, flat-shaded, symmetric scene, so views of one sphere do not land close enough to merge
-([root-cause notes](docs/DEVIATIONS.md)).
+## Where to start in the docs
 
-| Real models on this scene (v1 and v2, true count 5) | v1 | v2 |
-|---|---|---|
-| Default settings (near-duplicate filter keeps 1 of 5 views) | 7 | 7 |
-| Detector threshold 0.5, per-frame NMS (1 view) | 5 | 5 |
-| All 5 views, default threshold | 23 | 18 |
-| All 5 views, threshold 0.5, per-frame NMS | 17 | 14 |
+| Read | For |
+|---|---|
+| [docs/MASTER_PROMPT.md](docs/MASTER_PROMPT.md) | The project spec, hard rules (honesty, tuning hygiene, licences) and gates |
+| [docs/GATES.md](docs/GATES.md) | Every gate decision with its evidence, including the ones that failed |
+| [docs/REPORT.md](docs/REPORT.md) | All results; every number tied to a committed file |
+| [docs/STATUS.md](docs/STATUS.md) | What has and has not been run, per component |
+| [docs/USAGE.md](docs/USAGE.md) | Setup, CLI, API, benchmarks, deployment, credits |
+| [docs/TALK_OUTLINE.md](docs/TALK_OUTLINE.md), [docs/INTERVIEW_PREP.md](docs/INTERVIEW_PREP.md) | The project in 5 minutes, and the hard questions |
 
-The one correct real-model result uses a single view and a threshold picked on this scene.
-Measured 2026-11-25 on an RTX 5070 Laptop GPU (8 GB).
+<details>
+<summary>Appendix: pre-fix results on real trees (Fuji-SfM, superseded; do not cite)</summary>
 
-## Appendix: pre-fix results on real trees (Fuji-SfM, superseded)
-
-Mean absolute count error **in apples** (lower is better) with 95% bootstrap CIs over the 8 test
-trees, by number of views `k`. Thresholds were frozen on training trees first.
-
-> **Pre-fix numbers, rerun in progress.** These Fuji-SfM rows were measured before the window-alignment
-> bug was fixed ([note](docs/RESULTS_FUJI.md)) and are not final. Do not cite them as results.
+Mean absolute count error in apples, with 95% bootstrap CIs over 8 test trees, by number of views
+`k`. These rows were measured **before the window-alignment bug was fixed**
+([note](docs/RESULTS_FUJI.md)). They are kept only so the gap stays visible. Fuji-SfM images are
+not shown (CC BY-NC-SA 4.0).
+<!-- web/content/benchmark/benchmark_summary.csv (metric mae, fuji_core_v2) -->
 
 | Method | k=3 | k=5 | k=10 | k=20 |
 |---|---|---|---|---|
@@ -94,231 +114,19 @@ trees, by number of views `k`. Thresholds were frozen on training trees first.
 | Max per-photo count | 66.2 [23.7, 118.8] | 60.1 [17.7, 110.4] | 31.1 [14.1, 50.2] | 153.8 [109.8, 187.3] |
 | Median per-photo count | 72.6 [26.8, 127.4] | 57.9 [14.4, 111.5] | 43.8 [21.4, 67.3] | 185.0 [139.1, 219.5] |
 
-- For scale, the mean true count per window is 77, 57, 53 and 197 apples at k = 3, 5, 10 and 20.
-  Many short windows contain no ground-truth apple at all (7 of 16 at k=3, 8 of 16 at k=5).
-- v1 and v2 beat both Sum and Max only at k=20. At k=10, Max is better than either.
-- The detector is the largest error source, followed by duplicates from association.
+</details>
 
-Full tables, paired tests and caveats: [docs/RESULTS_FUJI.md](docs/RESULTS_FUJI.md). The runs were
-made from a working tree with uncommitted changes. Fuji-SfM images are not shown here
-(CC BY-NC-SA 4.0).
+## Cite
 
-## Roadmap
-
-Planned, **not done**. Current state per component: [docs/STATUS.md](docs/STATUS.md).
-
-1. Capture 20-30 real scenes, including scenes with none of the target, and hand-count them
-   ([capture guide](docs/CAPTURE_GUIDE.md)).
-2. Benchmark them with frozen splits, then fix the largest error source shown by the error
-   decomposition.
-3. Host the demo and the upload flow ([deploy notes](docs/DEPLOY.md)); show real scenes in the demo.
-4. Evaluate the learned matcher (v3), so far tested on synthetic data only, on real data after
-   training on rendered scenes.
-5. Missing comparisons: CountVid and other video baselines, a vision-language model baseline,
-   calibrated (conformal) intervals on real data. COLMAP-backbone Fuji-SfM rows exist but need a
-   rerun after the window-alignment fix ([results](docs/RESULTS_FUJI.md)).
-6. CountGD and CountGD++ detectors (currently stubs that exit with an error).
-7. A small user pilot.
-
-## How it works
-
-```
-photos / video
-   │  ingest      drop blurry and near-duplicate frames, cap frame count
-   ▼
-open-vocabulary detector (per frame)      "apple" → boxes + scores        countonce/detect/
-   │
-   ▼
-feed-forward reconstruction (VGGT)        cameras + depth + point maps    countonce/recon/
-   │
-   ▼
-lift each detection to a 3D point + size  countonce/lift.py
-   │
-   ▼
-associate detections across views         v1 3D clustering | v2 reprojection + Hungarian (default) | sync
-   │  (two detections in one photo are never the same object)
-   ▼
-count = number of instances, plus a sensitivity range, quality warnings,
-overlays, counts.csv, scene.ply, result.json                              countonce/export/
+```bibtex
+@software{babusreegeetha_countonce,
+  author  = {Babu Sreegeetha, Shreevatson},
+  title   = {CountOnce: counting objects in 3D from a few photos, without counting any object twice},
+  version = {0.1.0},
+  url     = {https://github.com/shreev2703/countonce},
+  license = {Apache-2.0}
+}
 ```
 
-A longer walk-through is in [docs/EXPLAINER.md](docs/EXPLAINER.md). Deviations from the original
-plan are logged in [docs/DEVIATIONS.md](docs/DEVIATIONS.md).
-
-## Limitations
-
-- **Static scenes only.** Objects that move between photos break the geometry and are counted
-  twice or missed. Moving-object detection is not implemented (`possibly_moving` stays at its default).
-- **Chunk drift.** Captures larger than the backbone's frame budget are reconstructed in
-  overlapping chunks and chained with Sim(3) alignment. Errors accumulate with the chunk count;
-  there is no pose-graph optimization yet (see `docs/DEVIATIONS.md`).
-- **Relative scale.** VGGT output has no real-world units. All thresholds are relative: merge
-  distance is measured in object sizes, and scene scale is the median camera-to-scene distance.
-- **The sensitivity range is not coverage.** The reported interval is the 10th–90th percentile of
-  counts over a grid of merge strictness and detector thresholds. It shows how fragile the count
-  is. It is not a statistical guarantee that the true count lies inside it
-  (`confidence_method="sensitivity"`).
-- **Photo order.** Shuffling the photos (cameras travelling with them) did not change v1, v2 or sync counts or groupings in 12 Fuji validation windows (10 shuffles each, one reconstruction per window). The same holds for v1, v2, sync and v3 on 16 Fuji test windows when the reconstruction is held fixed (`results/order_invariance_fuji_test.csv`). **It does not hold end to end:** when VGGT is re-run on the photos in a new order, counts change in 60 of 64 window-method pairs (median count range 0.5 to 16, up to 28; v3 is the most stable, v2/sync/v1 the least). The pipeline is therefore order-invariant given a reconstruction, but VGGT itself is order-sensitive, so no order-invariance claim is made for the full pipeline; it holds for the association step only. Evidence: `results/order_invariance_fuji_merging.csv`, `results/order_invariance_fuji_test.csv`, `docs/DEVIATIONS.md`.
-- Quality warnings and confidence scores are heuristics and are not calibrated.
-- The default detector is HuggingFace GroundingDINO (text prompts only). CountGD and CountGD++ are
-  planned, not implemented: selecting them exits with an error. Per-component evidence is in
-  `docs/STATUS.md`, which wins if this README disagrees.
-
-## Reproduce
-
-Setup (Python ≥ 3.11; the reconstruction backbone needs a GPU). Verified with `uv pip` (it resolved torch 2.15.0+cu132); plain `pip install -e ".[dev,worker]"` is the same requirement set but was not run:
-
-```bash
-uv venv && source .venv/bin/activate
-uv pip install -e ".[dev,worker]"        # worker = recon + hf + torchvision + pinned vggt + data (what docker/worker.Dockerfile installs)
-countonce env --out results/env.json     # check Python / torch / CUDA / VRAM
-```
-
-The `hf` extra and `torchvision` are needed by the default detector and by VGGT; VGGT itself is
-installed from its repository. Weights download from Hugging Face on first use.
-
-**Licences:** the default VGGT-1B weights are CC BY-NC 4.0 (non-commercial only); GroundingDINO-tiny is Apache-2.0. See `docs/MODEL_CARD.md`.
-
-Count objects in a folder of photos or a video:
-
-```bash
-countonce run --images path/to/photos --prompt "apple" --assoc v2 --out results/run1   # defaults: gdino + vggt
-countonce run --video path/to/clip.mp4 --prompt "apple" --fps 2 --out results/run1
-```
-
-Or from Python (`import countonce` is light; torch loads only when `run` is first used):
-
-```python
-from pathlib import Path
-
-import countonce
-
-cfg = countonce.Config(out_dir="results/run1")
-result = countonce.run(Path("path/to/photos"), "apple", cfg)  # -> countonce.CountResult
-print(result.count, result.interval)
-again = countonce.load_result("results/run1")  # reads results/run1/result.json
-```
-
-No GPU or weights? `examples/tiny_scene/` bundles five rendered views of five red spheres (plus
-blue and green distractors) with known cameras and depth. The test-only `color_blob` detector and
-`fixture` backbone count it on CPU (expected: 5):
-
-```bash
-countonce run examples/tiny_scene --prompt "red sphere" --detector color_blob --backbone fixture --assoc v2 --config examples/tiny_scene/all_views.yaml --out results/tiny
-```
-
-Without `--config`, the near-duplicate filter keeps one of the five views and the CLI warns about it.
-
-The real-model failure above (GPU):
-
-```bash
-countonce run examples/tiny_scene --prompt "red sphere" --assoc v2 --config configs/readme_real_failure.yaml --out results/tiny_real
-```
-
-The figures are drawn from those two runs by `python scripts/make_readme_figures.py --standin results/tiny --real results/tiny_real`.
-
-These two backends exist only to exercise the CLI end to end (`tests/test_cli_e2e.py`); they are
-not real detection or reconstruction. Regenerate the scene with `python examples/tiny_scene/generate.py`.
-
-Flags: `--detector {gdino,color_blob}` (`countgd` and `countgdpp` are planned and exit with an error), `--backbone {vggt,vggt_omega,vggt_t3,colmap}`,
-`--assoc {v1,v2,v3,sync}` (default `v2`), `--config file.yaml` (flags override the file). Not every choice has an
-implementation yet; unimplemented ones exit with an error.
-
-Download the Fuji-SfM dataset (about 6.9 GB). It is CC BY-NC-SA 4.0: research and education only, no commercial use. Do not redistribute its images or any GT derived from them, and do not upload them to a Hugging Face dataset. The loader reads `data/fuji_sfm` (gitignored):
-
-```bash
-scripts/download_fuji_sfm.sh data/raw/fuji_sfm
-```
-
-Run the benchmark. Scenes go in `data/scenes/<id>/{images/,gt.json}`:
-
-```bash
-countonce bench --config configs/bench.yaml --dry-run     # print the job grid size
-countonce bench --config configs/bench.yaml               # run the sweep -> results/bench.csv
-countonce bench --config configs/bench.yaml --figures results/figures
-```
-
-Tests and lint:
-
-```bash
-ruff check .
-pytest -m "not slow and not gpu"
-```
-
-## Vercel deployment (gallery mode)
-
-The web app in `web/` deploys as a read-only gallery. Leave `NEXT_PUBLIC_WORKER_URL` unset on
-public deploys. Config lives in `web/vercel.json`.
-
-```bash
-scripts/deploy_vercel.sh
-```
-
-With `VERCEL_TOKEN` exported (create one at vercel.com/account/tokens, optionally with
-`VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`) it runs `vercel deploy --prod --yes`. Without a token it
-runs `vercel deploy --temporary`, a throwaway preview that needs no login. Requires the CLI:
-`npm i -g vercel`. For uploads and the API without Vercel, see
-[docs/SELF_HOSTING.md](docs/SELF_HOSTING.md).
-
-## Documentation
-
-| Read | For |
-|---|---|
-| [docs/STATUS.md](docs/STATUS.md) | What has and has not been run, per component |
-| [docs/REPORT.md](docs/REPORT.md) | Full results, every number tied to a committed file |
-| [docs/EXPLAINER.md](docs/EXPLAINER.md) | How the method works, in plain words |
-| [docs/GATES.md](docs/GATES.md) | Decision gates and the evidence for each |
-| [docs/DEVIATIONS.md](docs/DEVIATIONS.md) | Where the work departed from the plan, and why |
-| [docs/MODEL_CARD.md](docs/MODEL_CARD.md) | Models used and their licences |
-| [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md), [docs/DEPLOY.md](docs/DEPLOY.md) | Running the site, API and worker |
-| [docs/API.md](docs/API.md), [docs/MCP.md](docs/MCP.md) | The REST API and the MCP tool |
-| [docs/CAPTURE_GUIDE.md](docs/CAPTURE_GUIDE.md) | Taking photos that count well |
-
-Superseded plans and roadmaps are in [docs/archive/](docs/archive/README.md). To cite CountOnce,
-use [CITATION.cff](CITATION.cff).
-
-## Development
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, test markers and how to add a detector or baseline.
-
-Install the git hooks once per clone (they are local to this repository, not global):
-
-```bash
-pip install pre-commit && pre-commit install
-```
-
-On commit they run ruff, `ruff format --check`, end-of-file / trailing-whitespace fixers and
-`mypy countonce` (strict, a local hook that needs the dev extras). Run them on demand with
-`pre-commit run --all-files`.
-
-Schema compatibility fixtures live in `tests/fixtures/schemas/v<version>/`. After a
-`schema_version` bump, add an upgrader and run `python scripts/regen_schema_fixture.py`; it writes
-only the newest version's directory and refuses to overwrite an existing one.
-
-## Credits, citations and licenses
-
-This repo ships download scripts, not datasets or model weights. Verify each license before use.
-
-| Item | Role | License status |
-|---|---|---|
-| VGGT (Wang et al., CVPR 2025) | Reconstruction backbone | Original checkpoint is non-commercial; a commercial variant exists by application |
-| VGGT-Ω, VGG-T³ | Optional backbones (not wired) | Research only; license terms not verified |
-| CountGD (Amini-Naieni et al.) | Open-vocabulary counting detector | MIT |
-| CountVid, DG-Net | Video baselines (not run yet) | MIT (repository code; weights and datasets keep their own) |
-| CountGD++, GroundingDINO, DINOv2 | Detector / appearance features | Not all verified; see `docs/MODEL_SURVEY.md` |
-| Fuji-SfM | Benchmark scenes | CC BY-NC-SA 4.0 (research/education only): no redistribution of its images or derived GT, no HF dataset upload |
-| WGISD, MinneApple, AppleGrowthVision, FSC-147 | Other candidate datasets | See `docs/DATASETS.md` |
-| Kubric | Planned synthetic data | Open source; asset licenses to be checked |
-| Pachauri et al., NeurIPS 2013 | Spectral permutation synchronization (`countonce/merge/sync.py`) | Paper |
-
-Reconstruction wrapper, memory guard, frame extraction, COLMAP wrapper and plotting style are
-ported from the author's VGGT benchmark repo (not public yet).
-
-**License.** The code is Apache-2.0 ([LICENSE](LICENSE)). Model weights (for example VGGT, which is
-non-commercial) and datasets are not covered by it and keep their own licenses.
-
-Related work and the hypothesis under test: [docs/RELATED_WORK.md](docs/RELATED_WORK.md).
-
-`experimental/` holds unproven Moon-tier code kept off the reliable path (LLM router,
-paper draft; see `docs/STATUS.md`). It is not installed with the package and is not in the default
-test run; use `pytest experimental`.
+Or use [CITATION.cff](CITATION.cff). The code is Apache-2.0 ([LICENSE](LICENSE)). Model weights
+and datasets keep their own licences.

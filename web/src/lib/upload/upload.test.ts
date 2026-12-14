@@ -145,10 +145,11 @@ describe("preflight", () => {
     expect(canSubmit(c)).toBe(true);
     expect(c.every((x) => x.level === "pass")).toBe(true);
   });
-  it("fails with no files and with too few photos", () => {
+  it("fails with no files, too few or too many photos", () => {
     expect(canSubmit(runPreflight([], env))).toBe(false);
-    expect(level(runPreflight(photos(3), env), "count")).toBe("fail");
-    expect(level(runPreflight(photos(8), env), "count")).toBe("warn");
+    expect(level(runPreflight(photos(2), env), "count")).toBe("fail");
+    expect(level(runPreflight(photos(3), env), "count")).toBe("pass");
+    expect(level(runPreflight(photos(21), env), "count")).toBe("fail");
   });
   it("accepts one video instead of photos", () => {
     const c = runPreflight([{ name: "walk.mp4", size: 50_000_000 }], env);

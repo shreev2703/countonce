@@ -9,11 +9,11 @@ sources are listed as conflicts; resolve against the primary record before any r
 
 | Dataset | Role | Available | License (best evidence) | Size | Tier |
 |---|---|---|---|---|---|
-| Fuji-SfM | Exact dup/miss measurement; matcher fine-tuning | Zenodo, DOI 10.5281/zenodo.3712808 | **CC BY-NC-SA 4.0** (`LICENSE.txt` and `readme.txt` in the download; research/education only, no commercial use) | ~6.4-6.9 GB | Core |
+| Fuji-SfM | Exact dup/miss measurement; matcher fine-tuning | Zenodo, DOI 10.5281/zenodo.3712808 | **CC BY-NC-SA 4.0** followed (stricter). The Zenodo record lists CC BY 4.0; the download's `LICENSE.txt` (and `readme.txt`) say CC BY-NC-SA 4.0, research/education only, no commercial use | ~6.4-6.9 GB | Core |
 | RGBD-VideoCount | RGB-D video counting eval | Hugging Face `aerospace123/RGBD-VideoCount` | CC BY 4.0 (HF card) | 2,032 frames, 77,638 boxes; GB `TODO: verify` | Strong |
 | VideoCount | Video counting eval (CountVid benchmark) | github.com/niki-amini-naieni/CountVid | `TODO: verify` (repo is MIT; source-video licenses TAO/MOT20 apply) | `TODO: verify` | Strong |
 | OneScene-Bench | Multi-view evidence integration (VLM) eval | github.com/swathisuhas/OneScene-Bench (images not in repo) | none reported by GitHub; DL3DV-10K terms | images: `TODO: verify` | Strong |
-| WGISD | Grape-cluster detection; secondary orchard data | Zenodo 3361736, GitHub, HF | **Conflict**: CC BY-NC-SA 4.0 (Dataset Ninja) vs "no restrictions, contact Embrapa for commercial" (README) | ~1.3 GB | Optional |
+| WGISD | Grape-cluster detection; secondary orchard data | Zenodo 3361736, GitHub, HF | **CC BY-NC-SA 4.0 per the Zenodo record (v1.0.0)** | ~1.3 GB | Optional |
 | MinneApple | Apple detection/counting, detector sanity checks | UMN Conservancy handle 11299/206575 | UMN Terms of Use; CC BY-NC-SA 3.0 US per Dataset Ninja (unconfirmed) | ~1-4 GB across archives | Optional |
 | AppleGrowthVision | Stereo apple orchard, detection, 3D | Fraunhofer HHI project page; HF mirror `Voxel51/AppleGrowthVision` | Original `TODO: verify`; HF FiftyOne copy says CC BY 4.0 | 9,317 stereo + 1,125 annotated images; GB `TODO: verify` | Optional |
 | FSC-147 | Class-agnostic counting reference / detector sanity | Official release (Ranjan et al., CVPR 2021); HF mirrors | Official `TODO: verify`; a HF mirror tags MIT (uploader label, not authoritative) | 6,135 images, ~5.2 GB repo on one mirror | Optional |
@@ -26,6 +26,9 @@ sources are listed as conflicts; resolve against the primary record before any r
   1,455 apple positions as ground truth in global coordinates, and 2D instance masks for 288 images (per PLAN §9.1).
 - **Where:** Zenodo DOI 10.5281/zenodo.3712808; Lleida GRAP page `grap.udl.cat/en/publications/fuji-sfm-dataset/`.
   (Verified from the download: record 3712808 holds the whole dataset, a single ~6.9 GB `Fuji-SfM_dataset.rar`.)
+- **License:** the Zenodo record metadata lists CC BY 4.0, but the `LICENSE.txt` inside the download says
+  CC BY-NC-SA 4.0. The project follows the stricter one (CC BY-NC-SA 4.0): no Fuji-SfM images or Fuji-derived
+  per-apple ground truth are published, and no commercial use.
 - **Layout (verified against the real download, `bench/datasets/fuji_sfm.py`):**
   - `2-SfM-set/raw_images_{east,west}_side/*.JPG`: 291 + 291 frames, 5184x3456. **No camera poses ship**; recover them
     with COLMAP/VGGT and align with Sim(3) (`align_recon_to_gt`). No file maps frames to trees.
@@ -80,7 +83,8 @@ sources are listed as conflicts; resolve against the primary record before any r
   Cabernet Sauvignon, Sauvignon Blanc, Syrah); Guaspari Winery, Brazil; 2019.
 - **Where:** Zenodo 3361736 (v1.0.0), GitHub (Embrapa / mirrors), HF `thsant/wgisd`.
 - **Format:** JPG images, YOLO-style text box labels, PNG masks, point-cloud-free (single views; ~1.3 GB).
-- **License:** conflicting. Prefer the official README (free use, commercial users contact Embrapa) but treat as non-commercial in the meantime.
+- **License:** CC BY-NC-SA 4.0 per the Zenodo record (v1.0.0). Treated as non-commercial and share-alike. (The
+  repository README's "no restrictions, contact Embrapa for commercial use" wording is older and is not relied on.)
 - **Fit caveat:** no multi-view identity GT in the base release; useful for detector prompts on clusters, not dedup measurement.
 
 ### MinneApple
@@ -93,7 +97,7 @@ sources are listed as conflicts; resolve against the primary record before any r
 - **Fit caveat:** single images, no cross-view identity; per-image counting only.
 
 ### AppleGrowthVision
-- **What:** Stereo orchard dataset (CVPRW 2025, von Hirschhausen et al., Fraunhofer HHI; arXiv 2505.14029): 9,317 stereo images across six BBCH
+- **What:** Stereo orchard dataset (CVPR 2025 Workshops, pp. 5482–5489, von Hirschhausen et al., Fraunhofer HHI; arXiv 2505.14029): 9,317 stereo images across six BBCH
   growth stages (Brandenburg farm) plus 1,125 densely annotated images with 31,084 apple labels.
 - **Where:** `fraunhoferhhi.github.io/AppleGrowthVision` (authors' page); HF mirrors `Voxel51/AppleGrowthVision`, `harpreetsahota/AppleGrowthVision`.
 - **Format:** stereo image pairs + detection boxes; the FiftyOne copy is FiftyOne-format. Exact original layout `TODO: verify`.
@@ -139,7 +143,7 @@ sources are listed as conflicts; resolve against the primary record before any r
 | Dataset | Loader | Layout | Download script | Status |
 |---|---|---|---|---|
 | FSC-147 | `bench/datasets/fsc147.py` | fully assumed (`images_384_VarV2/`, `annotation_FSC147_384.json`, `Train_Test_Val_FSC_147.json`, `ImageClasses_FSC147.txt`) | `scripts/download_fsc147.sh` (mirror `TODO: verify`, not run) | scaffold, unverified against real data |
-| WGISD | `bench/datasets/wgisd.py` | fully assumed (`data/<stem>.{jpg,txt,npz}`, `train.txt`, `test.txt`) | `scripts/download_wgisd.sh` (HF mirror `TODO: verify`, not run) | scaffold, unverified; license CONFLICT, treated as non-commercial |
+| WGISD | `bench/datasets/wgisd.py` | fully assumed (`data/<stem>.{jpg,txt,npz}`, `train.txt`, `test.txt`) | `scripts/download_wgisd.sh` (HF mirror `TODO: verify`, not run) | scaffold, unverified; CC BY-NC-SA 4.0 per the Zenodo record (v1.0.0), non-commercial |
 | MinneApple | `bench/datasets/minneapple.py` | fully assumed (`{detection,counting}/<split>/{images,masks}/`; count = mask instances) | `scripts/download_minneapple.sh` (bitstream URLs `TODO: verify`, not run) | scaffold, unverified; UMN ToU, non-commercial |
 | AppleGrowthVision (annotated images) | `bench/datasets/applegrowthvision.py::load_applegrowthvision_images` | fully assumed (`images/`, `labels/`, `splits.json`) | `scripts/download_applegrowthvision.sh` (not run) | scaffold, unverified; boxes are sparse so counts are lower bounds; original license `TODO: verify` |
 
@@ -168,7 +172,7 @@ file for `bench.evaluate`. All format assumptions are marked `TODO: verify` in e
   (Zenodo API, read 2026-12-09). CC BY 4.0 allows sharing and adaptation, **including public display of the images and
   commercial use, provided attribution is given** and changes are indicated. So FruitNeRF images **may be shown publicly**
   (website demo gallery, README, papers) with this attribution: Meyer, Gilson, Schmid, Stamminger, "FruitNeRF: A Unified
-  Neural Radiance Field based Fruit Counting Framework", Zenodo, doi:10.5281/zenodo.10869455, CC BY 4.0. The companion
+  Neural Radiance Field based Fruit Counting Framework", IROS 2024 (per the official code repository), Zenodo, doi:10.5281/zenodo.10869455, CC BY 4.0. The companion
   code is GPL-3.0; that is not the data license. Unlike Fuji-SfM (CC BY-NC-SA), no share-alike or non-commercial limit applies.
 - **Fetch:** `scripts/fetch_real_demo_scenes.py` (`--dry-run` first) for the real archive. Data goes under `data/`
   (gitignored); never commit raw images. Resumable, MD5-checked.

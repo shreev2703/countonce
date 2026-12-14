@@ -105,4 +105,19 @@ describe("cost guardrails", () => {
     const frames = await run(422, { detail: { code: "too_many_frames", message: "at most 32 images per job, got 33" } });
     expect([frames.kind, frames.code, frames.message]).toEqual(["invalid", "too_many_frames", "at most 32 images per job, got 33"]);
   });
+
+  it("sends the invite code and maps a 403 to the worker's friendly message, code and tip", async () => {
+    const ok = reply(200, fixture);
+    await countOnWorker(files, "x", { ...opts(ok), inviteCode: " alpha " });
+    const [, init] = ok.mock.calls[0] as unknown as [string, RequestInit];
+    expect((init.headers as Record<string, string>)["x-invite-code"]).toBe("alpha");
+
+    const none = reply(200, fixture);
+    await countOnWorker(files, "x", { ...opts(none), inviteCode: "  " });
+    expect((none.mock.calls[0] as unknown as [string, RequestInit])[1].headers).not.toHaveProperty("x-invite-code");
+
+    const detail = { code: "ERR_INVITE_REQUIRED", message: "This preview is invite-only. Enter your invite code to upload.", tip: "Ask for a code." };
+    const e = (await countOnWorker(files, "x", opts(reply(403, { detail }))).catch((x) => x)) as WorkerError;
+    expect([e.kind, e.code, e.message, e.tip]).toEqual(["auth", "ERR_INVITE_REQUIRED", detail.message, "Ask for a code."]);
+  });
 });

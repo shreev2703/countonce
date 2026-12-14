@@ -42,26 +42,76 @@ test("status shows the worker state without signing in", async ({ page, request 
   await expect(page.getByText("No finished jobs yet.")).toBeVisible();
 });
 
-test("status turns into showcase mode, not an error, when the backend does not answer", async ({ page }) => {
-  await page.route("**/api/backend/status", (r) =>
-    r.fulfill({
-      status: 502,
-      contentType: "application/json",
-      body: JSON.stringify({ error: { code: "ERR_API_UNREACHABLE", message: "The CountOnce API is not reachable", tip: null, retryable: true } }),
-    }),
-  );
-  await page.goto("/status");
-  const down = page.getByTestId("status-down");
-  await expect(down).toHaveAttribute("data-reason", "unreachable");
-  await expect(down.getByRole("heading", { level: 2, name: "The GPU backend is not answering" })).toBeVisible();
-  await expect(down).toContainText("Showcase mode · local replay");
-  await expect(down).toContainText("modal deploy deploy/modal_worker.py");
-  await expect(down).toContainText("docker/worker.Dockerfile");
-  await expect(down).not.toContainText("502");
-  await expect(down.getByRole("link", { name: "Open the 3D workbench" })).toHaveAttribute("href", "/demo/fruitnerf-tree-01");
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious, JSON.stringify(serious, null, 2)).toEqual([]);
+for (const [label, fulfil] of [
+  ["the proxy reports the API offline", { status: 200, body: { offline: true } }],
+  ["a raw 502 reaches the browser", { status: 502, body: { error: { code: "ERR_API_UNREACHABLE", message: "The CountOnce API is not reachable", tip: null, retryable: true } } }],
+] as const) {
+  test(`status is calm, not an error, when ${label}`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("console", (m) => m.type() === "error" && !/status of 502/.test(m.text()) && errors.push(m.text()));
+    await page.route("**/api/backend/status", (r) => r.fulfill({ status: fulfil.status, contentType: "application/json", body: JSON.stringify(fulfil.body) }));
+    await page.goto("/status");
+    const down = page.getByTestId("status-down");
+    await expect(down).toHaveAttribute("data-reason", "unreachable");
+    await expect(down.getByRole("heading", { level: 2, name: "Uploads are offline right now." })).toBeVisible();
+    await expect(down).toContainText("The demos and benchmark work.");
+    await expect(down).toContainText("Showcase mode · local replay");
+    await expect(down).toContainText("modal deploy deploy/modal_worker.py");
+    await expect(down).not.toContainText(/502|error/i);
+    await expect(down.getByRole("link", { name: "Open the 3D workbench" })).toHaveAttribute("href", "/demo/fruitnerf-tree-01");
+    // Calm, not alarming: no red, no alert role.
+    expect(await down.evaluate((el) => el.innerHTML)).not.toMatch(/rejected|coral|destructive/);
+    await expect(down.getByRole("alert")).toHaveCount(0);
+    expect(errors).toEqual([]);
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(serious, JSON.stringify(serious, null, 2)).toEqual([]);
+  });
+}
+
+test("status lives in the footer, not the main nav", async ({ page, isMobile }) => {
+  await page.goto("/");
+  if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
+  const nav = page.getByRole("navigation", { name: isMobile ? "Menu" : "Main" });
+  await expect(nav.getByRole("link", { name: "Research" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Status" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "Status" })).toHaveAttribute("href", "/status");
+});
+
+test("unknown pages get an on-brand 404 with links to the demo, research and home", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  const resp = await page.goto("/no-such-page");
+  expect(resp?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1, name: "Nothing to count here." })).toBeVisible();
+  await expect(page.getByTestId("not-found-demo")).toHaveAttribute("href", "/demo/fruitnerf-tree-01");
+  await expect(page.getByTestId("not-found-research")).toHaveAttribute("href", "/research");
+  await expect(page.getByTestId("not-found-home")).toHaveAttribute("href", "/");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test("robots and sitemap: public pages and every demo scene in, the API and private pages out", async ({ request }) => {
+  const robots = await (await request.get("/robots.txt")).text();
+  for (const line of ["Allow: /", "Disallow: /api", "Disallow: /s/", "Disallow: /jobs"]) expect(robots).toContain(line);
+  expect(robots).toMatch(/Sitemap: https?:\/\/\S+\/sitemap\.xml/);
+  const map = await (await request.get("/sitemap.xml")).text();
+  for (const path of ["/how-it-works", "/research", "/developers", "/demo", "/about", "/privacy", "/status"]) expect(map).toContain(`${path}</loc>`);
+  for (const scene of ["fruitnerf-tree-01", "fruitnerf-tree-02", "fruitnerf-tree-03", "tiny"]) expect(map).toContain(`/demo/${scene}</loc>`);
+  for (const hidden of ["/jobs", "/s/", "/api", "/signin", "/new", "/history"]) expect(map).not.toContain(`${hidden}</loc>`);
+});
+
+test("citations render as links, never as a client-reference error", async ({ page }) => {
+  for (const path of ["/about", "/research", "/developers", "/"]) {
+    const html = await (await page.request.get(path)).text();
+    expect(html, path).not.toContain("Attempted to call");
+  }
+  const about = await (await page.request.get("/about")).text();
+  // The e2e build sets NEXT_PUBLIC_REPO_PUBLIC=true (playwright.config.ts), so the repo is linked.
+  expect(about).toContain("https://github.com/shreev2703/countonce/blob/main/CITATION.cff");
+  const research = await (await page.request.get("/research")).text();
+  expect(research).toContain("https://github.com");
 });
 
 test("benchmark shows measured tables or the empty state", async ({ page }) => {

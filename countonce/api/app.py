@@ -15,7 +15,6 @@ import asyncio
 import hmac
 import json
 import os
-import threading
 import time
 import uuid
 from collections.abc import AsyncIterator, Callable
@@ -34,6 +33,7 @@ from fastapi.responses import (
 )
 from pydantic import BaseModel, Field, model_validator
 
+from countonce.api.guardrails import GuardrailConfig, GuardrailError, Guardrails, TokenBucket
 from countonce.errors import CountOnceError, ErrorCode, is_retryable, user_tip
 from countonce.jobs.store import TERMINAL, RateLimitError, SqliteJobStore
 from countonce.jobs.uploads import UploadLimits, UploadService
@@ -178,24 +178,12 @@ class _RequestLimiter:
     """In-memory token bucket per user for all authenticated requests (None = unlimited)."""
 
     def __init__(self, per_window: int | None, window_s: float, clock: Callable[[], float]) -> None:
-        self.cap = per_window
-        self.window_s = window_s
-        self.clock = clock
-        self._state: dict[str, tuple[float, float]] = {}
-        self._lock = threading.Lock()
+        self._bucket = TokenBucket(per_window, window_s, clock)
 
     def check(self, user_id: str) -> None:
-        if self.cap is None:
-            return
-        now = self.clock()
-        with self._lock:
-            tokens, last = self._state.get(user_id, (float(self.cap), now))
-            tokens = min(float(self.cap), tokens + (now - last) * self.cap / self.window_s)
-            if tokens < 1.0:
-                self._state[user_id] = (tokens, now)
-                wait = (1.0 - tokens) * self.window_s / self.cap
-                raise _rate_limited(wait)
-            self._state[user_id] = (tokens - 1.0, now)
+        wait = self._bucket.take(user_id)
+        if wait is not None:
+            raise _rate_limited(wait)
 
 
 def _rate_limited(retry_after_s: float) -> ApiError:
@@ -283,12 +271,17 @@ def create_app(
     auth_secret: str | None = None,
     tracing_cfg: tracing.TracingConfig | None = None,
     public_api: Any = None,
+    guardrails: GuardrailConfig | None = None,
+    guardrail_clock: Callable[[], float] | None = None,
 ) -> FastAPI:
     """Build the app. ``store.rate_limit`` limits job *submits*; ``request_rate_limit`` limits all
     authenticated requests per user (both give 429 with ``Retry-After``). ``public_api`` is a
-    ``countonce.api.v1.PublicApiConfig`` for ``/v1`` (default: from ``COUNTONCE_V1_*``)."""
+    ``countonce.api.v1.PublicApiConfig`` for ``/v1`` (default: from ``COUNTONCE_V1_*``).
+    ``guardrails`` adds invite codes, a daily job quota, per-IP limits and a photo-count cap
+    (default: all off; ``open_app`` reads them from the environment)."""
     svc = uploads or UploadService(store, limits=UploadLimits())
     limiter = _RequestLimiter(request_rate_limit, request_rate_window_s, time.time)
+    guard = Guardrails(guardrails or GuardrailConfig(), store, guardrail_clock)
     app = FastAPI(title="CountOnce API", version="0.1.0")
     if tracing_cfg is not None and tracing_cfg.enabled:
         app.add_middleware(TraceMiddleware, cfg=tracing_cfg)
@@ -308,6 +301,10 @@ def create_app(
             _error_body(exc.code.value, str(exc), exc.tip, exc.retryable),
             status_code=HTTP_STATUS[exc.code],
         )
+
+    @app.exception_handler(GuardrailError)
+    async def _guardrail(_: Request, exc: GuardrailError) -> JSONResponse:
+        return JSONResponse(exc.body(), status_code=exc.status, headers=exc.headers)
 
     @app.exception_handler(RateLimitError)
     async def _rate(_: Request, exc: RateLimitError) -> JSONResponse:
@@ -401,10 +398,14 @@ def create_app(
     @app.post("/jobs", status_code=201)
     def create_job(
         body: JobCreate,
+        request: Request,
         response: Response,
         user: str = User,
         idempotency_key: str | None = Header(default=None),
     ) -> dict[str, Any]:
+        guard.check_ip(request, "jobs")
+        guard.check_invite(request)
+        guard.check_quota()  # fail before any upload, not only at submit
         options = dict(body.options)
         if body.exemplar is not None:  # runs as Config.exemplar in the worker
             options["exemplar"] = body.exemplar.model_dump(mode="json")
@@ -429,15 +430,23 @@ def create_app(
 
     @app.post("/jobs/{job_id}/submit")
     def submit_job(
-        job_id: str, user: str = User, idempotency_key: str | None = Header(default=None)
+        job_id: str,
+        request: Request,
+        user: str = User,
+        idempotency_key: str | None = Header(default=None),
     ) -> dict[str, Any]:
+        guard.check_ip(request, "jobs")
+        guard.check_invite(request)
         job = own_job(job_id, user)
         if job["status"] == "draft":
-            if not store.job_files(job_id):
+            files = store.job_files(job_id)
+            if not files:
                 raise ApiError(
                     400, ErrorCode.ERR_INVALID_INPUT.value, "the job has no uploaded files",
                     "Upload at least one photo or video before submitting.",
                 )  # fmt: skip
+            guard.check_photos([f["key"] for f in files])
+            guard.check_quota()
             # RateLimitError -> 429. False means a concurrent duplicate submit won the
             # draft -> queued transition, so this response is a replay (found by loadtest-api).
             replay = not store.queue_draft(job_id, tracing.current_traceparent())
@@ -655,7 +664,9 @@ def create_app(
 
     # -- chunked uploads ------------------------------------------------------------------
     @app.post("/uploads", status_code=201)
-    def create_upload(body: UploadCreate, user: str = User) -> dict[str, Any]:
+    def create_upload(body: UploadCreate, request: Request, user: str = User) -> dict[str, Any]:
+        guard.check_ip(request, "uploads")
+        guard.check_invite(request)
         return svc.create_session(
             user, body.filename, body.total_bytes, body.sha256, body.chunk_size
         )
@@ -678,8 +689,22 @@ def create_app(
         return svc.put_chunk(session_id, index, data, x_chunk_sha256)
 
     @app.post("/uploads/{session_id}/finalize")
-    def finalize_upload(session_id: str, body: FinalizeIn, user: str = User) -> dict[str, Any]:
+    def finalize_upload(
+        session_id: str, body: FinalizeIn, request: Request, user: str = User
+    ) -> dict[str, Any]:
         own_session(session_id, user)
+        st = svc.status(session_id)
+        if st["status"] == "open":  # a repeat finalize just replays the original result
+            if body.job_id is not None:
+                job = store.get(body.job_id)
+                if job is not None and job["user_id"] == user:  # finalize reports the rest
+                    keys = [f["key"] for f in store.job_files(body.job_id)]
+                    guard.check_room_for(keys, st["filename"])
+            elif body.prompt:  # this queues a one-file job directly: same gates as submit
+                guard.check_ip(request, "jobs")
+                guard.check_invite(request)
+                guard.check_photos([st["filename"]])
+                guard.check_quota()
         out = svc.finalize(session_id, body.job_id, body.prompt)
         out.pop("path", None)  # server-local path: not for clients
         return out
@@ -688,7 +713,8 @@ def create_app(
     from countonce.api.v1 import PublicApiConfig, install_v1
 
     v1_cfg = public_api or PublicApiConfig.from_env()
-    app.state.spend = install_v1(app, store, svc, v1_cfg, job_view=_job_view)
+    app.state.spend = install_v1(app, store, svc, v1_cfg, job_view=_job_view, guard=guard)
+    app.state.guardrails = guard
 
     # -- health ---------------------------------------------------------------------------
     @app.get("/status")
@@ -759,11 +785,12 @@ def open_app(
     blobs: BlobStore | None = None,
     tracing_cfg: tracing.TracingConfig | None = None,
     sse_max_s: float | None = None,
+    guardrails: GuardrailConfig | None = None,
 ) -> FastAPI:
     """App for a job database; upload limits from ``configs/uploads.yaml``.
 
     ``store_kind="postgres"`` uses ``pg_url`` / ``COUNTONCE_PG_URL``; ``db`` then only anchors the
-    local ``outputs`` and ``uploads`` folders.
+    local ``outputs`` and ``uploads`` folders. Guard rails default to ``GuardrailConfig.from_env``.
     """
     from countonce.jobs.store import open_store
     from countonce.resources import resolve_config
@@ -786,4 +813,5 @@ def open_app(
         sse_max_s=sse_max_s
         if sse_max_s is not None
         else float(os.environ.get("COUNTONCE_SSE_MAX_S") or 3600.0),
+        guardrails=guardrails if guardrails is not None else GuardrailConfig.from_env(),
     )

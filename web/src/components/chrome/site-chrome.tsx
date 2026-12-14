@@ -1,10 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { LINKEDIN_URL, REPO_URL, repoPublic } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 import { FooterWordmark } from "./footer-wordmark";
-import { GITHUB, LINKEDIN, SiteHeader } from "./site-header";
+import { SiteHeader } from "./site-header";
 
 export { SiteHeader };
 
@@ -69,13 +70,15 @@ export function SiteFooter() {
                 </Link>
               </li>
             ))}
+            {repoPublic() && (
+              <li>
+                <a href={REPO_URL} className="site-footer-link">
+                  GitHub
+                </a>
+              </li>
+            )}
             <li>
-              <a href={GITHUB} className="site-footer-link">
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href={LINKEDIN} target="_blank" rel="noopener noreferrer" className="site-footer-link">
+              <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer" className="site-footer-link">
                 LinkedIn
               </a>
             </li>

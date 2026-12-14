@@ -10,7 +10,10 @@ test("home stays positive: no limits there, and the footer labels the hero film 
   for (const id of ["limits-box", "gate-ga", "bench-kpis"]) await expect(page.getByTestId(id)).toHaveCount(0);
   // The opening film is labelled as an AI illustration, not a result; the disclaimer lives in the footer.
   await expect(page.getByTestId("film-disclaimer")).toContainText("AI-rendered studio illustration");
-  await expect(page.getByTestId("hero-caption")).toContainText("171 sightings → 156 unique");
+  // No caption under the film, and none of the real run's numbers on it: those start below.
+  await expect(page.getByTestId("hero-caption")).toHaveCount(0);
+  await expect(page.getByTestId("hero")).not.toContainText(/FruitNeRF|real run|171|156/);
+  await expect(page.getByTestId("verified-run")).toContainText("171 sightings");
 });
 
 test("research: Current Limits & Next Engineering Steps carries gate G-A, the evidence numbers and the limits box", async ({ page }) => {

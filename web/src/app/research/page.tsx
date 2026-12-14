@@ -17,6 +17,7 @@ import { MatchedSynth } from "@/components/benchmark/matched-synth";
 import { loadErrorViews, loadFuji, loadLeaderboard, loadSynth, loadSynthPooled } from "@/lib/benchmark";
 import { byKSeries } from "@/components/research/by-k-chart";
 import { pct, pivotA, pivotRows } from "@/lib/pivot-a";
+import { LINKEDIN_URL, REPO_URL, repoPublic } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Research · CountOnce",
@@ -362,13 +363,21 @@ export default function Research() {
             <section aria-labelledby="code" className="mt-16">
               <h3 id="code" className="subhead">Code and data</h3>
               <p className="mt-3 max-w-2xl text-ink-2">
-                Everything is open: the pipeline, the benchmark harness, and the exact settings behind every number on this site.
+                {repoPublic()
+                  ? "Everything is open: the pipeline, the benchmark harness, and the exact settings behind every number on this site."
+                  : "The pipeline, the benchmark harness and the exact settings behind every number on this site are in one repository, shared on request for now."}{" "}
                 Fuji-SfM images are not shown here (CC BY-NC-SA 4.0).
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
-                <a href="https://github.com/shreev2703/countonce" className="btn btn-primary">
-                  View on GitHub
-                </a>
+                {repoPublic() ? (
+                  <a href={REPO_URL} className="btn btn-primary">
+                    View on GitHub
+                  </a>
+                ) : (
+                  <a href={LINKEDIN_URL} className="btn btn-primary" data-repo-private="link">
+                    Code available on request
+                  </a>
+                )}
                 <Link href="/developers" className="btn btn-secondary">
                   Developer docs
                 </Link>

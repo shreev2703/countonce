@@ -116,6 +116,37 @@ written, so the Modal path has only been exercised against a stubbed endpoint an
 (`docs/GATES.md`). The default spend rates are placeholders; measure a real job and set
 `COUNTONCE_V1_USD_PER_JOB` and `COUNTONCE_V1_USD_PER_PHOTO` before relying on the cap.
 
+## Upload guardrails (public uploads)
+
+Keep the site in showcase mode until all of these are in place. Full table, with the code paths that
+enforce each limit: [SELF_HOSTING, "Upload guardrails"](SELF_HOSTING.md#upload-guardrails).
+
+**Already enforced by the API** (`countonce/api/v1.py`, `PublicApiConfig`):
+
+| Variable | Default | Effect |
+|---|---|---|
+| `COUNTONCE_V1_MIN_PHOTOS`, `COUNTONCE_V1_MAX_PHOTOS` | `2`, `32` | Photos per job; outside the range the job is refused with a typed error |
+| `COUNTONCE_V1_MAX_PHOTO_BYTES` | 10 MiB | Size cap per photo |
+| `COUNTONCE_V1_RATE_LIMIT_PER_MIN` | `60` | Requests per API key per minute; over it, 429 `ERR_RATE_LIMITED` with `Retry-After` |
+| Spend caps | see below | Per key and global per UTC day |
+
+Static scenes only: the pipeline's static-scene check (`static_check: refuse`, the default) fails a job
+with `ERR_MOVING_SCENE` when too many objects look like they moved between photos.
+
+**Planned public-upload policy, not in code yet.** The names below are not read by any code at
+`e6b593c`, so they are written as plain text, not code. Once the web lane adds them, put them in code
+format here so `tests/test_deploy_doc.py` checks that they exist:
+
+- COUNTONCE_INVITE_CODES: comma-separated invite codes; uploads without one are refused.
+- COUNTONCE_DAILY_JOB_QUOTA: jobs per day across all users, on top of the spend caps.
+- A per-IP rate limit on the site's upload route. The per-key limit above applies after sign-in only.
+- Accepted input: 3 to 20 photos of a static scene. This is stricter than the API defaults
+  above, so set `COUNTONCE_V1_MIN_PHOTOS=3` and `COUNTONCE_V1_MAX_PHOTOS=20` with it.
+- Expected time: about a minute per job on a warm GPU. This is a target, not a measured service
+  time. The closest measurement is a local RTX 5070 laptop run: v2 takes 46.0 s per tree at 10
+  photos and 77.6 s at 20 photos, excluding upload and queueing.
+  <!-- results/pivot_a_v4/cost.csv: co_v2_vggt pipeline_s_per_tree k=10, k=20 -->
+
 ## Spend caps (API project)
 
 | Variable | Default | Purpose |

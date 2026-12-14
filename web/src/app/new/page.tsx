@@ -4,7 +4,11 @@ import { ShowcaseMode } from "@/components/status/showcase-mode";
 import { countingAvailable } from "@/lib/counting-available";
 import { requireSession } from "@/lib/server/require-session";
 
-export const metadata = { title: "New count · CountOnce" };
+export const metadata = {
+  title: "New count · CountOnce",
+  description: "Upload 3 to 20 photos of a still scene and CountOnce counts each object once.",
+  robots: { index: false },
+};
 export const dynamic = "force-dynamic";
 
 export default async function NewPage() {

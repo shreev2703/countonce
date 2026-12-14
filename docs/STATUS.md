@@ -37,6 +37,8 @@ the message and exits non-zero. It never silently falls back to another detector
 | MapAnything (`facebook/map-anything-apache`, Apache-2.0) | `mapanything` | yes (adapter, metric scale) | yes (fake model through the dense-recon path) | no (GPU smoke queued) | no |
 | VGGT-Omega, VGG-T3 | `vggt_omega`, `vggt_t3` | **planned** (names accepted, no adapter) | no | no | no |
 
+VGGT-Omega: the authors reported (Aug 2026) possible benchmark contamination in an ancestor checkpoint of the released 1B model, so treat its paper results with care (`docs/MODEL_SURVEY.md`).
+
 ## Association
 
 | Component | Config name | Implemented | Synthetic-tested | Real-model-tested | Held-out real benchmark |

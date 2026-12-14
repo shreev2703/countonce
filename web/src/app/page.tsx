@@ -7,16 +7,17 @@ import { FruitNerfAttribution } from "@/components/attribution";
 import { CinemaHero } from "@/components/landing/cinema-hero";
 import { ProofStage } from "@/components/landing/proof-stage";
 import { MotionProvider } from "@/components/motion/motion-provider";
+import { RepoLink } from "@/components/repo-link";
 import { PhotoCrop } from "@/components/result-view/photo-crop";
 import { CapturePlan, ContactSheet, sheetSubject, TriangulateSketch } from "@/components/landing/sheet";
 import { loadStageData } from "@/lib/hero/stage";
 import { objectLabel } from "@/lib/result-view/model";
+import { repoPublic } from "@/lib/site";
 
 const WORKBENCH = "/demo/fruitnerf-tree-01";
 
-const REPO = "https://github.com/shreev2703/countonce";
-
-/** The three ways to run CountOnce, each with its first command (docs/SELF_HOSTING.md has all three). */
+/** The three ways to run CountOnce, each with its first command (docs/SELF_HOSTING.md has all three).
+ * `repo` cards link into the repository, which renders "Code available on request" while it is private. */
 const STACK = [
   {
     key: "api",
@@ -25,6 +26,7 @@ const STACK = [
     body: "Send a few photos of one scene, get one count back with its range and warnings. The same service is an MCP tool, so assistants such as Claude Desktop can count instead of guessing.",
     code: "POST /v1/jobs  ·  countonce-mcp",
     href: "/developers",
+    repo: null,
     cta: "API and MCP quick start",
   },
   {
@@ -33,7 +35,8 @@ const STACK = [
     title: "Local Python CLI",
     body: "Run the whole pipeline on your own photos or a short video, with annotated views and a result.json you can inspect.",
     code: 'countonce run --images photos/ --prompt "apple"',
-    href: `${REPO}#reproduce`,
+    href: null,
+    repo: "#reproduce",
     cta: "Install and run",
   },
   {
@@ -42,7 +45,8 @@ const STACK = [
     title: "Self-hosted Docker or serverless GPU",
     body: "Run the site, API and GPU worker on any Linux GPU box with one command, or put the worker on a scale-to-zero serverless GPU that costs nothing while idle.",
     code: "docker compose -f deploy/docker-compose.selfhost.yml up -d",
-    href: `${REPO}/blob/main/docs/SELF_HOSTING.md`,
+    href: null,
+    repo: "docs/SELF_HOSTING.md",
     cta: "Self-hosting guide",
   },
 ] as const;
@@ -78,7 +82,7 @@ export default function Home() {
   return (
     <PageShell bleed>
       <MotionProvider>
-        <CinemaHero facts={{ photos: stage.counts.photos, sightings: stage.counts.sightings, unique: stage.counts.unique }} stageHref="#proof-stage" />
+        <CinemaHero stageHref="#proof-stage" />
         <Cite files="web/public/demo/fruitnerf-tree-01/result.json, web/public/demo/fruitnerf-tree-01/comparison.json" />
 
         <div className="mx-auto max-w-[80rem] px-5 sm:px-8">
@@ -184,8 +188,8 @@ export default function Home() {
 
           <section id="use-it" aria-labelledby="use-it-title" className="scroll-mt-16 pt-24 sm:pt-32" data-testid="stack">
             <Opener id="use-it-title" index="03 / Use it" title="Bring CountOnce to your stack">
-              The same pipeline that produced the run above is open source. Call it as a service, run it on your own machine, or
-              host the whole thing yourself.
+              The same pipeline that produced the run above is {repoPublic() ? "open source" : "available on request"}. Call it as a
+              service, run it on your own machine, or host the whole thing yourself.
             </Opener>
 
             <div className="stack-run mt-12" data-testid="verified-run">
@@ -207,9 +211,15 @@ export default function Home() {
                   <pre className="stack-code">
                     <code>{w.code}</code>
                   </pre>
-                  <a href={w.href} className="stack-link">
-                    {w.cta} <span aria-hidden>→</span>
-                  </a>
+                  {w.href ? (
+                    <Link href={w.href} className="stack-link">
+                      {w.cta} <span aria-hidden>→</span>
+                    </Link>
+                  ) : (
+                    <RepoLink path={w.repo ?? ""} className="stack-link">
+                      {w.cta} <span aria-hidden>→</span>
+                    </RepoLink>
+                  )}
                 </li>
               ))}
             </ul>

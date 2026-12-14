@@ -1,7 +1,20 @@
 import { Cite } from "@/components/cite";
+import { RepoLink } from "@/components/repo-link";
 import type { Leaderboard } from "@/lib/benchmark";
+import { gateRepoUrl } from "@/lib/site";
 
-const REPO = "https://github.com/shreev2703/countonce";
+/** A row's source link; "on request" while it points into the private repository. */
+function Source({ url }: { url: string }) {
+  if (!url) return <>n/a</>;
+  const href = gateRepoUrl(url);
+  return href ? (
+    <a className="underline" href={href}>
+      source
+    </a>
+  ) : (
+    <span data-repo-private="link">on request</span>
+  );
+}
 
 /** SparseCount leaderboard, sorted by MAPE. Numbers come from committed score files only. */
 export function LeaderboardSection({ board }: { board: Leaderboard | null }) {
@@ -42,7 +55,7 @@ export function LeaderboardSection({ board }: { board: Leaderboard | null }) {
                         {r.codeUrl && (
                           <>
                             {" · "}
-                            <a className="underline" href={r.codeUrl}>source</a>
+                            <Source url={r.codeUrl} />
                           </>
                         )}
                       </span>
@@ -55,7 +68,7 @@ export function LeaderboardSection({ board }: { board: Leaderboard | null }) {
                       {r.nUnanswered !== null ? ` (${r.nUnanswered} unanswered, not imputed)` : ""}</td>
                     <td className="hidden whitespace-nowrap py-2 pr-4 sm:table-cell">{r.date || "n/a"}</td>
                     <td className="hidden py-2 pr-4 sm:table-cell">
-                      {r.codeUrl ? <a className="underline" href={r.codeUrl}>source</a> : "n/a"}
+                      <Source url={r.codeUrl} />
                     </td>
                   </tr>
                 ))}
@@ -111,7 +124,9 @@ export function LeaderboardSection({ board }: { board: Leaderboard | null }) {
         <li>
           Open a pull request adding the file to <code>bench/sparsecount/submissions/</code> and a row to{" "}
           <code>index.csv</code>. Details are in the{" "}
-          <a className="underline" href={`${REPO}/blob/main/docs/SPARSECOUNT_DATASHEET.md`}>SparseCount datasheet</a>.
+          <RepoLink inline path="docs/SPARSECOUNT_DATASHEET.md" className="underline">
+            SparseCount datasheet
+          </RepoLink>.
         </li>
       </ol>
     </section>

@@ -73,7 +73,8 @@ Numbers are copied from the papers and were not reproduced here; none of these s
 
 ### 2.0 FruitNeRF and FruitNeRF++ (primary related work) **[full]**
 - Meyer, Gilson, Schmid and Stamminger, *FruitNeRF: A Unified Neural Radiance Field based Fruit Counting
-  Framework*, arXiv 2408.06190v2 (26 Sep 2024), 8 pp. The PDF does not state a venue.
+  Framework*, arXiv 2408.06190v2 (26 Sep 2024), 8 pp. The PDF does not state a venue; IROS 2024 per the
+  official code repository.
 - Meyer, Ardelean, Weyrich and Stamminger, *FruitNeRF++: A Generalized Multi-Fruit Counting Method Utilizing
   Contrastive Learning and Neural Radiance Fields*, arXiv 2505.19863v1 (26 May 2025), 8 pp. No venue stated;
   the code is to be released "upon acceptance" (p. 1).
@@ -156,7 +157,8 @@ FruitNeRF papers as a tracking baseline.) **Coverage:** whole text read to the e
   (the track-age rule), so it is not defined for a handful of wide-baseline photos (our inference, untested).
 
 ### 2.1 CountVid **[full]**
-Amini-Naieni and Zisserman, *Open-World Object Counting in Videos*, AAAI 2026, arXiv 2506.15368v2.
+Amini-Naieni and Zisserman, *Open-World Object Counting in Videos*, AAAI 2026, pp. 2300–2308,
+doi:10.1609/aaai.v40i4.37214, arXiv 2506.15368v2.
 
 **Task and input.** A video plus text and/or exemplar boxes; output is per-frame counts and the number of unique
 instances in the video.
@@ -259,8 +261,8 @@ planned runs are pre-registered in `docs/ABLATIONS_V6.md`.
 |---|---|---|---|
 | **FruitNeRF++**, arXiv 2505.19863 (§2.0) | per-scene NeRF + contrastive instance field, hundreds of images | primary related work; H-a comparator, untested | see §2.0 |
 | **MapAnything**, arXiv 2509.13414 | feed-forward metric multi-view reconstruction: cam2world poses, intrinsics, metric depth and a metric scaling factor | backbone `mapanything` (`countonce/recon/mapanything.py`), CPU-tested with a fake model | code Apache-2.0; `facebook/map-anything-apache` Apache-2.0; `facebook/map-anything` CC-BY-NC-4.0 (not used) |
-| **CountGD++**, arXiv 2512.23351 | open-world counting with positive and negative text and visual exemplars; returns boxes and scores | detector `countgdpp` (`countonce/detect/countgdpp.py`), CPU-tested with a fake `count` | `nikigoli/CountGDPlusPlus` MIT, not gated |
-| **VGGT-Omega**, arXiv 2605.15195 | successor to VGGT (CVPR 2026) | candidate backbone; not wired | NOASSERTION on GitHub; unverified, do not ship |
+| **CountGD++**, CVPR 2026, arXiv 2512.23351 | open-world counting with positive and negative text and visual exemplars; returns boxes and scores | detector `countgdpp` (`countonce/detect/countgdpp.py`), CPU-tested with a fake `count` | `nikigoli/CountGDPlusPlus` MIT, not gated |
+| **VGGT-Omega (VGGT-Ω)**, CVPR 2026 (oral), arXiv 2605.15195 | successor to VGGT | candidate backbone; not wired. Caution: the VGGT-Ω authors reported (Aug 2026) possible benchmark contamination in an ancestor checkpoint of the released 1B model, so treat its paper results with care (source link not yet recorded in this repo, `TODO: verify`). | NOASSERTION on GitHub; unverified, do not ship |
 
 Why these four. On the 70 SparseCount-Synth test scenes even true cameras and depth leave v4 at 125.6%, above Max
 (97.3%) and Median (79.5%) (`bench/sparsecount/submissions/synth_only_pooled.csv`), so the detector bounds accuracy
@@ -442,7 +444,7 @@ baseline implementation details were not read verbatim.
 | Work | Evidence | What it states |
 |---|---|---|
 | MVDG, arXiv 2610.01098 | [abs] | VGGT-based multi-view disambiguation of visually similar surfaces for reconstruction |
-| CrossView, ECCV 2026, arXiv 2608.15539 | [abs] | Multi-camera video question-answering benchmark for VLMs |
+| CrossView, arXiv 2608.15539 (no venue listed) | [abs] | Multi-camera video question-answering benchmark for VLMs |
 | MultiView-Bench, arXiv 2607.08970 | [abs] | Diagnostic benchmark of multi-view spatial integration in VLMs |
 | MixCount, arXiv 2605.18063 | [abs] | Synthetic dataset and benchmark for mixed-object open-vocabulary counting |
 

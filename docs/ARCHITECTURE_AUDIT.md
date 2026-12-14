@@ -86,7 +86,7 @@ and collections. They are tested and documented; growing them adds surface witho
 - `./jobs.db` (untracked, 120 KB, Dec 11): created because `countonce/cli.py` defaults `--db` to `Path("jobs.db")`
   in the current directory. Delete it, and default to a state dir (`runs/jobs.db`).
 - `docs/design-refs/qa-2026-12-11/` and `qa-2026-12-12/` (90 tracked PNGs; `docs/design-refs` is 49 MB of a 134 MB
-  `.git`): superseded by `top1-2026-12-12/after/`. `git rm -r` them (history keeps them).
+  `.git`): superseded by `top1-2026-12-12/after/`. `git rm -r` them (history keeps them). **Done in `e6b593c`:** the old QA folders were removed from the tree; only `docs/design-refs/master-2026-12-13/` and seven reference PNGs remain (13 MB). The blobs are still in history; see `docs/PUBLIC_RELEASE_CHECKLIST.md`.
 - `docs/UI_BRIEF.md` drift: it exists only uncommitted in `~/countonce-ui/docs/`, while `docs/archive/TOP_1_PERCENT_ROADMAP.md`
   §3 is the committed source. Treat the roadmap as canonical and delete the copy.
 - `TASKS_LANE_A.md`, `TASKS_LANE_B.md`: stale per MORNING_SUMMARY ("still show some of these unticked"). Move to

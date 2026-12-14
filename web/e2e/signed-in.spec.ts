@@ -42,8 +42,8 @@ test("pre-flight checks block a bad selection and explain the fix", async ({ pag
   await signIn(page, unique("u"));
   const submit = page.getByTestId("submit");
   await expect(submit).toBeDisabled();
-  await page.getByTestId("file-input").setInputFiles(photos(3));
-  await expect(page.getByTestId("preflight").getByText("Only 3 photo(s)")).toBeVisible();
+  await page.getByTestId("file-input").setInputFiles(photos(2));
+  await expect(page.getByTestId("preflight").getByText("Only 2 photo(s)")).toBeVisible();
   await page.getByTestId("prompt").fill("apples");
   await expect(submit).toBeDisabled();
   await page.getByTestId("file-input").setInputFiles([{ name: "scan.heic", mimeType: "image/heic", buffer: Buffer.from("x") }]);

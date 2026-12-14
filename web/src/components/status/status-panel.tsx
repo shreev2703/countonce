@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { Card } from "@/components/ui/card";
-import { api } from "@/lib/api/browser";
+import { api, isOffline } from "@/lib/api/browser";
 
 import { ShowcaseMode } from "./showcase-mode";
 
@@ -18,11 +18,13 @@ export function StatusPanel() {
   const q = useQuery({
     queryKey: ["status"],
     queryFn: api.status,
-    refetchInterval: (query) => (query.state.status === "error" ? DOWN_RETRY_MS : 10_000),
+    refetchInterval: (query) =>
+      query.state.status === "error" || (query.state.data && isOffline(query.state.data)) ? DOWN_RETRY_MS : 10_000,
     retry: false,
   });
   if (q.isPending) return <p className="mt-6 text-muted-foreground">Checking…</p>;
-  if (q.isError) return <ShowcaseMode reason="unreachable" testId="status-down" />;
+  // Offline is a state, not an error: the BFF reports an unreachable API as `{ offline: true }`.
+  if (q.isError || isOffline(q.data)) return <ShowcaseMode reason="unreachable" testId="status-down" />;
   const s = q.data;
   const stats = [
     ["Worker", s.workers_online > 0 ? "Online" : "Offline"],
@@ -31,6 +33,14 @@ export function StatusPanel() {
   ];
   return (
     <div data-testid="status-panel">
+      {s.workers_online === 0 && (
+        <p className="mt-6 rounded-lg border border-border bg-card p-4 text-sm" data-testid="status-no-worker">
+          <span className="font-medium">Counting is offline right now.</span>{" "}
+          <span className="text-muted-foreground">
+            New uploads wait in the queue and start when a worker is back. The demos and benchmark work.
+          </span>
+        </p>
+      )}
       <ul className="mt-6 grid gap-4 sm:grid-cols-3">
         {stats.map(([label, value]) => (
           <li key={label}>

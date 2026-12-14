@@ -7,11 +7,14 @@
  * Engine (one requestAnimationFrame loop, no React state per scroll pixel):
  *  - Scroll only writes `target` (0..1 of the runway). The loop eases `current` toward it with
  *    exponential damping and goes to sleep once they meet, so an idle page costs nothing.
- *  - Frames are fetched as compressed WebP blobs, every 4th frame first so scrubbing answers at
- *    once, then the rest in parallel batches. Blobs are decoded off the main thread with
- *    createImageBitmap (img.decode() as the fallback) in a small window around the playhead,
- *    biased in the direction of travel; bitmaps that fall out of the window are closed, so memory
- *    stays bounded instead of holding every decoded 1600x900 frame.
+ *  - Nothing but the poster is fetched up front, so frames never compete with first paint. Phones
+ *    (< 640 px) wait for the first scroll or touch and then load a light 60-frame set (AVIF, WebP
+ *    fallback); larger screens start once the page has loaded and gone idle. The reticle track
+ *    (hud.json) is fetched with the frames, not bundled. Frames come as compressed blobs, every
+ *    4th frame first so scrubbing answers at once, then the rest in parallel batches. Blobs are
+ *    decoded off the main thread with createImageBitmap (img.decode() as the fallback) in a small
+ *    window around the playhead, biased in the direction of travel; bitmaps that fall out of the
+ *    window are closed, so memory stays bounded instead of holding every decoded frame.
  *  - The canvas is redrawn only when the resolved frame changes, at a device pixel ratio capped at
  *    1.5 and a backing width capped at 1600 px.
  *  - Reticles, the counter and the beat copy are plain DOM nodes written through refs, and only
@@ -19,38 +22,66 @@
  *
  * The film is an AI-rendered studio illustration of the multi-view idea and its reticles are drawn
  * from colour-segmented apples in that render (scripts/extract-hero-hud.mjs); none of it is pipeline
- * output. So the overlay carries no real-run numbers: the readout is labelled "Concept illustration"
- * and narrates the idea in one plain line per beat, and the caption says where the real FruitNeRF tree 1
- * run starts (the contact sheet and 3D stage right below). The footer repeats this.
+ * output. So nothing on it names a run or carries a run's numbers: the readout is labelled "Concept
+ * illustration" and narrates the idea in one plain line per beat. Real-run numbers start in the
+ * sections below, which show real pipeline output; the footer says what the film is.
  *
- * Reduced motion is reduced, not zero: the scroll-scrubbed film stays on (it moves only as the
- * visitor scrolls), the copy crossfades instead of sliding, and a "Pause film" toggle (kept in
- * localStorage) freezes the hero into one still screen whose step chips switch beats in place.
+ * Reduced motion means the poster only: one still screen whose step chips switch beats in place,
+ * with no frames fetched. A "Play film" toggle (kept in localStorage) opts back into the
+ * scroll-scrubbed film, whose copy then crossfades instead of sliding.
+ *
+ * As the film scrolls away, its copy and readout fade out before they reach the floating nav, so
+ * hero text never runs under the nav links at any scroll position.
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import hud from "../../../public/hero/hud.json";
 import manifest from "../../../public/hero/hero-manifest.json";
 
-interface Sequence {
+interface SequenceSpec {
   pattern: string;
   count: number;
   width: number;
   height: number;
+  stride?: number;
+  formats?: string[];
+}
+
+export interface Sequence {
+  pattern: string;
+  count: number;
+  width: number;
+  height: number;
+  /** Reticle-track frames per drawn frame: the light set keeps every 2nd mobile frame. */
+  stride: number;
+  /** Encodings on disk, best first; `{ext}` in the pattern takes the first one the browser decodes. */
+  formats: readonly string[];
 }
 
 /** [track id, x, y, r]: apple centre and radius as shares of the frame (r of its width). */
 type Reticle = [number, number, number, number];
+type Hud = { desktop: Reticle[][]; mobile: Reticle[][] };
 
-/** The real run below the film (FruitNeRF tree 1), named only in the caption, never on the film. */
-export interface CinemaFacts {
-  photos: number;
-  sightings: number;
-  unique: number;
-}
+const seqOf = (s: SequenceSpec): Sequence => ({
+  pattern: s.pattern,
+  count: s.count,
+  width: s.width,
+  height: s.height,
+  stride: s.stride ?? 1,
+  formats: s.formats ?? ["webp"],
+});
+export const SEQUENCES = { desktop: seqOf(manifest.desktop), mobile: seqOf(manifest.mobile), lite: seqOf(manifest.mobileLite) };
 
 const PORTRAIT = "(max-aspect-ratio: 1/1)";
+/** Phones: the light frame set, fetched only after the first scroll or touch. */
+export const PHONE = "(max-width: 639px)";
 const REDUCED = "(prefers-reduced-motion: reduce)";
+const HUD_URL = "/hero/hud.json";
+/** A 2x2 AVIF (ffmpeg libaom-av1, still picture): decodes only where AVIF is supported. */
+const AVIF_PROBE =
+  "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAAD5bWV0YQAAAAAAAAAvaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAFBpY3R1cmVIYW5kbGVyAAAAAA5waXRtAAAAAAABAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAASEAAAAUAAAAKGlpbmYAAAAAAAEAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAAGppcHJwAAAAS2lwY28AAAAUaXNwZQAAAAAAAAACAAAAAgAAABBwaXhpAAAAAAMICAgAAAAMYXYxQ4EADAAAAAATY29scm5jbHgAAgACAAIAAAAAF2lwbWEAAAAAAAAAAQABBAECgwQAAAAcbWRhdAoFGAA2wCAyCx/wAABYAAAAAK8w";
+/** Hero text fades over at most this many pixels as it nears the nav, and is gone by the bar's edge. */
+const EXIT_FADE_PX = 48;
+const NAV_GAP_PX = 4;
 const GROUND = manifest.ground;
 /** The film plays over this share of the runway, then holds its last frame under the final beat. */
 const FILM_SHARE = 0.94;
@@ -67,27 +98,27 @@ const KEEP_AHEAD = 12;
 const MAX_DPR = 1.5;
 const MAX_BACKING = 1600;
 export const STEPS = ["Capture", "Detect", "Merge", "Explore"] as const;
-/** localStorage key: "static" freezes the hero for a reduced-motion visitor. */
+/** localStorage key: "play" opts a reduced-motion visitor into the scroll-scrubbed film. */
 export const MOTION_KEY = "countonce:hero-film";
 const MOTION_EVENT = "countonce:hero-film";
 
-function readStatic(): boolean {
+function readPlay(): boolean {
   try {
-    return localStorage.getItem(MOTION_KEY) === "static";
+    return localStorage.getItem(MOTION_KEY) === "play";
   } catch {
     return false;
   }
 }
-function writeStatic(on: boolean) {
+function writePlay(on: boolean) {
   try {
-    if (on) localStorage.setItem(MOTION_KEY, "static");
+    if (on) localStorage.setItem(MOTION_KEY, "play");
     else localStorage.removeItem(MOTION_KEY);
   } catch {
     // Storage can be blocked; the choice then lasts for this page view only.
   }
   window.dispatchEvent(new Event(MOTION_EVENT));
 }
-function subscribeStatic(onChange: () => void) {
+function subscribePlay(onChange: () => void) {
   window.addEventListener(MOTION_EVENT, onChange);
   window.addEventListener("storage", onChange);
   return () => {
@@ -106,7 +137,47 @@ const smooth = (a: number, b: number, x: number) => {
   const t = clamp01((x - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
-const frameUrl = (seq: Sequence, i: number) => seq.pattern.replace("{i}", String(i).padStart(4, "0"));
+export const frameUrl = (seq: Sequence, i: number, ext = seq.formats[0] ?? "webp") =>
+  seq.pattern.replace("{i}", String(i).padStart(4, "0")).replace("{ext}", ext);
+
+/** The frame set for a screen: the light set on phones, the 10:9 crop in portrait, else 16:9. */
+export function pickSequence(phone: boolean, portrait: boolean): { seq: Sequence; hud: keyof Hud } {
+  if (phone) return { seq: SEQUENCES.lite, hud: "mobile" };
+  return portrait ? { seq: SEQUENCES.mobile, hud: "mobile" } : { seq: SEQUENCES.desktop, hud: "desktop" };
+}
+
+let avifCheck: Promise<boolean> | null = null;
+/** Whether this browser decodes AVIF, asked once per page. */
+function supportsAvif(): Promise<boolean> {
+  avifCheck ??= new Promise<boolean>((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img.naturalWidth > 0);
+    img.onerror = () => resolve(false);
+    img.src = AVIF_PROBE;
+  });
+  return avifCheck;
+}
+
+let hudLoad: Promise<Hud | null> | null = null;
+/** The reticle track, fetched with the frames instead of shipping ~80 KB of JSON in the bundle. */
+function loadHud(): Promise<Hud | null> {
+  hudLoad ??= fetch(HUD_URL)
+    .then((r) => (r.ok ? (r.json() as Promise<Hud>) : null))
+    .catch(() => null);
+  return hudLoad;
+}
+
+/**
+ * Opacity for hero text whose top edge is at `top` while the film scrolls away (`leaving`): 1 while
+ * it is clear of the nav, fading to 0 by the time it reaches `bar` (the nav's bottom edge plus a
+ * small gap). `rest` is where that top edge sits while the film is pinned, so the fade never starts
+ * with a jump.
+ */
+export function exitOpacity(top: number, rest: number, bar: number, leaving: boolean): number {
+  if (!leaving) return 1;
+  const span = Math.max(1, Math.min(EXIT_FADE_PX, rest - bar));
+  return clamp01((top - bar) / span);
+}
 
 /**
  * Fetch order: every 4th frame (plus the last, so the whole runway answers at once), then every
@@ -154,14 +225,13 @@ export function beatState(i: number, p: number, still = false): { opacity: numbe
 
 /**
  * The readout at progress `p`: one plain line per beat. The film is a concept illustration, so this
- * describes the idea (how many photos a capture takes) and never a run's sightings or counts; the
- * real run is the 3D stage below.
+ * describes the idea only: no run, no photo or sighting counts, no frame numbers.
  */
-export function telemetry(p: number, photos: number): { label: string; main: string; delta: string | null } {
-  if (p < 0.25) return { label: "01 Capture", main: `${photos} photos · 360° around one tree`, delta: null };
-  if (p < 0.5) return { label: "02 Detect", main: `${photos} photos · same apples seen again`, delta: null };
+export function telemetry(p: number): { label: string; main: string; delta: string | null } {
+  if (p < 0.25) return { label: "01 Capture", main: "A ring of photos around one tree", delta: null };
+  if (p < 0.5) return { label: "02 Detect", main: "Photos overlap · same apples seen again", delta: null };
   if (p < 0.75) return { label: "03 Merge", main: "Overlaps merged · counted once", delta: null };
-  return { label: "04 Explore", main: "Scroll below for the real 3D run", delta: null };
+  return { label: "04 Explore", main: "Each apple counted once", delta: null };
 }
 
 /** Reticle choreography at progress `p`. */
@@ -257,8 +327,9 @@ function Slot() {
   );
 }
 
-export function CinemaHero({ facts, stageHref }: { facts: CinemaFacts; stageHref: string }) {
+export function CinemaHero({ stageHref }: { stageHref: string }) {
   const track = useRef<HTMLDivElement>(null);
+  const sticky = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const copy = useRef<HTMLDivElement>(null);
@@ -266,8 +337,9 @@ export function CinemaHero({ facts, stageHref }: { facts: CinemaFacts; stageHref
   const jump = useRef<((p: number) => void) | null>(null);
   const [beat, setBeat] = useState(0);
   const reduced = useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED).matches, () => false);
-  const paused = useSyncExternalStore(subscribeStatic, readStatic, () => false);
-  const still = reduced && paused;
+  const play = useSyncExternalStore(subscribePlay, readPlay, () => false);
+  // Reduced motion: the poster only, unless the visitor opted into the film.
+  const still = reduced && !play;
 
   useEffect(() => {
     const el = canvas.current;
@@ -308,11 +380,15 @@ export function CinemaHero({ facts, stageHref }: { facts: CinemaFacts; stageHref
     };
 
     const portraitQ = window.matchMedia(PORTRAIT);
-    let portrait = portraitQ.matches;
-    let seq: Sequence = portrait ? manifest.mobile : manifest.desktop;
-    let dets = (portrait ? hud.mobile : hud.desktop) as Reticle[][];
+    const phoneQ = window.matchMedia(PHONE);
+    let seq: Sequence = SEQUENCES.desktop;
+    let hudKey: keyof Hud = "desktop";
+    let hudData: Hud | null = null;
+    let dets: Reticle[][] = [];
     let tracks = trackTable(dets);
     let outlier = -1;
+    let armed = false;
+    let ext = "webp";
     let blobs: (Blob | null)[] = [];
     let bitmaps: (ImageBitmap | HTMLImageElement | null)[] = [];
     let decoding = new Set<number>();
@@ -328,10 +404,12 @@ export function CinemaHero({ facts, stageHref }: { facts: CinemaFacts; stageHref
     let drawnExact = false;
     let shownBeat = -1;
     let direction = 1;
-    let geom = placement(1, 1, seq, portrait);
+    let geom = placement(1, 1, seq, portraitQ.matches);
     const canBitmap = typeof createImageBitmap === "function";
 
     const frameIndex = (p: number) => Math.round(clamp01(p / FILM_SHARE) * (seq.count - 1));
+    /** The reticle-track frame under drawn frame `i`. */
+    const hudIndex = (i: number) => Math.min(i * seq.stride, Math.max(0, dets.length - 1));
     const progress = () => {
       if (still) return current;
       const r = root.getBoundingClientRect();
@@ -411,7 +489,7 @@ export function CinemaHero({ facts, stageHref }: { facts: CinemaFacts; stageHref
       const next = (): Promise<void> | undefined => {
         const i = queue.shift();
         if (i === undefined || !alive || gen !== generation) return;
-        return fetch(frameUrl(seq, i))
+        return fetch(frameUrl(seq, i, ext))
           .then((r) => (r.ok ? r.blob() : null))
           .then((b) => {
             if (!alive || gen !== generation || !b) return;
@@ -433,7 +511,7 @@ export function CinemaHero({ facts, stageHref }: { facts: CinemaFacts; stageHref
       el.width = Math.round(W * scale);
       el.height = Math.round(H * scale);
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      geom = placement(W, H, seq, portrait);
+      geom = placement(W, H, seq, portraitQ.matches);
       drawnIndex = -1;
       wake(true);
     };
@@ -454,8 +532,9 @@ export function CinemaHero({ facts, stageHref }: { facts: CinemaFacts; stageHref
     };
 
     /** Reticles, written straight to the DOM; only transform and opacity change per frame. */
-    const reticles = (p: number, at: number) => {
-      const list = dets[Math.min(at, dets.length - 1)] ?? [];
+    const reticles = (p: number, drawn: number) => {
+      const at = hudIndex(drawn);
+      const list = dets[at] ?? [];
       const st = reticleState(p);
       const present = new Set(list.map((d) => d[0]));
       for (const s of slots) if (s.track >= 0 && !present.has(s.track)) s.track = -1;
@@ -532,7 +611,7 @@ export function CinemaHero({ facts, stageHref }: { facts: CinemaFacts; stageHref
         write(b, c, `bv${i}`, "visibility", opacity < 0.01 ? "hidden" : "visible");
         b.inert = opacity < 0.5;
       });
-      const t = telemetry(p, facts.photos);
+      const t = telemetry(p);
       text(rLabel, t.label);
       text(rMain, t.main);
       if (rDelta) {
@@ -577,34 +656,141 @@ export function CinemaHero({ facts, stageHref }: { facts: CinemaFacts; stageHref
       wake();
     };
 
-    const setup = () => {
-      portrait = portraitQ.matches;
-      seq = portrait ? manifest.mobile : manifest.desktop;
-      dets = (portrait ? hud.mobile : hud.desktop) as Reticle[][];
+    /** Point the reticles at the track for the current frame set, once hud.json is in. */
+    const applyHud = () => {
+      dets = hudData ? hudData[hudKey] : [];
       tracks = trackTable(dets);
-      outlier = outlierTrack(dets, frameIndex(0.55), frameIndex(0.75));
+      outlier = dets.length ? outlierTrack(dets, hudIndex(frameIndex(0.55)), hudIndex(frameIndex(0.75))) : -1;
       for (const s of slots) s.track = -1;
+    };
+
+    const setup = () => {
+      const pick = pickSequence(phoneQ.matches, portraitQ.matches);
+      seq = pick.seq;
+      hudKey = pick.hud;
+      applyHud();
       el.dataset.live = "false";
-      fetchAll();
+      if (armed) void supportsAvif().then(start);
       resize();
     };
+    /** Fetch the current set in the best encoding this browser decodes. */
+    function start(avif: boolean) {
+      if (!alive) return;
+      ext = seq.formats.find((f) => f !== "avif" || avif) ?? "webp";
+      fetchAll();
+    }
+
+    // Frames load only when they can be used, and never ahead of first paint.
+    const triggers = ["scroll", "touchstart", "pointerdown", "wheel", "keydown"] as const;
+    let idle = 0;
+    let idleTimer = 0;
+    const disarm = () => {
+      for (const t of triggers) window.removeEventListener(t, arm);
+      window.removeEventListener("load", whenIdle);
+      if (idle && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle);
+      clearTimeout(idleTimer);
+    };
+    function arm() {
+      if (armed || !alive) return;
+      armed = true;
+      disarm();
+      void loadHud().then((h) => {
+        if (!alive || !h) return;
+        hudData = h;
+        applyHud();
+        wake(true);
+      });
+      void supportsAvif().then(start);
+    }
+    function whenIdle() {
+      if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(arm, { timeout: 2000 });
+      else idleTimer = setTimeout(arm, 200) as unknown as number;
+    }
 
     target = current = still ? 0 : progress();
     setup();
-    if (!still) window.addEventListener("scroll", onScroll, { passive: true });
+    if (!still) {
+      window.addEventListener("scroll", onScroll, { passive: true });
+      // Phones wait for the visitor to scroll or touch; larger screens start once the page is idle.
+      // A page restored mid-scroll has already been scrolled, so it starts at once.
+      for (const t of triggers) window.addEventListener(t, arm, { passive: true });
+      if (window.scrollY > 0) arm();
+      else if (!phoneQ.matches) {
+        if (document.readyState === "complete") whenIdle();
+        else window.addEventListener("load", whenIdle);
+      }
+    }
     window.addEventListener("resize", resize);
     portraitQ.addEventListener("change", setup);
+    phoneQ.addEventListener("change", setup);
     return () => {
       alive = false;
+      disarm();
       jump.current = null;
       cancelAnimationFrame(raf);
       for (const b of bitmaps) if (b && "close" in b) b.close();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", resize);
       portraitQ.removeEventListener("change", setup);
+      phoneQ.removeEventListener("change", setup);
       el.dataset.live = "false";
     };
-  }, [still, reduced, facts]);
+  }, [still, reduced]);
+
+  /**
+   * The film's exit: as the pinned screen scrolls away, its copy and readout fade out before their
+   * top edge reaches the nav, so no hero text ever sits under the nav links.
+   */
+  useEffect(() => {
+    const pin = sticky.current;
+    const copyEl = copy.current;
+    const readEl = readout.current;
+    if (!pin || !copyEl || !readEl) return;
+    let raf = 0;
+    const cache = new Map<HTMLElement, string>();
+    const set = (node: HTMLElement, o: number) => {
+      const v = o >= 1 ? "" : o.toFixed(3);
+      if (cache.get(node) === v) return;
+      cache.set(node, v);
+      node.style.opacity = v;
+      node.style.visibility = o <= 0 ? "hidden" : "";
+      node.inert = o < 0.5;
+    };
+    /** Top edge of the copy that is on screen: the visible beat, else the step chips. */
+    const copyTop = () => {
+      let top = Infinity;
+      for (const b of copyEl.querySelectorAll<HTMLElement>("[data-beat]")) {
+        if (b.style.visibility !== "hidden") top = Math.min(top, b.getBoundingClientRect().top);
+      }
+      const foot = copyEl.querySelector<HTMLElement>(".cinema-foot");
+      return Number.isFinite(top) ? top : (foot?.getBoundingClientRect().top ?? 0);
+    };
+    const read = () => {
+      raf = 0;
+      const box = pin.getBoundingClientRect();
+      if (box.bottom < 0 || box.top > window.innerHeight) return;
+      const nav = document.querySelector<HTMLElement>(".site-nav");
+      const bar = (nav?.offsetHeight ?? 52) + NAV_GAP_PX;
+      // Pinned: top is 0. Leaving: the whole screen moves up by -top.
+      const shift = Math.min(0, box.top);
+      const leaving = shift < -0.5;
+      const ct = copyTop();
+      const rt = readEl.getBoundingClientRect().top;
+      set(copyEl, exitOpacity(ct, ct - shift, bar, leaving));
+      set(readEl, exitOpacity(rt, rt - shift, bar, leaving));
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(read);
+    };
+    read();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [still]);
 
   /** Chips: scroll to the middle of a beat (its end, for the last), or switch in place when still. */
   const goTo = useCallback(
@@ -625,9 +811,17 @@ export function CinemaHero({ facts, stageHref }: { facts: CinemaFacts; stageHref
 
 
   return (
-    <section aria-label="Count it once" data-testid="hero" data-film={still ? "static" : "scroll"} data-nav-theme="dark" data-nav-opener className="cinema theme-film relative">
+    <section
+      aria-label="Count it once"
+      data-testid="hero"
+      data-film={still ? "static" : "scroll"}
+      data-motion-optin={play ? "true" : undefined}
+      data-nav-theme="dark"
+      data-nav-opener
+      className="cinema theme-film relative"
+    >
       <div ref={track} id="hero-film" data-hero-track className="cinema-track">
-        <div data-hero-sticky className="cinema-sticky [container-type:size]">
+        <div ref={sticky} data-hero-sticky className="cinema-sticky [container-type:size]">
           <picture className="cinema-poster">
             <source media={PORTRAIT} srcSet={manifest.posterMobile.src} width={manifest.posterMobile.width} height={manifest.posterMobile.height} />
             <img src={manifest.poster.src} width={manifest.poster.width} height={manifest.poster.height} alt="" fetchPriority="high" decoding="async" data-testid="hero-poster" />
@@ -651,7 +845,7 @@ export function CinemaHero({ facts, stageHref }: { facts: CinemaFacts; stageHref
               <span data-label>01 Capture</span>
             </span>
             <span className="cinema-readout-main tabular">
-              <span data-main>{facts.photos} photos · 360° around one tree</span>
+              <span data-main>{telemetry(0).main}</span>
               <span data-delta className="cinema-readout-delta" hidden />
             </span>
           </div>
@@ -694,8 +888,8 @@ export function CinemaHero({ facts, stageHref }: { facts: CinemaFacts; stageHref
                 </p>
                 <h2 className="cinema-title">Each object, counted once.</h2>
                 <p className="cinema-lede">
-                  That is the idea. Below is a real run on one FruitNeRF tree, with the 3D proof behind every merge, and where this
-                  research prototype still under-counts.
+                  That is the idea. Further down is what the pipeline itself produces: the 3D proof behind every merge, and where
+                  this research prototype still under-counts.
                 </p>
                 <a href={stageHref} className="cinema-cta" data-testid="hero-cta">
                   Try the 3D demo
@@ -726,23 +920,15 @@ export function CinemaHero({ facts, stageHref }: { facts: CinemaFacts; stageHref
               {reduced && (
                 <button
                   type="button"
-                  onClick={() => writeStatic(!paused)}
+                  onClick={() => writePlay(still)}
                   className="cinema-pause"
                   data-testid="hero-motion-toggle"
-                  aria-pressed={paused}
+                  aria-pressed={still}
                   aria-controls="hero-film"
                 >
-                  {paused ? "Play film" : "Pause film"}
+                  {still ? "Play film" : "Pause film"}
                 </button>
               )}
-              <p className="cinema-caption" data-testid="hero-caption">
-                <span className="cinema-caption-tag">Illustration</span> An AI-rendered studio scene of the multi-view idea, not
-                pipeline output. The real run, FruitNeRF tree 1 (
-                <span className="tabular">
-                  {facts.photos} views · {facts.sightings} sightings → {facts.unique} unique
-                </span>
-                ), starts just below.
-              </p>
             </div>
           </div>
         </div>
