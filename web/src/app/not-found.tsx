@@ -17,7 +17,12 @@ export default function NotFound() {
       <DarkIntro eyebrow="404 · Not found" title="Nothing to count here.">
         This page does not exist, or it moved. Everything on the site is one click away.
       </DarkIntro>
-      <div className="mx-auto max-w-[80rem] px-5 pb-24 pt-12 sm:px-8 sm:pt-16" data-testid="not-found">
+      <div
+        className="mx-auto max-w-[80rem] px-5 pb-24 pt-10 sm:px-8 sm:pt-12"
+        // Inline: globals.css `.dark-intro + *` wins over utilities but reads --intro-fade, which is only set on .dark-intro.
+        style={{ marginTop: "clamp(2.5rem, 8vh, 4.5rem)" }}
+        data-testid="not-found"
+      >
         <ul className="grid gap-4 sm:grid-cols-3">
           <li>
             <Link href={TRY_DEMO} className="stack-card block h-full" data-testid="not-found-demo">
