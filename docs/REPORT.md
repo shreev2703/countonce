@@ -1132,6 +1132,74 @@ bit-identical boxes and scores to the raw-file detections on every photo checked
 boxes above CountGD++'s 0.05 floor, as the pipeline does. (3) The harness schedules runs inside each
 foreground call's time budget; this changes only the order in which runs were made.
 
+## Pre-registration: Q5 final Pivot A rerun
+
+Written 2026-12-15 and committed before any Q5 run. Config: `configs/pivot_a_q5.yaml`. Code:
+`bench/pivot_a_q5.py`, tests `tests/test_pivot_a_q5.py`. Already known when this was written: Q3,
+Q4 and Q6 as reported above. In particular, v4 with CountGD++ at threshold 0.1 has nine-scene MAPE
+38.0 / 52.6 / 107.2 / 246.2% at k = 3, 5, 10, 20 (Q6 box arm), against 65.1 / 57.6 / 47.5 / 72.9%
+for v4 with GroundingDINO at 0.3 (A2). So 0.1 over-counts, and that is why this registration tunes
+the threshold. No Q5 run at any other threshold, no v6 run with CountGD++ and no CountGD++ baseline
+count has been looked at.
+<!-- protocol parameters, not results: configs/pivot_a_q5.yaml; known numbers: results/mask_lift/before_after.csv, results/pivot_a_v4/before_after.csv -->
+
+**Question.** Run once with the adopted geometric stack, does Pivot A pass Gate G-A part 1?
+
+**Stack (nothing new).** Detector: CountGD++, the Q3 winner (text prompt only, model floor 0.05).
+Lifting: box (Q6 not adopted). Reconstruction: VGGT. Engine: v4 at its committed LOSO fold cells
+(`configs/v4.yaml`, each tuned on the other eight scenes). No variant has been adopted: v5, v6 and
+Q6 masks failed their rules, and the learned matcher is a stub. v6 `full` is run at its committed
+LOSO cells (`results/ablate_v6_full/config.yaml`) as a reported row, because the queue asks for it.
+It cannot be adopted, since it failed its registration. v2 is not re-run. `static_check: warn`. The
+count interval is skipped, which leaves counts unchanged (as in Q3 and Q6).
+<!-- protocol parameters, not results: configs/pivot_a_q5.yaml -->
+
+**The one tuned quantity: the detector score threshold, by leave-one-scene-out.** Grid
+{0.1, 0.2, 0.3, 0.4}. In the selection grid, v4 runs on all nine scenes at k = 3, 5, 10, 20 on the
+`even` view sample, each scene at its own LOSO fold cell. For held-out scene h, the threshold is the
+grid value with the lowest mean APE over the other eight scenes, where each scene's APE is averaged
+over the four k. Ties go to the higher threshold. Scene h's own grid runs never take part in its
+choice. The chosen t_h is then used for every method on scene h (v4, v6, Sum, Max, Median,
+Tracking), so all methods count from the same detections. The v4 rows at 0.1 already exist with an
+identical config (Q3 real trees, Q6 synthetic box arm) and are reused.
+<!-- protocol parameters, not results: configs/pivot_a_q5.yaml threshold -->
+
+**Scored runs.** Nine scenes × k = 3, 5, 10, 20 × view samples random0-2 + even (seed 0): 144 runs
+per method, the same units for every method. A grid run whose config equals the scored config
+(scene h at t_h on `even`) is the same run and is reused. The baselines reduce the cached CountGD++
+detections of the pipeline's own sanitized copies of the selected photos at t_h: Sum, Max and
+Median of the per-photo counts, and Tracking (unique 2D track ids, `bench/baselines/tracking.py`).
+These are the exact boxes v4 receives. As a check, the Sum count should equal the number of
+detections in v4's `result.json` for every unit.
+<!-- protocol parameters, not results: configs/pivot_a_q5.yaml baselines -->
+
+**Metric and statistics (as A2).** Per scene, the APE averaged over its four view samples. MAPE is
+the nine-scene mean per k. Advantage of v4 over a baseline = per-scene MAPE(baseline) - MAPE(v4),
+reported with a 95% percentile scene-bootstrap CI (10,000 resamples, seed 0), the number of
+scenes where v4 is better, and a Wilcoxon p-value. Also reported: v6 against each baseline, mean
+signed error, synthetic and real means, pooled MAPE, the selected thresholds, run time and peak
+VRAM.
+
+**Gate G-A part 1, decided strictly by its written rule** (`docs/MASTER_PROMPT.md`, applied as in
+the A2 entry in `docs/GATES.md`), on the v4 row only. **(i)** The nine-scene v4 MAPE at k = 20 is
+at or below k = 10. **(ii)** For each k in {5, 10, 20} and each of Sum and Max, v4 has lower
+per-scene MAPE on at least 5 of 9 scenes **and** the CI of its mean advantage lies above 0. Part 1
+is met only if (i) and all six checks of (ii) hold. Q5 does not touch the SparseCount-Synth test
+split, so G-A part 2 keeps its last scored state (not met, E4 with GroundingDINO). That means G-A
+as a whole cannot pass in Q5. If part 1 passes, part 2 needs its own pre-registered CountGD++ test
+run.
+<!-- decision rule only; no result yet -->
+
+**Limits written in advance.** (1) The v4 and v6 fold cells were tuned on GroundingDINO detections
+and are not re-tuned on CountGD++. A re-tune would be a new 648-run grid per engine. The cells are
+still held-out-honest, because no scene's own data picked its cell. (2) In the threshold grid, each
+other scene runs at its own fold cell, and that cell was picked on GroundingDINO data that included
+scene h. This is a second-order coupling, kept because it reuses the scored configuration. (3) The
+grid values were chosen after seeing that 0.1 over-counts (above), but before any run at 0.2-0.4.
+(4) Nine scenes, all used to develop v4, give wide CIs. Five scenes are detector-limited. (5) v6
+inherits v4's threshold rather than tuning its own.
+<!-- decision rule only; no result yet -->
+
 ## Failure analysis
 
 M6 harness, k=10, 16 test windows, v1/v2 tuned on 6 training windows; mean per window

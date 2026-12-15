@@ -1,0 +1,44 @@
+# Q5 final Pivot A rerun with the adopted geometric stack. Protocol parameters, not results.
+# Pre-registered in docs/REPORT.md "Pre-registration: Q5 final Pivot A rerun" before any Q5 run.
+# Code: bench/pivot_a_q5.py. Stack: Q3 winner detector (CountGD++), box lifting (Q6 not adopted),
+# VGGT, v4 with its committed LOSO folds. v6 `full` is run as a reported row (not adopted, queue Q5).
+# No other variant is adopted (v5, v6, Q6 masks: negative; the learned matcher is a stub).
+protocol: pivot_a_q5
+scenes:                         # the nine Pivot A FruitNeRF scenes
+  - fruitnerf_real_tree_01
+  - fruitnerf_real_tree_02
+  - fruitnerf_real_tree_03
+  - fruitnerf_synth_apple
+  - fruitnerf_synth_lemon
+  - fruitnerf_synth_mango
+  - fruitnerf_synth_peach
+  - fruitnerf_synth_pear
+  - fruitnerf_synth_plum
+views: [3, 5, 10, 20]
+samples: [random0, random1, random2, even]   # seed 0, as Pivot A
+seed: 0
+detector:                       # configs/detector_q3_winner.yaml minus its threshold
+  detector: countgdpp
+  detector_options: {}          # text only, model floor 0.05
+static_check: warn              # as Pivot A v4, v5, v6, Q3, Q6 (never changes a count)
+engines:
+  co_v4_vggt:                   # the evaluated engine; Gate G-A is decided on this row
+    folds_from: configs/v4.yaml                       # fixed + folds.<scene>.settings
+  co_v6_vggt:                   # reported row only; cannot be adopted (its registration failed)
+    folds_from: results/ablate_v6_full/config.yaml    # fixed + folds.<scene>.settings
+baselines: [sum, max, median, tracking]   # bench.sweep reducers, on the exact detections the
+                                          # pipeline sees (sanitized frames, same cache entries)
+threshold:                      # the only quantity tuned in Q5
+  grid: [0.1, 0.2, 0.3, 0.4]
+  select_with: co_v4_vggt       # v4 at each scene's own LOSO fold settings
+  select_sample: even           # one view sample per (scene, k) in the selection grid
+  select_k: [3, 5, 10, 20]
+  rule: for held-out scene h, the grid threshold with the lowest mean v4 APE over the other eight
+        scenes (mean over k of the per-scene APE); ties -> the higher threshold
+  applies_to: every method on scene h (v4, v6, Sum, Max, Median, Tracking), so all share detections
+bootstrap: {n: 10000, seed: 0, level: 0.95}
+gate_ga_part1:                  # docs/MASTER_PROMPT.md G-A, as applied in docs/GATES.md (A2)
+  i: nine-scene MAPE of co_v4_vggt at k = 20 <= at k = 10
+  ii: for each k in {5, 10, 20} and each of Sum and Max, co_v4_vggt has lower per-scene MAPE on at
+      least 5 of 9 scenes AND the 95% scene-bootstrap CI of the mean advantage is above 0
+  met_if: i and ii
