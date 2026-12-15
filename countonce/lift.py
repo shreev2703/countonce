@@ -87,14 +87,18 @@ def _region_mask(
     aff: tuple[float, float, float, float],
     valid: tuple[float, float, float, float],
     disk_radius: float,
+    mask_scale: tuple[float, float] = (1.0, 1.0),
 ) -> tuple[np.ndarray, float]:
-    """Boolean HxW region in recon pixel coordinates, plus the 2D extent in px."""
+    """Boolean HxW region in recon pixel coordinates, plus the 2D extent in px.
+
+    ``mask_scale`` is (frame px per mask px in x, in y): 1 for a frame-size mask, more for a mask
+    stored on a downscaled grid (``countonce.detect.masks.mask_grid_shape``)."""
     sx, sy, ox, oy = aff
     ys, xs = np.mgrid[0:h, 0:w]
     if det.mask is not None:
         m = det.mask
-        yi, vy = _source_index(h, sy, oy, m.shape[0])
-        xi, vx = _source_index(w, sx, ox, m.shape[1])
+        yi, vy = _source_index(h, sy * mask_scale[1], oy, m.shape[0])
+        xi, vx = _source_index(w, sx * mask_scale[0], ox, m.shape[1])
         m = m[np.ix_(yi, xi)] & vy[:, None] & vx[None, :]
         m = m.astype(bool)
         if not m.any():
@@ -115,6 +119,26 @@ def _region_mask(
     px, py = float(det.point_xy[0]) * sx + ox, float(det.point_xy[1]) * sy + oy
     m = (xs + 0.5 - px) ** 2 + (ys + 0.5 - py) ** 2 <= disk_radius**2
     return m, 2.0 * disk_radius
+
+
+def mask_scale(det: Detection, frame: Frame | None) -> tuple[float, float]:
+    """(frame px per mask px in x, in y) of ``det.mask``; (1, 1) without a mask or a frame."""
+    if det.mask is None or frame is None:
+        return 1.0, 1.0
+    mh, mw = det.mask.shape[:2]
+    return frame.width / mw, frame.height / mh
+
+
+def mask_centroid(det: Detection, frame: Frame | None) -> np.ndarray | None:
+    """Centroid of ``det.mask`` in frame pixels (pixel centres), or None without a non-empty
+    mask. A mask on a downscaled grid is mapped back by :func:`mask_scale`."""
+    if det.mask is None:
+        return None
+    ys, xs = np.nonzero(det.mask)
+    if not xs.size:
+        return None
+    fx, fy = mask_scale(det, frame)
+    return np.array([(xs.mean() + 0.5) * fx, (ys.mean() + 0.5) * fy])
 
 
 def _outside_recon(
@@ -160,7 +184,9 @@ def lift_detection(
     valid = frame_valid_rect(frame, h, w, aff)
     if frame is not None and _outside_recon(det, aff, valid):
         return LiftedDetection(det=det, fail_reason="outside_recon")
-    region, extent_px = _region_mask(det, h, w, aff, valid, point_disk_radius)
+    region, extent_px = _region_mask(
+        det, h, w, aff, valid, point_disk_radius, mask_scale(det, frame)
+    )
     n_region = int(region.sum())
     if n_region == 0:
         return LiftedDetection(det=det, fail_reason="too_few_pixels")

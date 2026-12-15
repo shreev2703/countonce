@@ -328,6 +328,7 @@ def _make_base_associator(config: Config, k: float) -> Associator:
                 merge_radius=config.v4_merge_radius * scale,
                 moving_resid=config.v4_moving_resid,
                 trim_frac=config.v4_trim_frac,
+                centre=config.v4_centre,
                 cannot_link=config.cannot_link,
                 use_appearance=config.appearance,
                 depth_pregate=config.depth_pregate,
@@ -649,7 +650,7 @@ def _run(
         detect_stage, stage_name="detect", n_frames=len(frames), resolution_tiers=()
     ).value
     if config.masks != "none":
-        producer = build_mask_producer(config.masks, config.mask_checkpoint)
+        producer = build_mask_producer(config.masks, config.mask_checkpoint, config.mask_max_side)
         if isinstance(producer, SamMaskProducer):
             producer.model_cfg = producer.version = config.mask_model_cfg
         if producer is not None:

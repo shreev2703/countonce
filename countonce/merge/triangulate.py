@@ -29,6 +29,7 @@ import numpy as np
 from scipy.optimize import linear_sum_assignment
 from scipy.spatial import cKDTree
 
+from countonce.lift import mask_centroid
 from countonce.merge.appearance import FeatureExtractor
 from countonce.merge.base import ClusterResult
 from countonce.merge.match import V2Associator, V2Config, _det_center_scale, _Views
@@ -74,6 +75,12 @@ class V4Config:
     depth_pregate: bool = False
     pregate_radius: float = 2.0
     pregate_rel_depth: float = 0.05
+    # Q6 (docs/REPORT.md "Pre-registration: Q6 mask-based lifting"): the 2D point each detection
+    # contributes to the epipolar gate, the third-view support, the triangulation and the
+    # reprojection checks. "box" = box centre (v4, bit for bit); "mask" = centroid of the
+    # detection's mask when it has a non-empty one, else the box centre. Box size is kept as the
+    # scale of every relative threshold either way.
+    centre: str = "box"
 
 
 @dataclass
@@ -185,6 +192,8 @@ class V4Associator:
         self.frame_to_view = frame_to_view
         # depth pre-gate counters of the last ``associate`` call (empty when the gate is off)
         self.last_pregate: dict[str, int] = {}
+        # centre source counts of the last ``associate`` call (``centre: mask`` only)
+        self.last_centre: dict[str, int] = {"mask": 0, "box": 0}
         self._pregate_pts: np.ndarray | None = None
         self._pregate_obj: np.ndarray | None = None
         self._pregate_z: np.ndarray | None = None
@@ -254,6 +263,7 @@ class V4Associator:
             return res
         geo = _Views(recon, frames, self.frame_to_view)
         cams = _Cams(recon)
+        self.last_centre = {"mask": 0, "box": 0}
         feats: dict[str, np.ndarray] = {}
         if cfg.use_appearance:
             shim = V2Associator(V2Config(use_appearance=True), self.extractor)
@@ -269,6 +279,11 @@ class V4Associator:
             sx, sy, ox, oy = geo.affine(fid)
             for ld in sorted(by_frame[fid], key=lambda m: m.det.id):
                 centre, scale = _det_center_scale(ld.det)
+                if cfg.centre == "mask":
+                    mc = mask_centroid(ld.det, frames.get(fid) if frames is not None else None)
+                    if mc is not None:
+                        centre = mc
+                    self.last_centre["mask" if mc is not None else "box"] += 1
                 uv = centre * np.array([sx, sy]) + np.array([ox, oy])
                 size = None if scale is None else float(scale) * (sx + sy) / 2
                 if size is not None:

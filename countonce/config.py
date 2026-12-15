@@ -19,7 +19,7 @@ BackboneName = Literal["vggt", "vggt_omega", "vggt_t3", "colmap", "fixture", "ma
 AssocName = Literal["v1", "v2", "v3", "v4", "v6", "sync", "cdog"]
 HallucinationMode = Literal["off", "downweight", "drop"]
 LiftRegion = Literal["mask", "box"]
-MasksMode = Literal["none", "box_fill", "sam"]
+MasksMode = Literal["none", "box_fill", "sam", "sam3"]
 CompileModeName = Literal["off", "default", "reduce-overhead"]
 IntervalMethodName = Literal["sensitivity", "conformal", "jackknife_plus"]
 
@@ -75,8 +75,10 @@ class Config(BaseModel):
     lift_region: LiftRegion = "mask"  # "mask": use Detection.mask when present; "box": box centre
     # Mask producer run after detection (PLAN 8.2 masks.py): "none" leaves Detection.mask unset
     # (lifting falls back to the central box region), "box_fill" fills each box, "sam" prompts SAM 2
-    # with each box and needs ``mask_checkpoint`` (and the ``sam2`` package).
+    # with each box and needs ``mask_checkpoint`` (and the ``sam2`` package), "sam3" prompts the
+    # SAM 3 box head (facebook/sam3, gated) with each box; masks get long side <= mask_max_side.
     masks: MasksMode = "none"
+    mask_max_side: int = Field(512, ge=64)  # "sam3" only: mask grid long side (memory bound)
     mask_checkpoint: Path | None = None
     mask_model_cfg: str = "sam2_hiera_s.yaml"
     # Dynamic-object residual filter (PLAN 8.3b): flag detections that do not reproject onto a
@@ -127,6 +129,9 @@ class Config(BaseModel):
     # check (configs/pivot_a_v5.yaml); 0 = v4 behaviour.
     v4_trim_frac: float = Field(0.0, ge=0, lt=0.5)
     v4_moving_resid: float = Field(0.3, gt=0)  # A4: flag tracks with reprojection error / size >=
+    # Q6: the 2D point v4 triangulates. "box" = box centre (v4 as shipped); "mask" = centroid of
+    # Detection.mask where it is non-empty (box centre otherwise). Box size stays the scale.
+    v4_centre: Literal["box", "mask"] = "box"
     # v6 (countonce/merge/v6.py): v4's pair matching plus four switches, each an ablation axis.
     # All four off = v4's union rule. Defaults are fixed a priori (docs/ABLATIONS_V6.md).
     v6_refine_poses: bool = True  # robust per-view camera refinement from 3+-view tracks

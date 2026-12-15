@@ -3,7 +3,9 @@
 ``lift.py`` uses ``Detection.mask`` when ``Config.lift_region == "mask"``; this module fills it.
 ``BoxFillMaskProducer`` is deterministic and dependency-free (every pixel in the box). The SAM
 adapter imports ``sam2`` lazily and needs a checkpoint path from config; without one, ``sam``
-mode uses SAM 2.1 through Hugging Face ``transformers`` (``Sam2HfMaskProducer``).
+mode uses SAM 2.1 through Hugging Face ``transformers`` (``Sam2HfMaskProducer``); ``sam3`` mode
+prompts SAM 3's box head with each box (``Sam3TrackerMaskProducer``) and stores the masks on a
+downscaled grid (``mask_grid_shape``).
 Masks are cached per frame, keyed by frame hash, detector, mask model, version and the boxes.
 """
 
@@ -36,7 +38,8 @@ class MaskProducer(Protocol):
     def version(self) -> str: ...
 
     def masks(self, image: np.ndarray, boxes: Sequence[Sequence[float]]) -> list[np.ndarray]:
-        """One HxW bool mask per xyxy pixel box, in order."""
+        """One bool mask per xyxy pixel box, in order: HxW, or a uniformly downscaled grid of
+        it (:func:`mask_grid_shape`), which consumers map back by the ratio of the shapes."""
         ...
 
 
@@ -178,7 +181,125 @@ class Sam2HfMaskProducer:
         return res
 
 
-def build_mask_producer(mode: str, checkpoint: Path | str | None = None) -> MaskProducer | None:
+def mask_grid_shape(height: int, width: int, max_side: int | None) -> tuple[int, int]:
+    """Shape of a mask stored on a uniformly downscaled grid of a ``height x width`` frame.
+
+    ``max_side`` None (or at least the frame's long side) keeps the frame size. Consumers map a
+    mask back to frame pixels by the ratio of the two shapes (``lift.py``, ``merge.match``)."""
+    if max_side is None or max(height, width) <= max_side:
+        return height, width
+    s = max_side / max(height, width)
+    return max(1, round(height * s)), max(1, round(width * s))
+
+
+class Sam3TrackerMaskProducer:
+    """SAM 3 box-prompted masks (``Sam3TrackerModel``, the SAM 2 style interactive head of
+    ``facebook/sam3``; gated, SAM License, see ``docs/MODEL_CARD.md``).
+
+    The image is encoded once; the boxes are decoded ``chunk`` at a time. Of the three candidate
+    masks per box the one with the best predicted IoU is kept, then clipped to its box. Masks are
+    returned on the grid of :func:`mask_grid_shape` (long side at most ``max_side``): SAM decodes
+    masks at a quarter of its 1008 px input (288 px), and VGGT lifts on a 518 px grid, so a 512 px
+    grid loses almost nothing, while a full-size 6000x4000 mask per detection (CountGD++ keeps
+    about 190 raw boxes per photo) would not fit in memory at k = 20. ``transformers`` (>= 5) and
+    torch are imported lazily.
+    """
+
+    name = "sam3_tracker"
+
+    def __init__(
+        self,
+        model_id: str = "facebook/sam3",
+        revision: str | None = None,
+        device: str = "cuda",
+        max_side: int | None = 512,
+        chunk: int = 32,
+        model: object | None = None,
+        processor: object | None = None,
+    ) -> None:
+        if chunk < 1:
+            raise ValueError("chunk must be >= 1")
+        self.model_id = model_id
+        self.revision = revision
+        self.device = device
+        self.max_side = max_side
+        self.chunk = chunk
+        self._model = model
+        self._processor = processor
+        self.last_seconds: float | None = None
+
+    @property
+    def version(self) -> str:
+        rev = self.revision
+        if rev is None:
+            from countonce.detect.groundingdino import cached_revision
+
+            rev = cached_revision(self.model_id)
+        return f"hf:{self.model_id}@{rev or 'unresolved'}:max{self.max_side}"
+
+    def _load(self) -> tuple[object, object]:
+        if self._model is not None and self._processor is not None:
+            return self._model, self._processor
+        try:
+            import torch
+            from transformers import Sam3TrackerModel, Sam3TrackerProcessor
+        except ImportError as e:
+            raise MaskModelUnavailable(
+                "SAM 3 box masks need 'transformers' (>= 5, Sam3TrackerModel) and torch"
+            ) from e
+        if self.device.startswith("cuda") and not torch.cuda.is_available():
+            self.device = "cpu"
+        kw: dict[str, Any] = {} if self.revision is None else {"revision": self.revision}
+        try:
+            self._processor = Sam3TrackerProcessor.from_pretrained(self.model_id, **kw)
+            model = Sam3TrackerModel.from_pretrained(self.model_id, **kw)
+        except OSError as e:  # gated repo without access, or no network and no cache
+            raise MaskModelUnavailable(f"cannot load {self.model_id}: {e}") from e
+        self._model = model.to(self.device).eval()  # type: ignore[arg-type]
+        return self._model, self._processor
+
+    def masks(self, image: np.ndarray, boxes: Sequence[Sequence[float]]) -> list[np.ndarray]:
+        if not len(boxes):
+            return []
+        import time
+
+        import torch
+
+        t0 = time.perf_counter()
+        model, processor = self._load()
+        h, w = image.shape[:2]
+        mh, mw = mask_grid_shape(h, w, self.max_side)
+        fy, fx = mh / h, mw / w
+        inputs = processor(  # type: ignore[operator]
+            images=image,
+            input_boxes=[[[float(v) for v in b] for b in boxes]],
+            return_tensors="pt",
+        ).to(self.device)
+        res: list[np.ndarray] = []
+        with torch.inference_mode():
+            emb = model.get_image_embeddings(inputs["pixel_values"])  # type: ignore[attr-defined]
+            for i in range(0, len(boxes), self.chunk):
+                out = model(  # type: ignore[operator]
+                    image_embeddings=emb,
+                    input_boxes=inputs["input_boxes"][:, i : i + self.chunk],
+                    multimask_output=True,
+                )
+                # (1, n, 3, mh, mw) bool, upsampled straight to the storage grid
+                post = processor.post_process_masks(  # type: ignore[attr-defined]
+                    out.pred_masks.cpu(), [(mh, mw)], binarize=True
+                )[0]
+                best = out.iou_scores.float().cpu()[0].argmax(dim=-1)
+                for j, b in enumerate(boxes[i : i + self.chunk]):
+                    m = post[j, int(best[j])].numpy().astype(bool)
+                    bb = (b[0] * fx, b[1] * fy, b[2] * fx, b[3] * fy)
+                    res.append(m & box_to_mask(bb, mh, mw))
+        self.last_seconds = time.perf_counter() - t0
+        return res
+
+
+def build_mask_producer(
+    mode: str, checkpoint: Path | str | None = None, max_side: int | None = 512
+) -> MaskProducer | None:
     if mode == "none":
         return None
     if mode == "box_fill":
@@ -187,6 +308,8 @@ def build_mask_producer(mode: str, checkpoint: Path | str | None = None) -> Mask
         if checkpoint is None:
             return Sam2HfMaskProducer()
         return SamMaskProducer(checkpoint)
+    if mode == "sam3":
+        return Sam3TrackerMaskProducer(max_side=max_side)
     raise ValueError(f"unknown masks mode {mode!r}")
 
 
@@ -273,7 +396,9 @@ def attach_masks(
             if len(ms) != len(ds):
                 raise ValueError(f"mask producer returned {len(ms)} masks for {len(ds)} boxes")
             if cache is not None:
-                cache.put(key, ms, (frame.height, frame.width))
+                # masks may sit on a downscaled grid (mask_grid_shape): store their own shape
+                shape = ms[0].shape if ms else (frame.height, frame.width)
+                cache.put(key, ms, (int(shape[0]), int(shape[1])))
         for d, m in zip(ds, ms, strict=True):
             new[d.id] = m
     if stats is not None:
