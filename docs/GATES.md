@@ -1206,3 +1206,26 @@ scores changes. REPORT E4 and paper §8 are corrected; the G2 entry is left as w
 - **Provenance caveat:** the Pivot A step spanned 6 commits over 8 h (`24ab8dd` to `17431e7`, some dirty) while web and pruning branches were merged. The only engine changes on the v6 path were the singleton-pruning and depth pre-gate switches, both default off and absent from every run config. The LOSO grid ran at a clean `1deb36b`. The other five methods match the v4 sweep on 144/144 runs each.
 - **Committed:** the whitelisted outputs in `results/pivot_a_v6_full/` (7 files), `results/ablate_v6_full/{config.yaml,loso_grid.csv,loso_folds.csv}`, `results/v6_k20_diagnosis_full/` (2 files), `docs/assets/pivot_a_v6_full.png`. `.gitignore` whitelists them (parity with v4 and v5). REPORT "Pivot A v6 full".
 - **Still running, not scored here:** the single-switch arms (`v6_refine`, then `v6_msac`, `v6_noisegate`) in the gpuq chain. By the registration they are mechanism evidence only and can't be adopted. CountGD++ val (`countgdpp_pr`, `countgdpp_count`) and MapAnything finished after `v6_full` (`logs/gpu_ablations.log`) and are not part of Q1.
+
+## 2026-12-14: Q4 oracle check scored: merging still needs work (owner: Shreev for the next-step call)
+<!-- source: results/oracle/finding.json, results/oracle/summary.csv, results/oracle/paired.csv, results/oracle/oracle_boxes_audit.csv; rule: docs/REPORT.md "Pre-registration: Q4 oracle check, v4 and v6 with true boxes" (committed ef00f63 before any run) -->
+- **Outcome by the registered rule: "merging still needs work"** (O1 fails, O2 fails, O3 passes). With true boxes and the
+  same VGGT reconstructions, v4 is worse than Max on the same true boxes at every k on SparseCount-Synth val (+21.4 /
+  +61.0 / +92.8 points at k = 5 / 10 / 20, CIs exclude 0), and its error rises with k (30.9 -> 69.0 -> 99.9; apple
+  178.6 -> 387.7 from k = 10 to 20). True boxes remove 81% of v4's real-detection error at k = 5 (162.7 -> 30.9), so the
+  detector is also the larger share of today's error, but it is not the only bottleneck.
+- **v6 (scored with O1, O2 only): also "needs work".** Much better than v4 with true boxes (-67.0 [-80.4, -54.5] points
+  at k = 20 on Synth) but still above Max at every k and rising from k = 5 to 20. Does not change Q1 (v6 not adopted).
+- **Runs:** Synth 5544/5544 ok (77 val scenes re-rendered at 20 views on the same arc; test split not read). Apple
+  77/80 new runs ok + 80 reused Pivot A real-detector rows.
+- **Blocked/partial:** apple v6 true-box k = 20 has 1 of 4 view samples (random0). One run takes 631 s, over the queue's
+  10-minute foreground-command limit, so random1, random2 and even were not run; listed in `finding.json`
+  (`apple_missing_runs`), resumable with `python -m bench.oracle run --part apple`. It cannot change either outcome.
+- **Data limit (permanent):** "true boxes from instance masks" is impossible on FruitNeRF: the Zenodo extract has only
+  binary fruit masks (25 of 300 views), no instance masks or `fruits.obj` (as SC1). Apple uses the rebuilt fruit
+  centres (287 vs 283 known) projected as spheres; pear, plum, lemon, peach, mango and the three real trees have no
+  per-fruit truth and were not run.
+- **Does not decide G-A** (defined on real detections). G-A status unchanged: NOT met.
+- **Committed:** `results/oracle/{synth_runs,apple_runs_incomplete,summary,paired,per_scene,oracle_boxes_audit}.csv`,
+  `finding.json`, `oracle_error_vs_k.png`; code `bench/oracle.py`, `countonce/detect/oracle.py`. REPORT "Q4 oracle check:
+  results".

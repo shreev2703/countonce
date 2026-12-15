@@ -792,6 +792,73 @@ remove false positives, misses and box jitter together, so O3 bounds the detecto
 not split it. The outcome does not decide Gate G-A, which is defined on real detections.
 <!-- decision rule only; no result yet -->
 
+## Q4 oracle check: results (merging still needs work)
+
+<!-- results/oracle/finding.json; results/oracle/summary.csv; results/oracle/paired.csv; per-run rows results/oracle/synth_runs.csv, results/oracle/apple_runs_incomplete.csv (snapshot of the unfinished apple CSV) -->
+**Answer: merging still needs work.** Even with perfect boxes, CountOnce v4 loses to the per-photo
+Max on the same boxes at every k, and its error rises with more photos. True boxes do remove most of
+v4's real-detection error (O3 passes), so the detector is also a large error source, but a better
+detector alone will not make v4 beat Max. Rule: "Pre-registration: Q4 oracle check" above. Synth:
+5544 of 5544 runs ok (77 val scenes); apple: 77 of 80 new runs ok plus 80 reused real-detector rows
+(the 3 missing runs are explained below). Figure: `results/oracle/oracle_error_vs_k.png`.
+
+<!-- results/oracle/summary.csv (synth rows; MAPE %, 95% scene-bootstrap CI) -->
+| SparseCount-Synth val, MAPE % | k = 3 | k = 5 | k = 10 | k = 20 |
+|---|---|---|---|---|
+| v4, real detector | 130.5 [105.6, 156.9] | 162.7 [130.8, 196.3] | 224.9 [176.2, 275.9] | 285.4 [221.6, 352.4] |
+| v4, true boxes | 22.1 [18.9, 25.6] | 30.9 [24.5, 37.6] | 69.0 [55.6, 83.7] | 99.9 [80.7, 120.7] |
+| v6, true boxes | 20.1 [16.7, 23.6] | 17.5 [13.4, 21.9] | 23.9 [17.0, 31.4] | 32.9 [23.9, 42.9] |
+| Max, true boxes | 11.1 [7.9, 14.4] | 9.5 [6.5, 12.7] | 8.0 [5.5, 10.8] | 7.1 [4.7, 9.7] |
+| Median, true boxes | 15.1 [11.1, 19.3] | 13.8 [10.1, 17.8] | 13.6 [10.1, 17.4] | 14.1 [10.4, 18.1] |
+| Sum, true boxes | 155.3 [143.4, 166.5] | 328.3 [309.1, 346.3] | 759.4 [722.8, 794.0] | 1614.7 [1539.8, 1685.7] |
+
+<!-- results/oracle/summary.csv (apple rows; one tree, mean over 4 view samples, no CI) -->
+| FruitNeRF synthetic apple, MAPE % | k = 3 | k = 5 | k = 10 | k = 20 |
+|---|---|---|---|---|
+| v4, real detector (Pivot A rows) | 36.9 | 13.2 | 29.2 | 142.1 |
+| v4, true boxes | 10.5 | 56.4 | 178.6 | 387.7 |
+| v6, real detector (Pivot A v6_full rows) | 37.2 | 15.2 | 21.6 | 94.3 |
+| v6, true boxes | 9.2 | 54.0 | 134.4 | 226.5 (1 of 4 samples) |
+| Max, true boxes | 34.7 | 34.6 | 31.2 | 29.3 |
+
+<!-- results/oracle/finding.json (criteria); results/oracle/paired.csv (paired differences, v4-true minus baseline-true) -->
+**Criteria (v4 decides).**
+- **O1 fails.** v4 with true boxes beats Sum at k = 5, 10 and 20 (CIs well below 0) but is *worse*
+  than Max on the same boxes at every k: +21.4 [14.2, 28.8] points at k = 5, +61.0 [47.2, 76.0] at
+  k = 10 and +92.8 [73.5, 113.7] at k = 20. It is also worse than Median at every k.
+- **O2 fails.** Synth: 30.9 -> 69.0 -> 99.9 from k = 5 to 10 to 20 (bounds +5 points per step).
+  Apple: 178.6 at k = 10 -> 387.7 at k = 20 (bound +10).
+- **O3 passes.** Synth k = 5: true boxes lower v4 from 162.7 to 30.9, removing 81% of its error
+  (bound 50%).
+
+<!-- results/oracle/summary.csv (mean_signed_error); results/oracle/paired.csv (v6-true minus v4-true) -->
+**What the data say.** With true boxes the remaining error is over-counting, and it grows with k:
+v4's mean signed error on Synth is +4.3 objects at k = 3 and +29.5 at k = 20; on the apple tree it
+is +1097 fruit at k = 20 (true 283). These are the same object's boxes from different photos
+not being merged, so the failure is in lifting and association, not detection. v6's closed loop
+helps a lot with true boxes on Synth (v6 minus v4: -13.4 [-17.1, -9.9] points at k = 5 and -67.0
+[-80.4, -54.5] at k = 20) but also fails O1 and O2 (Max is still 8-26 points better, and v6 rises
+from 17.5 at k = 5 to 32.9 at k = 20), so it too "needs work". On the apple tree, the real-detector
+rows look better than the true-box rows at k >= 5 only because the real detector finds fewer fruit
+per photo (about 74 vs 167 true boxes per view), so it has fewer duplicates to fail to merge; its
+misses and its unmerged duplicates partly cancel. Next step, per the registration: geometry and
+association before the detector. A better detector (Q2, Q3) is still worth it, since it is the larger
+share of today's real-detection error (O3), but it cannot bring v4 below Max on its own.
+
+<!-- results/oracle/finding.json (apple_missing_runs); results/oracle/oracle_boxes_audit.csv -->
+**Deviations and limits.** (1) Three apple runs are missing: v6 with true boxes at k = 20 for
+random1, random2 and even. One such run takes 631 s, over the queue's 10-minute foreground-command
+limit, so only random0 was run; the v6 apple k = 20 cell is one sample, labelled as such. It does
+not touch the decision (v4 is complete) or v6's reading: v6's O2 already fails on Synth (k = 10 is
+23.9 vs a bound of 22.5; k = 20 is 32.9 vs 28.9), and on apple the three missing samples would need
+to average below 117 points (random0: 226.5) for the apple part to pass. (2) The harness skipped the count-interval sweep
+(`bench/oracle.py::_point_counts_only`): counts are unchanged, `low`/`high` in the run CSVs equal the
+count. (3) No FruitNeRF scene has instance masks; the apple truth is rebuilt fruit centres (287 vs
+283 known) and boxes are projected spheres; the other five synthetic trees and the real trees were
+not run. (4) Synth renders are 96 px primitives on a 120 degree arc in which most targets are visible
+from every view, which favours Max; a per-photo baseline is weaker when no single photo sees most
+objects. (5) Synth uses 2 view samples per k (even + random0), apple 4.
+
 ## Failure analysis
 
 M6 harness, k=10, 16 test windows, v1/v2 tuned on 6 training windows; mean per window

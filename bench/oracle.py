@@ -408,10 +408,14 @@ def _point_counts_only() -> None:
     setattr(pipeline, "threshold_grid", lambda base, *a, **kw: [base])  # noqa: B010
 
 
-def run(part: str, budget_min: float) -> int:
+def run(
+    part: str, budget_min: float, max_runs: int | None = None, only: list[str] | None = None
+) -> int:
     """Resumable. Returns 0 when every run of ``part`` is ``ok`` (CSV renamed from .partial),
-    3 when the time budget ran out first (call again), 1 on errored runs. The budget is checked
-    between runs, so a call can overrun it by one run."""
+    3 when the time budget (or ``max_runs`` new runs) ran out first (call again), 1 on errored
+    runs. The budget is checked between runs, so a call can overrun it by one run; ``max_runs``
+    bounds a call whose single runs are long. ``only`` runs just those methods (job keys and the
+    completeness check are unchanged: the CSV is final only when every method's runs are ok)."""
     from bench.runner import completed_keys
     from bench.sweep import build_jobs, make_executor, run_bench
     from countonce.ingest.frames import list_images
@@ -425,25 +429,30 @@ def run(part: str, budget_min: float) -> int:
     _point_counts_only()
     cfg = bench_config(part, partial)
     scenes = _scenes(part, cfg)
+    run_cfg = cfg
+    if only:
+        run_cfg = cfg.model_copy(update={"methods": [m for m in cfg.methods if m.name in only]})
     shared = _Shared()
+    started = [0]
     totals = [0, 0, 0]
     OUT.mkdir(parents=True, exist_ok=True)
     with running_marker(OUT):
         for i, sc in enumerate(scenes):
-            fn = make_executor(cfg, [sc], shared.detector, shared.reconstructor)
+            fn = make_executor(run_cfg, [sc], shared.detector, shared.reconstructor)
             n_images = len(list_images(sc["dir"]))
 
             def timed(job: Any, fn: Any = fn, n_images: int = n_images) -> Any:
-                if time.monotonic() > deadline:
+                if time.monotonic() > deadline or (max_runs is not None and started[0] >= max_runs):
                     raise _OutOfTime
                 if job.n_views >= n_images:
                     prev = _all_frames_output(partial, job)
                     if prev is not None:
                         return prev
+                started[0] += 1
                 return fn(job)
 
             try:
-                res = run_bench(cfg, [sc], timed)
+                res = run_bench(run_cfg, [sc], timed)
             except _OutOfTime:
                 print(f"budget spent at scene {i + 1}/{len(scenes)} {sc['id']}", flush=True)
                 break
@@ -472,11 +481,30 @@ def _ok_rows(path: Path, scene: str | None = None) -> list[dict[str, str]]:
     return [r for r in rows if scene is None or r["scene_id"] == scene]
 
 
-def collect() -> list[dict[str, Any]]:
-    """One row per run: dataset, scene, arm, k, sample, pred, gt (reused apple rows relabelled)."""
-    for p in (SYNTH_CSV, APPLE_CSV):
-        if not p.exists() or _partial(p).exists():
-            raise SystemExit(f"{p} is not complete; finish `run` first")
+def apple_missing() -> list[str]:
+    """``method k=.. sample`` of every apple job without an ok row (empty when complete)."""
+    from bench.runner import completed_keys
+    from bench.sweep import build_jobs
+
+    src = APPLE_CSV if APPLE_CSV.exists() else _partial(APPLE_CSV)
+    cfg = bench_config("apple", src)
+    done = completed_keys(src)
+    jobs = build_jobs(cfg, _scenes("apple", cfg))
+    return [f"{j.method} k={j.n_views} {j.sample}" for j in jobs if j.key() not in done]
+
+
+def collect(apple_partial: bool = False) -> list[dict[str, Any]]:
+    """One row per run: dataset, scene, arm, k, sample, pred, gt (reused apple rows relabelled).
+
+    ``apple_partial`` reads an unfinished apple CSV (its missing runs are listed in finding.json);
+    the Synth CSV must always be complete."""
+    if not SYNTH_CSV.exists() or _partial(SYNTH_CSV).exists():
+        raise SystemExit(f"{SYNTH_CSV} is not complete; finish `run` first")
+    apple_src = APPLE_CSV
+    if not APPLE_CSV.exists() or _partial(APPLE_CSV).exists():
+        if not apple_partial:
+            raise SystemExit(f"{APPLE_CSV} is not complete; finish `run` or pass --apple-partial")
+        apple_src = _partial(APPLE_CSV)
     a = spec()["apple"]
     out: list[dict[str, Any]] = []
 
@@ -498,7 +526,7 @@ def collect() -> list[dict[str, Any]]:
             )
 
     add("synth", _ok_rows(SYNTH_CSV))
-    add("apple", _ok_rows(APPLE_CSV))
+    add("apple", _ok_rows(apple_src))
     rr = a["real_rows"]
     v4 = _ok_rows(ROOT / rr["co_v4_vggt_realdet"], a["scene"])
     add("apple", v4, {"co_v4_vggt": "co_v4_vggt_realdet"})
@@ -539,12 +567,13 @@ def boot_ci(x: np.ndarray, n: int, seed: int, level: float) -> tuple[float, floa
     return float(lo), float(hi)
 
 
-def report() -> int:
+def report(apple_partial: bool = False) -> int:
     from countonce.io_atomic import atomic_write_csv
 
     sp = spec()
     bs = sp["bootstrap"]
-    rows = collect()
+    rows = collect(apple_partial)
+    missing = apple_missing()
     ape = scene_ape(rows)
     signed: defaultdict[tuple[str, str, int], list[float]] = defaultdict(list)
     for r in rows:
@@ -657,6 +686,7 @@ def report() -> int:
             "apple": sum(r["dataset"] == "apple" for r in rows),
         },
         "rule": "docs/REPORT.md, Pre-registration: Q4 oracle check",
+        "apple_missing_runs": missing,
     }
     (OUT / "finding.json").write_text(json.dumps(finding, indent=2) + "\n")
     figure(summary, OUT / "oracle_error_vs_k.png")
@@ -682,7 +712,7 @@ def figure(summary: list[dict[str, Any]], path: Path) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
     titles = {
         "synth": "SparseCount-Synth val (77 scenes, 95% CI)",
-        "apple": "FruitNeRF synthetic apple (1 tree)",
+        "apple": "FruitNeRF synthetic apple (1 tree; v6 true k=20: 1 of 4 samples)",
     }
     for ax, ds in zip(axes, ("synth", "apple"), strict=True):
         for arm, (label, colour, ls) in ARM_STYLE.items():
@@ -702,12 +732,16 @@ def figure(summary: list[dict[str, Any]], path: Path) -> None:
                     lw=0,
                 )
         ax.set_xscale("log")
+        ax.set_yscale("log")  # Sum on true boxes reaches 1000%+; log keeps the rest readable
         ax.set_xticks([3, 5, 10, 20], ["3", "5", "10", "20"])
+        ax.xaxis.set_minor_locator(plt.NullLocator())
+        ax.set_yticks([5, 10, 20, 50, 100, 200, 500, 1000, 2000])
+        ax.set_yticklabels(["5", "10", "20", "50", "100", "200", "500", "1000", "2000"])
+        ax.yaxis.set_minor_locator(plt.NullLocator())
         ax.set_xlabel("photos (k)")
-        ax.set_ylabel("count MAPE (%)")
+        ax.set_ylabel("count MAPE (%, log scale)")
         ax.set_title(titles[ds], fontsize=10)
-        ax.set_ylim(bottom=0)
-    axes[0].legend(fontsize=8, frameon=False)
+        ax.legend(fontsize=7.5, frameon=False, loc="upper left")
     fig.suptitle("Q4 oracle check: CountOnce with true boxes vs the real detector", fontsize=11)
     save(fig, path)
 
@@ -717,16 +751,21 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("stage", choices=["render", "apple-boxes", "run", "report"])
     ap.add_argument("--part", choices=["synth", "apple"])
     ap.add_argument("--budget-min", type=float, default=6.0)
+    ap.add_argument("--max-runs", type=int, default=None, help="stop after this many new runs")
+    ap.add_argument("--only", nargs="*", default=None, help="run only these methods")
+    ap.add_argument(
+        "--apple-partial", action="store_true", help="report with unfinished apple runs (listed)"
+    )
     a = ap.parse_args(argv)
     if a.stage == "render":
         return render()
     if a.stage == "apple-boxes":
         return apple_boxes()
     if a.stage == "report":
-        return report()
+        return report(a.apple_partial)
     if a.part is None:
         ap.error("run needs --part synth|apple")
-    return run(a.part, a.budget_min)
+    return run(a.part, a.budget_min, a.max_runs, a.only)
 
 
 if __name__ == "__main__":

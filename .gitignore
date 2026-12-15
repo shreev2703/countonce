@@ -58,6 +58,7 @@ results/pivot_a_v4/*
 results/oracle/*
 !results/oracle/synth_runs.csv
 !results/oracle/apple_runs.csv
+!results/oracle/apple_runs_incomplete.csv
 !results/oracle/summary.csv
 !results/oracle/paired.csv
 !results/oracle/per_scene.csv
