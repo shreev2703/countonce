@@ -123,6 +123,7 @@ class _Cams:
         cam = x @ self.r[view].T + self.t[view]
         z = cam[:, 2]
         pix = cam @ self.k[view].T
+        # Points on or behind the camera give inf/nan uv; callers that read uv gate on z > 0.
         with np.errstate(divide="ignore", invalid="ignore"):
             uv = pix[:, :2] / pix[:, 2:3]
         return uv, z
@@ -130,6 +131,8 @@ class _Cams:
     def fundamental(self, a: int, b: int) -> np.ndarray | None:
         rab = self.r[b] @ self.r[a].T
         tab = self.t[b] - rab @ self.t[a]
+        # No baseline (pure rotation): epipolar geometry is undefined, so the pair proposes no
+        # matches rather than an arbitrary gate.
         if np.linalg.norm(tab) < 1e-9:
             return None
         tx = np.array([[0, -tab[2], tab[1]], [tab[2], 0, -tab[0]], [-tab[1], tab[0], 0]])

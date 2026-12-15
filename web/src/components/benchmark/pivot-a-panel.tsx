@@ -6,17 +6,6 @@ import { ByKChart } from "@/components/research/by-k-chart";
 import { PivotHeatmap } from "@/components/research/pivot-heatmap";
 import { TRACKING_KS, TRACKING_METHODS, bestMethod, parsePerTree, pct, pivotA, pivotRows, signedPct, trackingCell, trackingTable } from "@/lib/pivot-a";
 
-/** Pivot A: verified controlled-sweep numbers, shown with their caveats. */
-export function PivotAPanel({ headingId = "pivot-a" }: { headingId?: string }) {
-  return (
-    <div className="mt-14" data-testid="pivot-a">
-      <PivotFinding headingId={headingId} chart={false} className="" />
-      <PivotTracking />
-      <PivotHeat />
-    </div>
-  );
-}
-
 /** Headline finding, by-k table and (optionally) the by-k chart. */
 export function PivotFinding({
   headingId = "pivot-a",
