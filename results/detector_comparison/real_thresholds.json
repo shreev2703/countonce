@@ -1,0 +1,9 @@
+{
+ "source": "fn_synth pooled F1 over all six synthetic trees, ties -> higher",
+ "thresholds": {
+  "gdino": 0.1,
+  "countgdpp": 0.1,
+  "sam3": 0.1
+ },
+ "pivot_a_gdino_threshold": 0.3
+}

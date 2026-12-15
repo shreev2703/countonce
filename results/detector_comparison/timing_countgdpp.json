@@ -1,0 +1,41 @@
+[
+ {
+  "detector": "countgdpp",
+  "dataset": "sc_val",
+  "scene": "retail_shelf_low_high_dim_0_100013",
+  "image_wh": "384x384",
+  "n_timed": 5,
+  "sec_per_frame_median": 0.458,
+  "sec_per_frame_mean": 0.462,
+  "peak_vram_allocated_mb": 1745,
+  "peak_vram_reserved_mb": 2002,
+  "device": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "torch": "2.11.0+cu128"
+ },
+ {
+  "detector": "countgdpp",
+  "dataset": "fn_synth",
+  "scene": "fruitnerf_synth_apple",
+  "image_wh": "1024x1024",
+  "n_timed": 5,
+  "sec_per_frame_median": 0.611,
+  "sec_per_frame_mean": 0.611,
+  "peak_vram_allocated_mb": 1744,
+  "peak_vram_reserved_mb": 2002,
+  "device": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "torch": "2.11.0+cu128"
+ },
+ {
+  "detector": "countgdpp",
+  "dataset": "real",
+  "scene": "fruitnerf_real_tree_01",
+  "image_wh": "6000x4000",
+  "n_timed": 5,
+  "sec_per_frame_median": 1.505,
+  "sec_per_frame_mean": 1.501,
+  "peak_vram_allocated_mb": 2160,
+  "peak_vram_reserved_mb": 2628,
+  "device": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "torch": "2.11.0+cu128"
+ }
+]

@@ -185,3 +185,7 @@ third_party/
 
 # Raw hero film (frames and poster are committed; the 36 MB source is not)
 web/public/hero/hero.mp4
+!results/detector_comparison/
+results/detector_comparison/*
+!results/detector_comparison/*.csv
+!results/detector_comparison/*.json

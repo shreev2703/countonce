@@ -1,0 +1,7 @@
+dataset,detector,label,n_scenes,n_photos,n_det,n_gt,tp,pooled_precision,pooled_recall,pooled_f1,mean_photo_precision,mean_photo_recall,mean_photo_f1,f1_diff_vs_gdino,ci_low,ci_high,sec_per_frame,peak_vram_allocated_mb,peak_vram_reserved_mb
+sc_val,gdino,GroundingDINO-tiny,77,462,10597,11010,3503,0.3306,0.3182,0.3242,0.284,0.4605,0.3146,,,,0.246,1480,1768
+sc_val,countgdpp,CountGD++,77,462,8896,11010,5512,0.6196,0.5006,0.5538,0.6006,0.5476,0.5064,0.2101,0.1653,0.2573,0.458,1745,2002
+sc_val,sam3,SAM 3,77,462,3257,11010,731,0.2244,0.0664,0.1025,0.371,0.1098,0.0584,-0.2406,-0.2902,-0.1928,0.874,3840,4216
+fn_synth,gdino,GroundingDINO-tiny,6,150,23132,25193,9550,0.4128,0.3791,0.3952,0.669,0.4349,0.4138,,,,0.501,1478,1768
+fn_synth,countgdpp,CountGD++,6,150,17938,25193,13510,0.7531,0.5363,0.6265,0.7551,0.5589,0.6248,0.2135,0.1194,0.3151,0.611,1744,2002
+fn_synth,sam3,SAM 3,6,150,13943,25193,10218,0.7328,0.4056,0.5222,0.7433,0.4866,0.5056,0.0982,-0.0096,0.2028,1.006,3840,4216

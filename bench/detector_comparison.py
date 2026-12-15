@@ -11,6 +11,7 @@ resumable and bounded by ``--budget-min`` so no call outlives a foreground shell
     .venv/bin/python -m bench.detector_comparison report           # CPU
 
 CountGD++ needs ``.venv-sota`` (transformers < 4.50); GroundingDINO and SAM 3 run in ``.venv``.
+Real-tree photos are the pipeline's sanitized copies (see :func:`sanitized`).
 ``detect`` fills the shared detection cache (``results/cache/detect``, keyed by frame hash, prompt,
 detector name, version and config), one photo per call, so every later stage reads the same raw
 detections whatever venv it runs in. SAM 3 fills the cache with masks off: its boxes and scores do
@@ -94,12 +95,22 @@ def scenes(dataset: str) -> list[dict[str, Any]]:
                 {
                     "id": sid,
                     "prompt": gt["prompt"],
-                    "images": list_images(PIVOT / sid),
+                    "images": sanitized(sid, list_images(PIVOT / sid)),
                     "gt_count": int(gt["count"]),
                 }
             )
         return out
     raise ValueError(f"unknown dataset {dataset!r}")
+
+
+def sanitized(sid: str, paths: Sequence[Path]) -> list[Path]:
+    """The exact bytes the pipeline detects on: ``bench.sweep`` runs ``pipeline.collect_paths``,
+    which re-writes every photo without EXIF (JPEG quality 95) before detection, so real-tree
+    cache keys (frame sha256) are those of the sanitized copies. Deterministic and idempotent."""
+    from countonce.ingest.sanitize import sanitize_image
+
+    out_dir = OUT / "sanitized" / sid
+    return [q if (q := out_dir / p.name).exists() else sanitize_image(p, out_dir) for p in paths]
 
 
 def frames_of(paths: Sequence[Path]) -> list[Any]:
@@ -397,6 +408,7 @@ def _method(name: str, thr: float) -> dict[str, Any]:
         "kind": "countonce",
         "config": {
             **sp["fixed"],
+            "static_check": "warn",  # refuse nothing, as Pivot A v4 and v5/v6 (DEVIATIONS)
             **settings,
             "detector": d["detector"],
             "detector_options": d["detector_options"],
@@ -439,10 +451,23 @@ def v4_methods() -> list[dict[str, Any]]:
     return out
 
 
+def _ok_units(path: Path) -> set[tuple[str, str, int, str]]:
+    """(method, scene, k, sample) with an ok row, whatever the run key. A run that finished with
+    ``static_check: refuse`` gives the same count as with ``warn`` (the check runs after the count
+    and only raises or warns), so it is not re-run after the switch to ``warn``."""
+    if not path.exists():
+        return set()
+    return {
+        (r["method"], r["scene_id"], int(r["n_views"]), r["sample"])
+        for r in _read(path)
+        if r["status"] == "ok"
+    }
+
+
 def cmd_v4(name: str, budget_min: float, max_runs: int | None) -> int:
     from bench.oracle import _OutOfTime, _point_counts_only, _Shared
-    from bench.runner import completed_keys
-    from bench.sweep import build_jobs, dataset_scenes, make_executor, run_bench
+    from bench.runner import run_jobs
+    from bench.sweep import build_jobs, dataset_scenes, make_executor
 
     methods = [m for m in v4_methods() if m["name"].startswith(f"co_v4_vggt__{name}__")]
     if not methods:
@@ -456,7 +481,14 @@ def cmd_v4(name: str, budget_min: float, max_runs: int | None) -> int:
     deadline = time.monotonic() + 60 * budget_min
     started = [0]
     shared = _Shared()
+
+    def unit(j: Any) -> tuple[str, str, int, str]:
+        return (j.method, j.scene_id, int(j.n_views), j.sample)
+
     for s in sc:
+        todo = [j for j in build_jobs(cfg, [s]) if unit(j) not in _ok_units(partial)]
+        if not todo:
+            continue
         fn = make_executor(cfg, [s], shared.detector, shared.reconstructor)
 
         def timed(job: Any, fn: Any = fn) -> Any:
@@ -466,13 +498,13 @@ def cmd_v4(name: str, budget_min: float, max_runs: int | None) -> int:
             return fn(job)
 
         try:
-            print(s["id"], run_bench(cfg, [s], timed), flush=True)
+            print(s["id"], run_jobs(todo, timed, partial, cfg.model_dump(mode="json")), flush=True)
         except _OutOfTime:
             print(f"budget spent at {s['id']}", flush=True)
             break
     jobs = build_jobs(cfg, sc)
-    done = completed_keys(partial)
-    left = sum(j.key() not in done for j in jobs)
+    done = _ok_units(partial)
+    left = sum(unit(j) not in done for j in jobs)
     print(f"{name}: {len(jobs) - left}/{len(jobs)} runs ok")
     return 0 if left == 0 else 3
 
@@ -614,6 +646,31 @@ def cmd_report() -> int:
                 row.update(diff_vs_gdino=_r4(m), ci_low=_r4(lo), ci_high=_r4(hi))
             real_summ.append(row)
     _write(OUT / "real_v4_summary.csv", real_summ)
+    # Secondary, not part of the winner rule (added after the run): every arm against the Pivot A
+    # GroundingDINO row at 0.3, the v4 baseline already in the report.
+    ref_rows = []
+    for det, rule, thr in arms:
+        if (det, rule) == ("gdino", "pivot_a"):
+            continue
+        for k in [*ks, 0]:
+            us = [u for u in units if k in (0, u[1])]
+            a = [key.get((det, rule, *u), np.nan) for u in us]
+            b = [key.get(("gdino", "pivot_a", *u), np.nan) for u in us]
+            m, lo, hi, _ = paired_bootstrap(a, b, bs["n"], bs["level"], bs["seed"])
+            ref_rows.append(
+                {
+                    "detector": det,
+                    "threshold_rule": rule,
+                    "threshold": thr,
+                    "k": k or "mean",
+                    "mape": _r4(np.nanmean(a)),
+                    "pivot_a_gdino_mape": _r4(np.nanmean(b)),
+                    "diff": _r4(m),
+                    "ci_low": _r4(lo),
+                    "ci_high": _r4(hi),
+                }
+            )
+    _write(OUT / "real_v4_vs_pivot_a_gdino.csv", ref_rows)
     if rr:
         _write(OUT / "real_v4_runs_all.csv", rr)
     tim = [timing[k] for k in sorted(timing, key=lambda x: (names.index(x[0]), x[1]))]

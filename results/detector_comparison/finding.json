@@ -1,0 +1,39 @@
+{
+ "protocol": "q3_detector_comparison",
+ "outcome": "CountGD++ wins",
+ "winner": "countgdpp",
+ "complete": true,
+ "verdicts": {
+  "countgdpp": {
+   "W1": true,
+   "W2": true,
+   "W3": true,
+   "real_diff_points": {
+    "10": -157.4424,
+    "20": -272.9138,
+    "mean": -133.7807
+   },
+   "beats_gdino": true
+  },
+  "sam3": {
+   "W1": false,
+   "W2": true,
+   "W3": false,
+   "real_diff_points": {
+    "10": 9.3121,
+    "20": 20.1489,
+    "mean": 3.1753
+   },
+   "beats_gdino": false
+  }
+ },
+ "real_thresholds": {
+  "source": "fn_synth pooled F1 over all six synthetic trees, ties -> higher",
+  "thresholds": {
+   "gdino": 0.1,
+   "countgdpp": 0.1,
+   "sam3": 0.1
+  },
+  "pivot_a_gdino_threshold": 0.3
+ }
+}

@@ -936,6 +936,77 @@ text only. CountGD++ val detections were already computed (and only pooled F1 re
 ablation; that reading chose nothing here.
 <!-- decision rule only; no result yet -->
 
+## Q3 detector comparison: results (CountGD++ wins by the rule; see the threshold caveat)
+
+<!-- results/detector_comparison/finding.json; results/detector_comparison/synthetic_summary.csv; results/detector_comparison/real_v4_summary.csv; results/detector_comparison/real_v4_vs_pivot_a_gdino.csv; results/detector_comparison/timing.csv; per photo: results/detector_comparison/per_photo_synthetic.csv, results/detector_comparison/real_per_photo_counts.csv; runs: results/detector_comparison/real_v4_runs.csv -->
+**Winner: CountGD++** (W1, W2 and W3 all pass). SAM 3 fails W1 and W3. The committed config is
+`configs/detector_q3_winner.yaml`. **Caveat for Q5:** the registered real-tree threshold (0.1, the
+best pooled F1 on the synthetic trees, the same for all three detectors) over-counts after v4 for
+every detector. CountGD++ at 0.1 beats GroundingDINO at 0.1 by a wide margin, but it is 84.7
+[50.7, 120.6] points worse pooled over k than the existing Pivot A GroundingDINO row at 0.3 (a
+secondary comparison, added after the run): worse at k = 10 and 20 with CIs above 0, while at
+k = 3 (-13.2 [-27.5, 1.6]) and k = 5 (+19.3 [-14.4, 57.6]) the CIs include 0. So the detector is
+better photo by photo, and Q5 must pre-register how it picks the threshold.
+
+<!-- results/detector_comparison/synthetic_summary.csv; results/detector_comparison/loso_thresholds.csv; results/detector_comparison/timing.csv -->
+**Synthetic, per photo, at leave-one-scene-out thresholds** (pooled over photos; diff = per-scene
+paired F1 difference vs GroundingDINO, 95% CI; sec/frame and peak allocated VRAM on the RTX 5070
+Laptop, first scene of each dataset):
+
+| Dataset | Detector | Precision | Recall | F1 | F1 diff vs GDINO | sec/frame | peak VRAM MB |
+|---|---|---|---|---|---|---|---|
+| SparseCount-Synth val (462 photos) | GroundingDINO-tiny | 0.331 | 0.318 | 0.324 | (baseline) | 0.25 | 1480 |
+| | CountGD++ | 0.620 | 0.501 | 0.554 | +0.210 [0.165, 0.257] | 0.46 | 1745 |
+| | SAM 3 | 0.224 | 0.066 | 0.103 | -0.241 [-0.290, -0.193] | 0.87 | 3840 |
+| FruitNeRF synthetic (150 photos) | GroundingDINO-tiny | 0.413 | 0.379 | 0.395 | (baseline) | 0.50 | 1478 |
+| | CountGD++ | 0.753 | 0.536 | 0.627 | +0.214 [0.119, 0.315] | 0.61 | 1744 |
+| | SAM 3 | 0.733 | 0.406 | 0.522 | +0.098 [-0.010, 0.203] | 1.01 | 3840 |
+
+<!-- results/detector_comparison/loso_thresholds.csv; results/detector_comparison/per_photo_grid.csv; results/ablate_sota/countgdpp_val_pr.csv; configs/sparsecount/detector_frozen.yaml -->
+LOSO thresholds were the same in every SparseCount fold (GroundingDINO 0.05, CountGD++ 0.15, SAM 3
+0.05) and 0.07-0.15 on FruitNeRF. Two cross-checks hold exactly: GroundingDINO's SparseCount F1 is
+the frozen E4 value (0.3242) and CountGD++'s is the gpuq text-arm best (0.5538). SAM 3 returns no
+detection above its 0.05 floor on the retail-shelf ("cereal box", 1192 targets) and bike-rack
+("bicycle", 813) val scenes. That looks like the presence head rejecting the 96 px primitive
+renders, not a box bug: on chairs it finds 452 of 514, and on FruitNeRF its precision is 0.73.
+
+<!-- results/detector_comparison/real_v4_summary.csv; results/detector_comparison/real_v4_vs_pivot_a_gdino.csv; results/detector_comparison/real_v4_runs.csv; results/pivot_a_v4/v4_runs.csv -->
+**Real trees, downstream v4** (MAPE in points over 3 trees x 4 view samples per k; diff = paired vs
+GroundingDINO at the same selected threshold 0.1, over (tree, sample) pairs; all 144 new runs ok):
+
+| Detector (threshold) | k = 3 | k = 5 | k = 10 | k = 20 | pooled | diff at k = 10 / 20 / pooled |
+|---|---|---|---|---|---|---|
+| GroundingDINO-tiny (0.1, selected) | 61.1 | 141.6 | 291.3 | 600.2 | 273.6 | (baseline) |
+| CountGD++ (0.1) | 41.6 | 56.3 | 133.9 | 327.3 | 139.8 | -157.4 [-196.6, -128.8] / -272.9 [-315.2, -233.6] / -133.8 [-165.4, -100.9] |
+| SAM 3 (0.1) | 52.2 | 133.7 | 300.7 | 620.4 | 276.7 | +9.3 [-6.3, 24.8] / +20.1 [12.6, 29.1] / +3.2 [-4.2, 10.2] |
+| *Reference: GroundingDINO-tiny (0.3, Pivot A rows)* | 54.8 | 37.0 | 32.7 | 95.8 | 55.0 | not in the rule |
+
+<!-- results/detector_comparison/real_per_photo_counts.csv; results/pivot_a/datasets/fruitnerf/fruitnerf_real_tree_01/gt.json -->
+Per-photo counts on the real trees (mean over 25 photos; tree_01 / 02 / 03, hand counts 179 / 113 /
+291): GroundingDINO at 0.3 27.6 / 30.3 / 33.1, at 0.1 111.8 / 116.5 / 123.2; CountGD++ at 0.1 63.3 /
+72.5 / 66.9; SAM 3 at 0.1 113.5 / 118.6 / 128.2. At 0.1, GroundingDINO and SAM 3 fire about 4x as
+often per photo as GroundingDINO at 0.3, and v4's error then grows with k (the Q4 finding: merging
+does not absorb extra boxes).
+
+<!-- results/detector_comparison/timing.csv; results/sam3_smoke/smoke.json -->
+**Cost on a real 6000x4000 photo:** GroundingDINO 1.38 s and 1883 MB, CountGD++ 1.51 s and 2160 MB,
+SAM 3 12.2 s and 3915 MB (with full-resolution masks; the Q2 smoke frame was 7.0 s warm). A v4 run
+at k = 20 with threshold 0.1 took about 2-5 minutes on every detector, against 2-3 minutes for the
+Pivot A rows at 0.3 (which also ran the count-interval sweep).
+
+<!-- results/detector_comparison/real_v4_runs.csv; docs/DEVIATIONS.md -->
+**Deviations (none changes a count or the rule).** (1) The pipeline re-writes each photo without
+EXIF (JPEG quality 95) before it detects, so "identical frames" on the real trees means those
+sanitized copies (`bench/detector_comparison.py::sanitized`, the pipeline's own function).
+GroundingDINO hit the Pivot A cache on all 75, which shows the bytes match. A first real-tree pass
+on the raw JPEGs was discarded before any v4 run finished. Synthetic photos are lossless PNGs, scored
+as is. (2) One CountGD++ run (tree_02, k = 5, random0) was refused with ERR_MOVING_SCENE under the
+default `static_check: refuse`. All Q3 runs then switched to `static_check: warn`, as Pivot A v4 and
+v5/v6 did. The check runs after the count and never changes it, so the 47 CountGD++ runs that had
+already finished are kept. (3) SAM 3 filled the cache with masks off (same boxes and scores; masks are
+not cached) and was timed with masks on. (4) The reference row and its CIs were added after the run.
+They are not part of W1-W3.
+
 ## Failure analysis
 
 M6 harness, k=10, 16 test windows, v1/v2 tuned on 6 training windows; mean per window

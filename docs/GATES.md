@@ -1229,3 +1229,12 @@ scores changes. REPORT E4 and paper §8 are corrected; the G2 entry is left as w
 - **Committed:** `results/oracle/{synth_runs,apple_runs_incomplete,summary,paired,per_scene,oracle_boxes_audit}.csv`,
   `finding.json`, `oracle_error_vs_k.png`; code `bench/oracle.py`, `countonce/detect/oracle.py`. REPORT "Q4 oracle check:
   results".
+
+## 2026-12-15: Q3 detector comparison: CountGD++ wins by the registered rule (owner: Shreev, threshold call for Q5)
+<!-- source: results/detector_comparison/finding.json, results/detector_comparison/synthetic_summary.csv, results/detector_comparison/real_v4_summary.csv, results/detector_comparison/real_v4_vs_pivot_a_gdino.csv, results/detector_comparison/timing.csv; rule: docs/REPORT.md "Pre-registration: Q3 detector comparison" (committed 6355bd7 before any run) -->
+- **Outcome: CountGD++ wins** (W1, W2, W3 pass). SparseCount-Synth val F1 0.554 vs GroundingDINO 0.324 (+0.210 [0.165, 0.257]). FruitNeRF synthetic F1 0.627 vs 0.395. Real-tree v4 MAPE at the shared selected threshold 0.1: 139.8 vs 273.6 pooled (-133.8 [-165.4, -100.9]). SAM 3 fails W1 (SparseCount F1 0.103; nothing above the floor on two domains) and W3 (k = 20: +20.1 [12.6, 29.1] points).
+- **Caveat that blocks a naive Q5:** the registered threshold (0.1, best F1 on the synthetic trees, the same for all three) over-counts after v4. CountGD++ at 0.1 is 84.7 [50.7, 120.6] points worse pooled than the Pivot A GroundingDINO rows at 0.3 (55.0); worse at k = 10/20, CIs include 0 at k = 3/5 (post-hoc comparison, outside the rule). Q5 must pre-register its threshold rule; `configs/detector_q3_winner.yaml` records 0.1 as selected, not as validated on real trees.
+- **Cost (6000x4000, RTX 5070 Laptop):** GroundingDINO 1.38 s / 1883 MB, CountGD++ 1.51 s / 2160 MB, SAM 3 12.2 s / 3915 MB (masks on).
+- **Runs:** detection on 462 + 150 + 75 photos per detector, all cached; 144/144 new real-tree v4 runs ok (48 per detector; GroundingDINO's selected threshold differed from Pivot A's 0.3, so it was re-run as registered). Deviations (sanitized real frames, `static_check: warn`): docs/DEVIATIONS.md "Q3".
+- **Does not decide G-A** and changes neither the default detector nor the test split. G-A status unchanged: NOT met.
+- **Committed:** `results/detector_comparison/` CSV/JSON outputs (whitelisted in `.gitignore`), `configs/detector_comparison.yaml`, `configs/detector_q3_winner.yaml`, `bench/detector_comparison.py`. Per-run directories (57 GB of sanitized photos) and the sanitized frame copies stay ignored.

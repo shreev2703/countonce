@@ -1,0 +1,17 @@
+# Q3 winner by the pre-registered rule (docs/REPORT.md "Pre-registration: Q3 detector comparison",
+# outcome in "Q3 detector comparison: results"; results/detector_comparison/finding.json).
+# Pipeline Config fragment for Q5/Q6. It does not change the default detector in countonce/config.py.
+#
+# CAVEAT for Q5: score_threshold is the registered selection (best pooled F1 on the six FruitNeRF
+# synthetic trees). At that threshold the real-tree v4 error is above the Pivot A GroundingDINO
+# baseline at threshold 0.3 (results/detector_comparison/real_v4_vs_pivot_a_gdino.csv), so Q5 has to
+# pre-register its threshold rule. This file does not settle it, and no real tree was used to pick it.
+detector: countgdpp          # CountGD++ (MIT, HF nikigoli/CountGDPlusPlus), countonce/detect/countgdpp.py
+detector_options: {}         # text only: no negative texts, no exemplars, no pseudo-exemplars, no tiling; floor 0.05
+score_threshold: 0.1
+prompt: per scene noun phrase (the fruit name for FruitNeRF, e.g. "apple")
+venv: .venv-sota             # needs transformers < 4.50 for detection; cached detections are read from any venv
+provenance:
+  protocol: q3_detector_comparison
+  rule: W1 (SparseCount-Synth val F1 +0.05, CI > 0), W2 (FruitNeRF synthetic F1 not lower), W3 (real-tree v4 MAPE within 5 points at k = 10, 20 and pooled), all against GroundingDINO at its own selected threshold
+  baseline_kept: GroundingDINO-tiny (configs/detector_comparison.yaml)
