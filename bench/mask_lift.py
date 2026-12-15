@@ -6,6 +6,7 @@ SAM 3 box-prompted mask and v4 triangulates the mask centroid; the box arm (the 
 committed) lifts the central half of the box and triangulates the box centre. Stages (GPU stages
 under ``countonce.gpu_lock``, each resumable and bounded by ``--budget-min``)::
 
+    .venv-sota/bin/python -m bench.mask_lift detect    # CountGD++ on the sanitized frames
     .venv/bin/python -m bench.mask_lift masks          # SAM 3 masks for every raw detection
     .venv/bin/python -m bench.mask_lift run --arm box  # synthetic trees (real rows reused)
     .venv/bin/python -m bench.mask_lift run --arm mask
@@ -40,6 +41,9 @@ CACHE = ROOT / "results" / "cache"
 PIVOT = ROOT / "results" / "pivot_a" / "datasets" / "fruitnerf"
 RUNS_CSV = OUT / "runs.csv"
 METHOD = "co_v4_vggt__{arm}"
+# Rough upper run times (s) per k on the RTX 5070 laptop; DINOv2 crops run on the CPU, as in every
+# committed v4 result. Only used to schedule work inside a call's time budget.
+EST_RUN_S = {3: 70.0, 5: 110.0, 10: 150.0, 20: 470.0}
 
 
 def spec() -> dict[str, Any]:
@@ -120,6 +124,38 @@ class _CacheOnlyMasks:
 
     def masks(self, image: Any, boxes: Any) -> list[Any]:
         raise RuntimeError(f"mask cache miss ({len(boxes)} boxes); run `masks` first")
+
+
+# --- stage: detect ------------------------------------------------------------------------------
+
+
+def cmd_detect(budget_min: float) -> int:
+    """CountGD++ (frozen, Q3 config) on the sanitized frames the pipeline sees, into the shared
+    detection cache. Needs ``.venv-sota``. Q3 detected the raw synthetic PNGs; for four trees the
+    sanitizer strips Blender metadata, so the bytes (and cache keys) differ though the pixels are
+    identical. A frame already in the cache is not re-run."""
+    import bench.detector_comparison as dc
+
+    det = dc.cached("countgdpp", cache_only=False)
+    probe = dc.cached("countgdpp", cache_only=True)
+    deadline = time.monotonic() + 60 * budget_min
+    ran = left = 0
+    for sid in spec()["scenes"]:
+        frames, prompt = _scene_frames(sid)
+        for f in frames:
+            try:
+                probe.detect([f], prompt)
+                continue
+            except RuntimeError:
+                pass
+            if time.monotonic() > deadline:
+                left += 1
+                continue
+            det.detect([f], prompt)
+            ran += 1
+        print(sid, "checked", flush=True)
+    print(f"detect: {ran} frames run, {left} left")
+    return 0 if left == 0 else 3
 
 
 # --- stage: masks -------------------------------------------------------------------------------
@@ -237,6 +273,16 @@ def _ok_units(path: Path) -> set[tuple[str, str, int, str]]:
     }
 
 
+def _est_run_s(path: Path, scene_id: str, k: int) -> float:
+    """1.15 x the slowest finished run of this scene and k (either arm), else ``EST_RUN_S``."""
+    seen = [
+        float(r["runtime_s"])
+        for r in (_read(path) if path.exists() else [])
+        if r["status"] == "ok" and r["scene_id"] == scene_id and int(r["n_views"]) == k
+    ]
+    return 1.15 * max(seen) if seen else EST_RUN_S.get(k, 0.0)
+
+
 def _arm_scenes(arm: str) -> list[str]:
     real = {
         r["scene_id"]
@@ -246,7 +292,7 @@ def _arm_scenes(arm: str) -> list[str]:
     return [s for s in spec()["scenes"] if not (arm == "box" and s in real)]
 
 
-def cmd_run(arm: str, budget_min: float, max_runs: int | None) -> int:
+def cmd_run(arm: str, budget_min: float, max_runs: int | None, only_k: int | None = None) -> int:
     import countonce.pipeline as pipeline
     from bench.oracle import _OutOfTime, _point_counts_only, _Shared
     from bench.runner import run_jobs
@@ -266,13 +312,21 @@ def cmd_run(arm: str, budget_min: float, max_runs: int | None) -> int:
         (s,) = [x for x in dataset_scenes(cfg) if x["id"] == sid]
         jobs = build_jobs(cfg, [s])
         unit = lambda j: (j.method, j.scene_id, int(j.n_views), j.sample)  # noqa: E731
-        todo = [j for j in jobs if unit(j) not in _ok_units(partial)]
+        todo = [
+            j
+            for j in jobs
+            if unit(j) not in _ok_units(partial) and only_k in (None, int(j.n_views))
+        ]
         total += len(jobs)
         if todo and time.monotonic() < deadline:
             fn = make_executor(cfg, [s], shared.detector, shared.reconstructor)
 
             def timed(job: Any, fn: Any = fn) -> Any:
-                if time.monotonic() > deadline or (max_runs is not None and started[0] >= max_runs):
+                # do not start a run that would not finish inside the budget (foreground calls)
+                need = _est_run_s(partial, job.scene_id, int(job.n_views))
+                if time.monotonic() + need > deadline or (
+                    max_runs is not None and started[0] >= max_runs
+                ):
                     raise _OutOfTime
                 started[0] += 1
                 return fn(job)
@@ -476,18 +530,21 @@ def _figure(by_k: dict[int, dict[str, Any]], views: list[int]) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m bench.mask_lift", description=__doc__)
-    ap.add_argument("stage", choices=["masks", "run", "report"])
+    ap.add_argument("stage", choices=["detect", "masks", "run", "report"])
     ap.add_argument("--arm", choices=["box", "mask"])
     ap.add_argument("--budget-min", type=float, default=8.0)
     ap.add_argument("--max-runs", type=int, default=None)
+    ap.add_argument("--k", type=int, default=None, help="run only this number of photos")
     a = ap.parse_args(argv)
     os.chdir(ROOT)
+    if a.stage == "detect":
+        return cmd_detect(a.budget_min)
     if a.stage == "masks":
         return cmd_masks(a.budget_min)
     if a.stage == "run":
         if not a.arm:
             ap.error("run needs --arm")
-        return cmd_run(a.arm, a.budget_min, a.max_runs)
+        return cmd_run(a.arm, a.budget_min, a.max_runs, a.k)
     return cmd_report()
 
 
