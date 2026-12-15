@@ -105,6 +105,9 @@ results/pivot_a_v6_full/*
 results/v6_k20_diagnosis_full/*
 !results/v6_k20_diagnosis_full/mechanism_all_scenes.csv
 !results/v6_k20_diagnosis_full/decomposition_apple.csv
+!results/sam3_smoke/
+results/sam3_smoke/*
+!results/sam3_smoke/smoke.json
 cache/
 checkpoints/
 weights/

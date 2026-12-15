@@ -22,6 +22,7 @@ Legend: yes / no / planned (selecting it raises an error that says so) / n/a.
 | GroundingDINO original package path | `detector_options.backend: groundingdino` | yes | gating only | no | no |
 | CountGD | `countgd` | **planned**: forward pass is a stub, weights gated | no | no | no |
 | CountGD++ (`nikigoli/CountGDPlusPlus`, MIT) | `countgdpp` | yes (adapter; positive + negative text and visual exemplars) | yes (fake `count`) | no (GPU smoke queued, docs/ABLATIONS_V6.md) | no |
+| SAM 3 (`facebook/sam3`, gated, SAM License) | `sam3` | yes (adapter; noun phrase + in-image positive/negative exemplar boxes; returns boxes, masks, scores) | yes (fake model, `tests/test_sam3.py`) | yes (one real frame, RTX 5070 Laptop: `results/sam3_smoke/smoke.json`) | no (Q3 detector comparison) |
 | Colour blob (test backend only) | `color_blob` | yes | yes | n/a | n/a |
 
 Selecting `countgd` raises `PlannedComponentError` from `build_detector`; the CLI prints

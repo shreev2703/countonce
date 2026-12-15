@@ -1,0 +1,43 @@
+{
+  "task": "Q2 SAM 3 smoke (one real frame; not an accuracy result)",
+  "detector": "sam3",
+  "version": "hf:facebook/sam3@3c879f39826c281e95690f02c7821c4de09afae7",
+  "config": {
+    "floor": 0.05,
+    "mask_threshold": 0.5,
+    "dtype": "float32"
+  },
+  "image": "data/fruitnerf/FruitNeRF_Dataset/tree_01/images/frame_00001.JPG",
+  "image_sha256": "ce20e2b3a4fc761e5ca8900a1f89894ee76b75051a143af185e950ae33d148ad",
+  "image_wh": [
+    6000,
+    4000
+  ],
+  "prompt": "apple",
+  "device": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "torch": "2.11.0+cu128",
+  "python": "3.12.3",
+  "load_s": 17.22,
+  "sec_per_frame_first": 16.587,
+  "sec_per_frame_warm": 7.01,
+  "vram_weights_mb": 3207,
+  "peak_vram_allocated_mb": 3878,
+  "peak_vram_reserved_mb": 4490,
+  "n_detections_floor": 59,
+  "n_detections_ge_0_3": 5,
+  "n_detections_ge_0_5": 4,
+  "n_with_mask": 59,
+  "mask_area_px_median": 10648.0,
+  "score_max": 0.7126064300537109,
+  "last_prompting": [
+    {
+      "frame_id": 0,
+      "phrases": [
+        "apple"
+      ],
+      "positive_boxes": 0,
+      "negative_boxes": 0,
+      "detections": 59
+    }
+  ]
+}

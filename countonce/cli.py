@@ -39,7 +39,8 @@ def _add_run_args(r: argparse.ArgumentParser) -> None:
     )
     r.add_argument("--config", type=Path, help="YAML Config file; flags override it")
     r.add_argument(
-        "--detector", choices=["countgd", "gdino", "groundingdino", "countgdpp", "color_blob"]
+        "--detector",
+        choices=["countgd", "gdino", "groundingdino", "countgdpp", "color_blob", "sam3"],
     )
     r.add_argument("--backbone", choices=["vggt", "vggt_omega", "vggt_t3", "colmap", "fixture"])
     r.add_argument(

@@ -214,6 +214,11 @@ def _build_base_detector(config: Config) -> Detector:
             "detector 'countgd' is planned, not implemented (the forward pass is a stub); use "
             "'countgdpp' (CountGD++) or 'gdino' (the default). See docs/STATUS.md."
         )
+    if config.detector == "sam3":
+        # SAM 3 (facebook/sam3, gated, SAM License): noun-phrase + in-image exemplar boxes, masks.
+        from countonce.detect.sam3 import Sam3Detector
+
+        return Sam3Detector(**config.detector_options)  # type: ignore[return-value]
     if config.detector == "color_blob":  # test backend only (docs/DEVIATIONS.md)
         from countonce.detect.color_blob import ColorBlobDetector
 
