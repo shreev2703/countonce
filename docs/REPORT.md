@@ -1007,6 +1007,66 @@ already finished are kept. (3) SAM 3 filled the cache with masks off (same boxes
 not cached) and was timed with masks on. (4) The reference row and its CIs were added after the run.
 They are not part of W1-W3.
 
+## Pre-registration: Q6 mask-based lifting
+
+Written 2026-12-15 and committed before any Q6 run. What exists: the code (`f69c870`), its unit
+tests, and one plumbing smoke frame (real tree_01 photo 0: the SAM 3 box head loads with no
+missing weights, 4 masks, 2.6 s warm, 2146 MB peak). No count, mask statistic or v4 run of either
+arm has been looked at. Config: `configs/mask_lift.yaml`. Code: `bench/mask_lift.py`,
+`countonce/detect/masks.py` (`Sam3TrackerMaskProducer`), `countonce/lift.py` (`mask_scale`,
+`mask_centroid`), `countonce/merge/triangulate.py` (`V4Config.centre`).
+<!-- protocol parameters, not results: configs/mask_lift.yaml -->
+
+**Question.** With the Q3 winner (CountGD++ at 0.1), does placing each detection by its instance
+mask instead of its box lower v4's count error at k = 10 and k = 20?
+
+**The one change.** *Box arm* = the Q3 winner as committed (`configs/detector_q3_winner.yaml`):
+no masks; the 3D lifting point is the median VGGT world point over the central half of the box,
+and v4 triangulates the box centre. *Mask arm*: the same cached detections and the same cached
+VGGT reconstructions, and every v4 setting the same; each CountGD++ box prompts SAM 3's box head
+(`Sam3TrackerModel` from `facebook/sam3`; SAM 3 is available after Q2, so the SAM 2 producer is
+not used). The best of its three masks by predicted IoU is kept, clipped to the box, and stored
+on a grid with long side 512 px. The lifting point is the median world point over the mask
+pixels, and the 2D point v4 uses for the epipolar gate, third-view support, triangulation and
+reprojection checks is the mask centroid (the box centre if the mask is empty). Kept from the box
+in both arms: the box size as the scale of every relative threshold, the DINOv2 crops, NMS and
+the score threshold.
+<!-- protocol parameters, not results: configs/mask_lift.yaml -->
+
+**Data and runs.** The nine Pivot A FruitNeRF scenes (6 synthetic, 3 real), k = 3, 5, 10, 20,
+view samples random0-2 + even (seed 0): 144 runs per arm. v4 settings per scene are its LOSO fold
+cell in `configs/v4.yaml` (tuned on the other eight scenes); nothing is re-tuned for either arm,
+so no scene's own data picks its settings. The box arm's 48 real-tree runs are the Q3 CountGD++
+rows (`results/detector_comparison/real_v4_runs.csv`, same config; Q3 deviation 2 applies), so
+96 synthetic box runs and 144 mask runs are new. `static_check: warn` and the count interval is
+skipped (counts unchanged), as in Q3. Masks are made once per photo for all raw boxes, into the
+shared mask cache, before any run; runs read masks only from the cache.
+<!-- protocol parameters, not results: configs/mask_lift.yaml -->
+
+**Metric.** Per scene, the absolute percentage count error averaged over its four view samples;
+MAPE = the mean over the nine scenes, per k. Advantage = MAPE(box) - MAPE(mask), positive = mask
+better, with a paired percentile bootstrap CI over scenes (10,000 resamples, seed 0). Also
+reported, outside the rule: synthetic and real means, the number of scenes where the mask arm is
+better, mean signed error, pooled MAPE over k, run time and peak VRAM, SAM 3 sec/photo and peak
+VRAM, and a mechanism check on detections at the run threshold (share of empty masks, mask/box
+area ratio, distance from mask centroid to box centre / box size).
+<!-- protocol parameters, not results: configs/mask_lift.yaml -->
+
+**Adoption rule, fixed now.** Adopt mask-based lifting (`masks: sam3`, `v4_centre: mask`) for Q5
+if and only if the nine-scene MAPE of the mask arm is below the box arm's at k = 10 **and** at
+k = 20 (point estimates, as the queue states the rule). The CIs are reported but are not part of
+the rule. If it is not adopted, Q5 uses box lifting. No second variant (another mask producer,
+grid size, centre rule or threshold) is tried, whatever the result.
+<!-- decision rule only; no result yet -->
+
+**Limits written in advance.** Nine scenes give wide CIs, and a point-estimate rule can adopt a
+small, noisy gain; the CI is there to say how small. The LOSO cells were tuned with box centres of
+GroundingDINO detections, which may favour the box arm. Masks are clipped to their boxes, so a
+mask can move a detection only inside its box. At threshold 0.1 v4 over-counts badly at k = 20 on
+every detector (Q3 caveat), so this measures the effect of the change, not whether the Gate G-A
+rule can pass; Q6 does not decide G-A.
+<!-- decision rule only; no result yet -->
+
 ## Failure analysis
 
 M6 harness, k=10, 16 test windows, v1/v2 tuned on 6 training windows; mean per window

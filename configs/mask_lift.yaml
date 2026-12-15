@@ -1,0 +1,38 @@
+# Q6 mask-based lifting (one change only). Protocol parameters, not results.
+# Pre-registered in docs/REPORT.md "Pre-registration: Q6 mask-based lifting" before any Q6 run.
+# Code: bench/mask_lift.py. The box arm is the Q3 winner as committed (configs/detector_q3_winner.yaml);
+# the mask arm changes only where each detection's 3D lifting point and 2D triangulation point
+# come from (its SAM 3 box-prompted mask instead of its box), on the same cached detections and the
+# same cached VGGT reconstructions.
+protocol: q6_mask_lift
+detector:                       # configs/detector_q3_winner.yaml
+  detector: countgdpp
+  detector_options: {}
+  score_threshold: 0.1
+scenes:                         # the nine Pivot A FruitNeRF scenes (configs/v4.yaml folds)
+  - fruitnerf_real_tree_01
+  - fruitnerf_real_tree_02
+  - fruitnerf_real_tree_03
+  - fruitnerf_synth_apple
+  - fruitnerf_synth_lemon
+  - fruitnerf_synth_mango
+  - fruitnerf_synth_peach
+  - fruitnerf_synth_pear
+  - fruitnerf_synth_plum
+views: [3, 5, 10, 20]
+samples: [random0, random1, random2, even]   # seed 0, as Pivot A
+seed: 0
+v4_settings: per-scene LOSO fold cell of configs/v4.yaml (fixed + folds.<scene>.settings); nothing is re-tuned
+static_check: warn              # as Pivot A v4, v5, v6 and Q3 (the check never changes a count)
+arms:
+  box: {}                       # Q3 winner config: masks none, lift from the central 50% of the box, v4 triangulates box centres
+  mask:
+    masks: sam3                 # Sam3TrackerMaskProducer: facebook/sam3 box head prompted with each CountGD++ box
+    mask_max_side: 512          # mask grid long side (memory bound; SAM's own masks are 288 px)
+    lift_region: mask           # lifting point = median world point over the mask pixels (Config default)
+    v4_centre: mask             # triangulation point = mask centroid (box centre if the mask is empty)
+reuse:
+  box_real_rows: results/detector_comparison/real_v4_runs.csv   # Q3 CountGD++ @ 0.1 rows, identical config
+bootstrap: {n: 10000, seed: 0, level: 0.95}
+rule:
+  adopt_if: MAPE(mask) < MAPE(box) at k = 10 and at k = 20 (mean over the nine scenes of the per-scene APE averaged over its four view samples)
