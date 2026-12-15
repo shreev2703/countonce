@@ -44,6 +44,9 @@ Pipeline (see `docs/EXPLAINER.md`, `docs/MODEL_CARD.md`):
 4. **Association.** v1: 3D clustering with merge radius `k`. v2: adds reprojection and depth-consistency
    gates. sync: cycle-consistent synchronization on top of pairwise scores. v3: learned matcher trained on
    synthetic data only.
+   v4 (geometric, triangulated) is what v1.0 counts with. `assoc: learned` is a plug-in point only: v1.0 uses
+   geometric matching and a learned matcher is in progress; its `score_pairs` contract and Pivot A usage are in
+   docs/ARCHITECTURE.md (Q8).
 5. **Count and interval.** Number of merged instances, plus a sensitivity range (not a coverage claim).
 
 Baselines computed from the same detections: Sum (all detections), Max (largest per-image count), Median.

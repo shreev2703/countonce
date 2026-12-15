@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
 
@@ -336,6 +336,8 @@ def _make_base_associator(config: Config, k: float) -> Associator:
             ),
             extractor,
         )
+    if config.assoc == "learned":
+        return _make_learned_associator(config, k)
     if config.assoc == "v6":
         from countonce.merge.v6 import V6Associator, V6Config
 
@@ -378,6 +380,45 @@ def _make_base_associator(config: Config, k: float) -> Associator:
             v2_config=v2cfg,
         )
     return V2Associator(v2cfg, extractor)
+
+
+def _make_learned_associator(config: Config, k: float) -> Associator:
+    """``assoc: learned``: v4 with ``score_pairs`` probabilities as the pair cost.
+
+    Candidate gating, union-find, one box per photo and the track checks are v4's, with the same
+    k scaling. The probability threshold is ``learned_matcher.threshold`` at ``merge_k`` and drops
+    as ``k`` grows (larger k merges more), clipped to [0.05, 0.95] off the default cell.
+    """
+    from countonce.merge.learned import score as learned_score
+    from countonce.merge.learned.associator import LearnedAssociator
+    from countonce.merge.triangulate import V4Config
+
+    spec = config.learned_matcher
+    checkpoint = learned_score.require_checkpoint(spec.checkpoint)
+    scale = k / config.merge_k
+    thr = spec.threshold
+    if scale != 1.0:
+        thr = min(max(1.0 - (1.0 - spec.threshold) * scale, 0.05), 0.95)
+
+    def scorer(pairs: Sequence[learned_score.CandidatePair]) -> np.ndarray:
+        # looked up at call time so tests can monkeypatch ``score.score_pairs``
+        return learned_score.score_pairs(pairs, checkpoint)
+
+    return LearnedAssociator(
+        scorer,
+        threshold=thr,
+        config=V4Config(
+            epi_thr=config.v4_epi_thr * scale,
+            reproj_thr=config.v4_reproj_thr,
+            merge_radius=config.v4_merge_radius * scale,
+            moving_resid=config.v4_moving_resid,
+            trim_frac=config.v4_trim_frac,
+            centre=config.v4_centre,
+            cannot_link=config.cannot_link,
+            depth_pregate=config.depth_pregate,
+            pregate_radius=config.depth_pregate_radius,
+        ),
+    )
 
 
 def make_count_at(
@@ -531,12 +572,16 @@ def _run(
     privacy_detector: PrivacyRegionDetector | None,
 ) -> CountResult:
     check_query(prompt, config)
-    if config.assoc not in ("v1", "v2", "v3", "v4", "v6", "sync", "cdog"):
+    if config.assoc not in ("v1", "v2", "v3", "v4", "v6", "sync", "cdog", "learned"):
         raise NotImplementedError(f"associator {config.assoc!r} is not implemented yet")
     if config.assoc == "v3":
         from countonce.merge.v3 import require_checkpoint
 
         require_checkpoint(config.v3_checkpoint)  # fail before any expensive stage
+    if config.assoc == "learned":
+        from countonce.merge.learned.score import require_checkpoint as require_learned
+
+        require_learned(config.learned_matcher.checkpoint)  # fail before any expensive stage
     timings = marks.timings
     t0 = time.perf_counter()
 

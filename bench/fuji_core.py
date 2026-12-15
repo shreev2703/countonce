@@ -505,6 +505,7 @@ ASSOC_METHODS: dict[str, str] = {
     "v4": "countonce_v4",  # triangulated association, countonce/merge/triangulate.py
     "v6": "countonce_v6",  # pose-refined robust association, countonce/merge/v6.py
     "cdog": "countonce_cdog",  # C-DOG re-implementation, bench/baselines_cdog.py
+    "learned": "countonce_learned",  # plug-in point only (countonce/merge/learned/score.py)
 }
 BACKBONES = ("vggt", "colmap")
 METHOD_ASSOC: dict[str, str] = {m: a for a, m in ASSOC_METHODS.items()}

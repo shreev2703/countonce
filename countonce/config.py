@@ -16,7 +16,8 @@ DetectorName = Literal[
     "countgd", "gdino", "groundingdino", "countgdpp", "color_blob", "owlv2", "oracle", "sam3"
 ]
 BackboneName = Literal["vggt", "vggt_omega", "vggt_t3", "colmap", "fixture", "mapanything"]
-AssocName = Literal["v1", "v2", "v3", "v4", "v6", "sync", "cdog"]
+# "learned" is a plug-in point only (countonce/merge/learned/score.py): v1.0 counts with v4.
+AssocName = Literal["v1", "v2", "v3", "v4", "v6", "sync", "cdog", "learned"]
 HallucinationMode = Literal["off", "downweight", "drop"]
 LiftRegion = Literal["mask", "box"]
 MasksMode = Literal["none", "box_fill", "sam", "sam3"]
@@ -42,6 +43,20 @@ class ExemplarSpec(BaseModel):
         if v[0] < 0 or v[1] < 0 or v[2] <= v[0] or v[3] <= v[1]:
             raise ValueError("exemplar box must be xyxy with 0 <= x0 < x1 and 0 <= y0 < y1")
         return v
+
+
+class LearnedMatcherSpec(BaseModel):
+    """``learned_matcher:`` block, read only by ``assoc: learned``.
+
+    ``checkpoint`` is handed to ``countonce.merge.learned.score.score_pairs``; candidate pairs
+    whose probability is at least ``threshold`` (at ``merge_k``; it drops as the sensitivity
+    sweep's ``k`` grows) go on to v4's one-to-one assignment and union-find.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    checkpoint: Path | None = None
+    threshold: float = Field(0.5, ge=0, le=1)
 
 
 class Config(BaseModel):
@@ -177,6 +192,9 @@ class Config(BaseModel):
     tracing: dict[str, str] = Field(default_factory=dict)
     # Trained CountOnce-Match checkpoint (match.model.save_checkpoint); required for assoc: v3.
     v3_checkpoint: Path | None = None
+    # Learned pair matcher (assoc: learned): a plug-in point, not implemented in v1.0. v1.0 uses
+    # geometric matching (v4); a learned matcher is in progress (docs/REPORT.md, Q8).
+    learned_matcher: LearnedMatcherSpec = Field(default_factory=LearnedMatcherSpec)
 
     # Persist Detection.feature vectors in result.json (schema 1.1) so "explain" can report the
     # appearance cosine. Off by default: embeddings are large.
