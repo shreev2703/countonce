@@ -1,0 +1,46 @@
+# Q3 detector comparison (frozen inference only). Protocol parameters, not results.
+# Pre-registered in docs/REPORT.md "Pre-registration: Q3 detector comparison" before any Q3 run.
+# Code: bench/detector_comparison.py. Every detector runs with one noun phrase per scene, no
+# negatives, no exemplars, no tiling, at its default model floor; thresholds are swept afterwards
+# on the cached raw detections (results/cache/detect), so all three see identical frames.
+protocol: q3_detector_comparison
+detectors:
+  gdino:      # baseline row in every table (the Pivot A / E4 detector)
+    label: GroundingDINO-tiny
+    detector: gdino
+    detector_options: {}
+    venv: .venv
+  countgdpp:  # existing hook countonce/detect/countgdpp.py, the "text" arm of bench.ablate_sota
+    label: CountGD++
+    detector: countgdpp
+    detector_options: {}
+    venv: .venv-sota
+  sam3:       # Q2 adapter countonce/detect/sam3.py
+    label: SAM 3
+    detector: sam3
+    detector_options: {}
+    venv: .venv
+threshold_grid: [0.05, 0.07, 0.1, 0.15, 0.2, 0.23, 0.25, 0.3, 0.35, 0.4, 0.5]
+threshold_tie: higher   # ties in pooled F1 go to the higher threshold (as the E4 freeze)
+datasets:
+  sc_val:    # SparseCount-Synth validation, 77 scenes x 6 views, 384 px (96 px renders x4)
+    truth: instance masks; a target with >= 4 visible px is boxed; match = box IoU >= 0.5, greedy by score
+  fn_synth:  # FruitNeRF synthetic, 6 trees x 25 photos (the Pivot A frames), 1024 px
+    truth: connected components (>= 20 px) of the binary fruit mask; match = box centre on an unmatched component (bench.detector_limited rule); lower-bound truth
+  real:      # FruitNeRF real trees 01-03, 25 photos each, 6000x4000; hand counts only
+    scenes: [fruitnerf_real_tree_01, fruitnerf_real_tree_02, fruitnerf_real_tree_03]
+real_threshold_source: fn_synth   # pooled F1 over all six synthetic trees; no real tree is used
+real_v4:
+  views: [3, 5, 10, 20]
+  samples: [random0, random1, random2, even]   # seed 0, as Pivot A
+  settings: per-tree LOSO cell of configs/v4.yaml folds (e0.25_s1 for all three trees)
+  gdino_reference_rows: results/pivot_a_v4/v4_runs.csv   # Pivot A threshold 0.3, reused
+timing:
+  frames_per_dataset: 5     # the first 5 photos of the first scene, after 1 warm-up photo
+  sam3_masks: true          # timed with full-resolution masks (its native output)
+bootstrap: {n: 10000, seed: 0, level: 0.95}
+criteria:
+  W1_sc_f1_gain: 0.05       # SparseCount-Synth val LOSO pooled F1 gain over GroundingDINO, and per-scene paired CI > 0
+  W2_fn_f1_not_lower: true  # FruitNeRF synthetic LOSO pooled F1 >= GroundingDINO's (point estimate)
+  W3_real_mape_tolerance: 5.0   # real-tree v4 MAPE at k = 10 and k = 20 and mean over k no more than this many points above GroundingDINO's
+  tie_points: 2.0           # two qualifying challengers within this on mean real MAPE: higher SparseCount F1 wins

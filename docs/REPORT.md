@@ -859,6 +859,83 @@ not run. (4) Synth renders are 96 px primitives on a 120 degree arc in which mos
 from every view, which favours Max; a per-photo baseline is weaker when no single photo sees most
 objects. (5) Synth uses 2 view samples per k (even + random0), apple 4.
 
+## Pre-registration: Q3 detector comparison
+
+Written 2026-12-14 and committed before any Q3 run. What exists already: GroundingDINO-tiny raw
+detections in the shared cache (from the E4 freeze and the Pivot A runs), CountGD++ raw detections
+on SparseCount-Synth val (gpuq `countgdpp_pr`, text arm, `results/ablate_sota/countgdpp_val_pr.csv`)
+and the Q2 SAM 3 smoke frame (`results/sam3_smoke/smoke.json`). None of the Q3 tables below has been
+computed. Config: `configs/detector_comparison.yaml`. Code: `bench/detector_comparison.py`. Frozen
+inference only: no detector is fine-tuned or prompted beyond one noun phrase.
+<!-- protocol parameters, not results: configs/detector_comparison.yaml -->
+
+**Question.** Is CountGD++ or SAM 3 a better detector than GroundingDINO-tiny for CountOnce, both
+photo by photo and after v4 merges the photos?
+
+**Detectors.** GroundingDINO-tiny (baseline row in every table), CountGD++ (the existing
+`countonce/detect/countgdpp.py` hook, text only, no negatives or exemplars) and SAM 3 (the Q2
+adapter `countonce/detect/sam3.py`, text only). Each gets the same input: the scene's own noun
+phrase (SparseCount domain prompt, or the fruit name), the same photo bytes, no tiling, its default
+model floor (0.05 for all three). Raw detections go to the shared detection cache once; every
+threshold below is applied afterwards to those same detections.
+<!-- protocol parameters, not results: configs/detector_comparison.yaml -->
+
+**Data and truth.**
+- *SparseCount-Synth val* (77 scenes x 6 views, 384 px). Truth from the exact instance masks: every
+  target with at least 4 visible pixels is boxed (E4 rule); a detection is a hit at box IoU >= 0.5,
+  greedy by score, one-to-one. Distractors are never boxed. The test split is not read.
+- *FruitNeRF synthetic* (6 trees x the 25 Pivot A photos, 1024 px). There are no instance masks
+  (Q4); truth is the connected components (>= 20 px) of the binary fruit mask, and a detection is a
+  hit when its box centre lies on an unmatched component (`bench/detector_limited.py` rule).
+  Touching fruit merge into one component, so this truth is a lower bound and recall is approximate.
+- *Real trees* (FruitNeRF tree_01-03, 25 photos each, 6000x4000). Hand counts only, no per-photo
+  truth: per-photo counts are reported, and the downstream v4 count error is the accuracy measure.
+<!-- protocol parameters, not results: configs/detector_comparison.yaml -->
+
+**Thresholds (leave-one-scene-out, nothing else is tuned).** Grid 0.05, 0.07, 0.1, 0.15, 0.2, 0.23,
+0.25, 0.3, 0.35, 0.4, 0.5. On each synthetic dataset, for each held-out scene, a detector's
+threshold is the one with the best pooled F1 on the other scenes of that dataset (ties to the
+higher threshold); the held-out scene's photos are scored at it. On the real trees, each detector's
+threshold is its best pooled F1 over all six FruitNeRF synthetic trees, so no real tree is used to
+pick it. GroundingDINO also keeps its Pivot A threshold (0.3) as a reference row; if its selected
+threshold is also 0.3, the committed Pivot A v4 rows (`results/pivot_a_v4/v4_runs.csv`) are reused
+for it instead of re-running.
+<!-- protocol parameters, not results: configs/detector_comparison.yaml -->
+
+**Metrics.** Synthetic: per-photo precision, recall and F1 (= 2 tp / (detections + truth)) at the
+LOSO threshold, reported per photo, as the mean over photos, and pooled over photos. Real trees:
+per-photo counts at the selected threshold; v4 (`assoc: v4`, VGGT, the real trees' LOSO cell
+e0.25_s1 from `configs/v4.yaml`) at k = 3, 5, 10 and 20 with the four Pivot A view samples
+(random0-2 + even, seed 0); MAPE in points per k and pooled over k. The count interval is skipped
+(`bench/oracle.py::_point_counts_only`, counts unchanged). Cost: sec/frame (median of 5 uncached
+photos after one warm-up, first scene of each dataset; SAM 3 timed with its full-resolution masks
+on) and peak VRAM (`torch.cuda.max_memory_allocated` and `_reserved`) on the RTX 5070 Laptop
+(8 GB). CIs: paired percentile bootstrap, 10,000 resamples, seed 0, over scenes (synthetic) and
+over (tree, sample) pairs at each k (real).
+<!-- protocol parameters, not results: configs/detector_comparison.yaml -->
+
+**Winner rule, fixed now.** A challenger beats GroundingDINO only if all three hold:
+- **W1.** SparseCount-Synth val pooled F1 at least 0.05 above GroundingDINO's, with the per-scene
+  paired CI above 0.
+- **W2.** FruitNeRF synthetic pooled F1 not below GroundingDINO's (point estimate; 6 scenes).
+- **W3.** Real-tree v4 MAPE no more than 5 points above GroundingDINO's (selected-threshold row) at
+  k = 10, at k = 20 and pooled over k.
+
+No challenger passes: **"no clear winner"**, GroundingDINO stays the default and the committed
+config names it. One passes: it wins. Both pass: the lower pooled real-tree MAPE wins; within 2
+points of each other, the higher SparseCount F1 wins. The winner's settings are committed as
+`detector_q3_winner.yaml` in `configs/` for Q5 and Q6. The test split, Gate G-A and the default detector
+in `countonce/config.py` are not touched by this comparison.
+<!-- pre-registered thresholds, protocol parameters, not results: configs/detector_comparison.yaml -->
+
+**Limits written in advance.** FruitNeRF synthetic truth is a lower bound (merged components); the
+real trees have no per-photo truth, so their per-photo counts can only be compared with each other
+and with the tree's hand count; three trees give wide CIs; real-tree thresholds come from synthetic
+renders, which may suit one detector's score scale better than another's. SAM 3 is run in fp32 with
+text only. CountGD++ val detections were already computed (and only pooled F1 read) by the gpuq
+ablation; that reading chose nothing here.
+<!-- decision rule only; no result yet -->
+
 ## Failure analysis
 
 M6 harness, k=10, 16 test windows, v1/v2 tuned on 6 training windows; mean per window
