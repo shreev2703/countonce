@@ -1067,6 +1067,68 @@ every detector (Q3 caveat), so this measures the effect of the change, not wheth
 rule can pass; Q6 does not decide G-A.
 <!-- decision rule only; no result yet -->
 
+## Q6 mask-based lifting: results (not adopted)
+
+<!-- results/mask_lift/finding.json; results/mask_lift/before_after.csv; results/mask_lift/per_tree.csv; runs: results/mask_lift/runs.csv (+ the reused Q3 rows results/detector_comparison/real_v4_runs.csv); masks: results/mask_lift/mask_stats.csv, results/mask_lift/mask_timing.csv -->
+**Decision: not adopted.** By the registered rule the mask arm had to have lower nine-scene MAPE at
+k = 10 and at k = 20. It is slightly *higher* at both: 107.7% vs 107.2% at k = 10 and 247.4% vs
+246.2% at k = 20. Q5 therefore uses box lifting (`masks: none`, `v4_centre: box`). Rule: "Pre-registration:
+Q6 mask-based lifting" above (`4c77fb3`). All 240 new runs are ok (96 synthetic box, 144 mask);
+the 48 real-tree box runs are the Q3 CountGD++ rows, and they give the same real-tree MAPE as
+Q3 (41.6 / 56.3 / 133.9 / 327.3). Figure: `results/mask_lift/mask_lift_error_vs_k.png`.
+
+<!-- results/mask_lift/before_after.csv -->
+Before/after (MAPE over the nine scenes; advantage = MAPE(box) - MAPE(mask), positive = mask
+better, paired bootstrap over scenes):
+
+| k | box centre (before) | SAM 3 mask (after) | change (points) | scenes where mask better | CI of advantage (points) | synthetic box / mask | real box / mask |
+|---|---|---|---|---|---|---|---|
+| 3 | 38.0% | 38.2% | +0.2 | 5 of 9 | [-1.0, +0.3] | 36.3 / 36.2 | 41.6 / 42.3 |
+| 5 | 52.6% | 52.9% | +0.3 | 3 of 9 | [-0.8, +0.2] | 50.7 / 50.6 | 56.3 / 57.3 |
+| 10 | 107.2% | 107.7% | +0.5 | 5 of 9 | [-1.9, +0.7] | 93.9 / 93.9 | 133.9 / 135.4 |
+| 20 | 246.2% | 247.4% | +1.3 | 2 of 9 | [-2.2, -0.3] | 205.6 / 206.5 | 327.3 / 329.2 |
+
+<!-- results/mask_lift/per_tree.csv -->
+Per tree, APE in percent as `box / mask` (mean over the four view samples):
+
+| scene | true count | k=3 | k=5 | k=10 | k=20 |
+|---|---|---|---|---|---|
+| real_tree_01 | 179 | 25 / 24 | 26 / 27 | 90 / 88 | 255 / 254 |
+| real_tree_02 | 113 | 49 / 52 | 115 / 117 | 272 / 277 | 593 / 596 |
+| real_tree_03 | 291 | 51 / 50 | 27 / 28 | 40 / 41 | 135 / 137 |
+| synth_apple | 283 | 9 / 10 | 62 / 62 | 180 / 179 | 375 / 377 |
+| synth_lemon | 326 | 28 / 28 | 17 / 16 | 66 / 65 | 204 / 207 |
+| synth_mango | 1150 | 74 / 74 | 69 / 69 | 42 / 42 | 2 / 2 |
+| synth_peach | 152 | 28 / 27 | 102 / 103 | 208 / 207 | 405 / 405 |
+| synth_pear | 250 | 24 / 24 | 12 / 11 | 60 / 62 | 171 / 173 |
+| synth_plum | 781 | 54 / 54 | 42 / 43 | 7 / 7 | 76 / 76 |
+<!-- results/mask_lift/per_tree.csv -->
+
+<!-- results/mask_lift/finding.json: mechanism, by_k.*.mean_signed_error, by_k.*.runtime_s -->
+**What the data say.** The change hardly moves anything: every per-k difference is within 1.3
+points, and only the k = 20 difference has a CI that excludes 0, against the mask. The mechanism
+check explains why. Over 23,733 detections at the run threshold, no SAM 3 mask was empty. The
+median mask covers 69% of its box, and the median mask centroid lies 6% of the box size from the
+box centre (90th percentile 12%). That is far inside v4's gates: the epipolar threshold is 0.25
+box sizes and the reprojection check 0.5. VGGT also lifts on a 518 px grid, where the box's
+central half and the mask mostly cover the same pixels. So the box centre was not a material
+error source for CountGD++ boxes on these trees. The error that dominates is the over-count that
+grows with k (mean signed error +145 at k = 10 and +544 at k = 20 in both arms; Q3 caveat, Q4
+finding), and it is the same in both arms. Cost: SAM 3 box masks take a median 3.3 s per photo
+(peak 3.7 GB, run once per photo before the v4 runs). Mean v4 run time is 85 vs 92 s at k = 10
+and 202 vs 221 s at k = 20 (box vs mask; the real-tree box runs were timed in Q3, so this is
+indicative). Peak VRAM is the same (VGGT dominates: 6.0 GB at k = 20).
+
+<!-- docs/DEVIATIONS.md "Q6" -->
+**Deviations (none changes a count or the rule).** (1) For four synthetic trees (lemon, mango,
+peach, plum), the pipeline's sanitizer strips Blender metadata from the PNGs, so the bytes and cache
+keys differ from the raw files Q3 detected on. The pixels are identical. CountGD++ was run (frozen, Q3
+config, `bench/mask_lift.py detect`) on those 100 sanitized photos before any v4 run, and gives
+bit-identical boxes and scores to the raw-file detections on every photo checked (lemon and plum, 50 of
+50). (2) Masks are stored on a 512 px grid (registered); the mask cache holds them for all raw
+boxes above CountGD++'s 0.05 floor, as the pipeline does. (3) The harness schedules runs inside each
+foreground call's time budget; this changes only the order in which runs were made.
+
 ## Failure analysis
 
 M6 harness, k=10, 16 test windows, v1/v2 tuned on 6 training windows; mean per window

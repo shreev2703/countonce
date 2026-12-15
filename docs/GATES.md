@@ -1238,3 +1238,12 @@ scores changes. REPORT E4 and paper §8 are corrected; the G2 entry is left as w
 - **Runs:** detection on 462 + 150 + 75 photos per detector, all cached; 144/144 new real-tree v4 runs ok (48 per detector; GroundingDINO's selected threshold differed from Pivot A's 0.3, so it was re-run as registered). Deviations (sanitized real frames, `static_check: warn`): docs/DEVIATIONS.md "Q3".
 - **Does not decide G-A** and changes neither the default detector nor the test split. G-A status unchanged: NOT met.
 - **Committed:** `results/detector_comparison/` CSV/JSON outputs (whitelisted in `.gitignore`), `configs/detector_comparison.yaml`, `configs/detector_q3_winner.yaml`, `bench/detector_comparison.py`. Per-run directories (57 GB of sanitized photos) and the sanitized frame copies stay ignored.
+
+## 2026-12-15: Q6 mask-based lifting scored: not adopted (owner: Shreev, nothing pending)
+<!-- source: results/mask_lift/finding.json, results/mask_lift/before_after.csv, results/mask_lift/per_tree.csv, results/mask_lift/mask_stats.csv; rule: docs/REPORT.md "Pre-registration: Q6 mask-based lifting" (committed 4c77fb3 before any run) -->
+- **Outcome: not adopted.** v4 with CountGD++ @ 0.1, mask arm (SAM 3 box-prompted masks for the lifting point, mask centroid for triangulation) against the box arm (Q3 winner as committed), nine Pivot A scenes, LOSO fold cells, nothing re-tuned. The rule needed lower nine-scene MAPE at k = 10 and k = 20. Result: 107.7% vs 107.2% at k = 10 (advantage -0.5 [-1.9, +0.7]) and 247.4% vs 246.2% at k = 20 (-1.3 [-2.2, -0.3]), so the mask arm is slightly worse at both.
+- **Why it does nothing:** the median mask centroid is 6% of the box size from the box centre (p90 12%), well inside v4's gates (epipolar 0.25, reprojection 0.5 box sizes), and no mask was empty (23,733 detections). The over-count that grows with k is the same in both arms.
+- **For Q5:** use box lifting (`masks: none`, `v4_centre: box`). Default config unchanged.
+- **Runs:** 240/240 new runs ok (96 synthetic box, 144 mask) plus 48 reused Q3 real-tree box rows; SAM 3 masks for 225 photos (median 3.3 s/photo, peak 3.7 GB). Deviations: docs/DEVIATIONS.md "Q6".
+- **Does not decide G-A.** G-A status unchanged: NOT met.
+- **Committed:** `results/mask_lift/` CSV/JSON/PNG (whitelisted in `.gitignore`), `configs/mask_lift.yaml`, `bench/mask_lift.py`; code `countonce/detect/masks.py` (`Sam3TrackerMaskProducer`), `countonce/lift.py`, `countonce/merge/triangulate.py` (`V4Config.centre`). Per-run directories, sanitized copies and the mask cache stay ignored.

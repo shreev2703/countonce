@@ -1,0 +1,157 @@
+{
+ "protocol": "q6_mask_lift",
+ "rule": "MAPE(mask) < MAPE(box) at k = 10 and at k = 20 (mean over the nine scenes of the per-scene APE averaged over its four view samples)",
+ "adopted": false,
+ "decision": "not adopted",
+ "by_k": {
+  "3": {
+   "mape_box": 38.03586775681476,
+   "mape_mask": 38.24655715122429,
+   "advantage_mask": -0.2106893944095292,
+   "ci95": [
+    -0.9986827447811132,
+    0.33086156216963536
+   ],
+   "p": 0.6334,
+   "scenes_mask_better": 5,
+   "domain_mape": {
+    "synthetic": {
+     "box": 36.26700907896022,
+     "mask": 36.22616164530216
+    },
+    "real": {
+     "box": 41.57358511252383,
+     "mask": 42.28734816306853
+    }
+   },
+   "mean_signed_error": {
+    "box": -165.72222222222223,
+    "mask": -164.44444444444446
+   },
+   "runtime_s": {
+    "box": 30.350649798750155,
+    "mask": 26.74419360766721
+   },
+   "peak_vram_mb": {
+    "box": 3754.7568359375,
+    "mask": 3754.7568359375
+   }
+  },
+  "5": {
+   "mape_box": 52.56588698250663,
+   "mape_mask": 52.85939037656386,
+   "advantage_mask": -0.2935033940572226,
+   "ci95": [
+    -0.7905008449354645,
+    0.17858328065917967
+   ],
+   "p": 0.2262,
+   "scenes_mask_better": 3,
+   "domain_mape": {
+    "synthetic": {
+     "box": 50.70312812440565,
+     "mask": 50.62282250736379
+    },
+    "real": {
+     "box": 56.2914046987086,
+     "mask": 57.332526114964
+    }
+   },
+   "mean_signed_error": {
+    "box": -84.08333333333333,
+    "mask": -82.91666666666667
+   },
+   "runtime_s": {
+    "box": 41.563385503721896,
+    "mask": 42.084024478639954
+   },
+   "peak_vram_mb": {
+    "box": 4408.896484375,
+    "mask": 4408.896484375
+   }
+  },
+  "10": {
+   "mape_box": 107.24596884023377,
+   "mape_mask": 107.71831509480911,
+   "advantage_mask": -0.4723462545753562,
+   "ci95": [
+    -1.8696908885932813,
+    0.7226950606251265
+   ],
+   "p": 0.5106,
+   "scenes_mask_better": 5,
+   "domain_mape": {
+    "synthetic": {
+     "box": 93.9173979435514,
+     "mask": 93.89254224936609
+    },
+    "real": {
+     "box": 133.90311063359846,
+     "mask": 135.36986078569518
+    }
+   },
+   "mean_signed_error": {
+    "box": 145.27777777777777,
+    "mask": 146.13888888888889
+   },
+   "runtime_s": {
+    "box": 84.78183686647178,
+    "mask": 92.15476006163934
+   },
+   "peak_vram_mb": {
+    "box": 5526.66455078125,
+    "mask": 5526.66455078125
+   }
+  },
+  "20": {
+   "mape_box": 246.16384952067256,
+   "mape_mask": 247.43183358792078,
+   "advantage_mask": -1.2679840672482268,
+   "ci95": [
+    -2.187097301125844,
+    -0.3171711084296558
+   ],
+   "p": 0.0064,
+   "scenes_mask_better": 2,
+   "domain_mape": {
+    "synthetic": {
+     "box": 205.59076649452854,
+     "mask": 206.53409220629771
+    },
+    "real": {
+     "box": 327.31001557296054,
+     "mask": 329.22731635116685
+    }
+   },
+   "mean_signed_error": {
+    "box": 544.25,
+    "mask": 546.3888888888889
+   },
+   "runtime_s": {
+    "box": 201.7300277193881,
+    "mask": 221.35952098980567
+   },
+   "peak_vram_mb": {
+    "box": 6001.0869140625,
+    "mask": 6001.0869140625
+   }
+  }
+ },
+ "pooled_mape": {
+  "box": 111.00289327505693,
+  "mask": 111.56402405262949
+ },
+ "runs": {
+  "box": 144,
+  "mask": 144
+ },
+ "mechanism": {
+  "detections": 23733,
+  "empty_mask_share": 0.0,
+  "mask_box_area_ratio_median": 0.6852,
+  "centre_shift_over_size_median": 0.06,
+  "centre_shift_over_size_p90": 0.12357999999999993,
+  "sam3_s_per_frame_median": 3.298,
+  "sam3_peak_alloc_mb_max": 3726.2
+ }
+}
