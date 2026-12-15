@@ -80,9 +80,8 @@ this project, not legal advice; the licence text governs.
 - **Publication acknowledgement (1.b.ii).** Results of research done on, using or in connection
   with SAM 3 that are submitted for publication **must acknowledge the use of SAM Materials**. Any
   `docs/REPORT.md` table, `/research` page or paper (`docs/paper/`) that reports a SAM 3 detector or
-  tracking row must say so and cite SAM 3 ("SAM 3: Segment Anything with Concepts", Meta,
-  2025; https://huggingface.co/facebook/sam3; check the author list against the paper before
-  publishing).
+  tracking row must say so and cite SAM 3 with the BibTeX below (checked 2026-12-15 against
+  arXiv:2511.16719 and the "Citing SAM 3" block in `facebookresearch/sam3`; 38 authors).
 - **Prohibited uses (1.b.iii to 1.b.v).** Use must comply with applicable law, including trade
   controls and privacy and data-protection law; no reverse engineering, decompiling or
   discovering the underlying components of the SAM Materials, nor encouraging others to; the
@@ -96,3 +95,25 @@ this project, not legal advice; the licence text governs.
   its use (5.b). Meta may terminate on breach, after which the materials must be deleted (6).
   California law and courts (7). Meta may amend the licence, effective immediately, and continued
   use means acceptance (8): re-check the `LICENSE` file when the pinned revision changes.
+
+### SAM 3 citation
+
+```bibtex
+@misc{carion2025sam3segmentconcepts,
+  title         = {{SAM} 3: Segment Anything with Concepts},
+  author        = {Nicolas Carion and Laura Gustafson and Yuan-Ting Hu and Shoubhik Debnath and
+                   Ronghang Hu and Didac Suris and Chaitanya Ryali and Kalyan Vasudev Alwala and
+                   Haitham Khedr and Andrew Huang and Jie Lei and Tengyu Ma and Baishan Guo and
+                   Arpit Kalla and Markus Marks and Joseph Greer and Meng Wang and Peize Sun and
+                   Roman R{\"a}dle and Triantafyllos Afouras and Effrosyni Mavroudi and
+                   Katherine Xu and Tsung-Han Wu and Yu Zhou and Liliane Momeni and Rishi Hazra and
+                   Shuangrui Ding and Sagar Vaze and Francois Porcher and Feng Li and Siyuan Li and
+                   Aishwarya Kamath and Ho Kei Cheng and Piotr Doll{\'a}r and Nikhila Ravi and
+                   Kate Saenko and Pengchuan Zhang and Christoph Feichtenhofer},
+  year          = {2025},
+  eprint        = {2511.16719},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2511.16719}
+}
+```
