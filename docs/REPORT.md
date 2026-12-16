@@ -1518,6 +1518,103 @@ fruit look like it sits in clear, empty view. (5) The v4 fold cells and the thre
 tuned without pruning, and they are not re-tuned with it.
 <!-- decision rule only; no result yet -->
 
+## Q9 v7 singleton pruning: results (not adopted; never a gate pass)
+
+<!-- results/pivot_a_v7/finding.json: adoption, decision, by_k.*.mape, by_k.*.v7_vs, false_drops; results/pivot_a_v7/before_after.csv -->
+**Decision: v7 is not adopted.** Rule: "Pre-registration: Q9 v7 singleton pruning" above
+(`71c7e98`). (a) fails: v7 is better than v4 at k = 20 (79.8% vs 94.5%, advantage +14.7 points,
+CI [+2.9, +26.2], 6 of 9 scenes) but worse at k = 10 (47.5% vs 45.7%). (b) holds, narrowly: v7 is
+1.4 points above v4 at k = 3 and 1.9 points above at k = 5, inside the 2-point allowance. (c)
+fails: on the synthetic scenes at k = 20, 1,882 of the 1,980 pruned detections (95.1%) lie on a
+true fruit, far above the 50% limit. v4 stays the evaluated engine, and no `v7` config is
+committed. As registered, v7 is never recorded as passing Gate G-A part 1.
+
+<!-- results/pivot_a_v7/finding.json: checks; results/pivot_a_v7/confirm.csv; results/pivot_a_v7/runs.csv; results/pivot_a_v7/confirm_runs.csv -->
+**Checks (all pass).** 144 of 144 audit runs ok, all from the clean pre-registration commit.
+Re-deciding each audit at (3, 0.35) gives exactly the run's own pruned set on 144 of 144 units.
+v4's count before pruning equals Q5's v4 row on 144 of 144, and the detection count equals Q5's
+Sum row on 144 of 144. The pipeline rerun at each scene's selected cell on the `even` sample gives
+the replayed count on 36 of 36 units. So the replay is exact and v7 differs from v4 only by the
+pruning. Deviations: docs/DEVIATIONS.md "Q9". Figure: `results/pivot_a_v7/pivot_a_v7_error_vs_k.png`.
+
+<!-- results/pivot_a_v7/cells.json; results/pivot_a_v7/loso_cells.csv -->
+**Selected cells.** Every held-out scene selected `max_support_frac` 0.95, the top of the grid:
+`min_clear_views` 2 for six scenes and 3 for three (real tree 02, apple, peach). No scene selected
+`off`. In every fold, 0.65 at the same `min_clear_views` was within 0.1 points of 0.95 in training
+MAPE, so the grid edge barely matters. Per the registration the grid was not extended. The held-out scene's own
+MAPE (pooled over k) was lower at its selected cell than at `off` in 5 of 9 scenes.
+
+MAPE over the nine scenes on the same 144 units (each scene at its Q5 threshold, 0.4), next to
+every Q5 method. The last two columns are v7's advantage over v4 and over v6 in points (positive
+means v7 is better), with the number of scenes where v7 is better and the scene-bootstrap CI.
+<!-- results/pivot_a_v7/before_after.csv; results/pivot_a_v7/finding.json: by_k.*.v7_vs -->
+
+| k | v7 | v4 | v6 (not adopted) | Sum | Max | Median | Tracking | v7 vs v4 | v7 vs v6 |
+|---|---|---|---|---|---|---|---|---|---|
+| 3 | 58.7% | 57.4% | 57.3% | 47.5% | 73.9% | 80.1% | 53.1% | -1.4, 0 of 9 [-3.1, -0.1] | -1.4, 2 of 9 [-4.1, +0.1] |
+| 5 | 49.1% | 47.2% | 46.5% | 52.3% | 73.0% | 81.8% | 50.5% | -1.9, 2 of 9 [-5.0, +1.5] | -2.6, 1 of 9 [-5.7, -0.0] |
+| 10 | 47.5% | 45.7% | 43.7% | 102.2% | 70.3% | 81.2% | 69.0% | -1.7, 3 of 9 [-9.7, +7.3] | -3.8, 2 of 9 [-7.2, -0.4] |
+| 20 | 79.8% | 94.5% | 64.8% | 281.2% | 66.8% | 81.0% | 149.6% | +14.7, 6 of 9 [+2.9, +26.2] | -15.0, 1 of 9 [-29.4, -4.0] |
+<!-- results/pivot_a_v7/before_after.csv; results/pivot_a_v7/finding.json: by_k.*.v7_vs, by_k.*.signed -->
+
+Mean signed error, v7 then v4: -58.7 / -57.4% at k = 3, -42.7 / -38.5% at k = 5, -8.9 / +2.2%
+at k = 10 and +58.1 / +79.0% at k = 20. Pruning lowers the count at every k, including where v4
+already under-counts. v6 is better than v7 at every k.
+
+<!-- results/pivot_a_v7/finding.json: false_drops; results/pivot_a_v7/false_drops.csv -->
+**False drops of real objects** (each scene at its selected cell, all four view samples; 24
+synthetic and 12 real-tree units per k):
+
+| k | synthetic pruned | on a true fruit | off fruit | on-fruit share | real-tree pruned |
+|---|---|---|---|---|---|
+| 3 | 180 | 177 | 3 | 98.3% | 0 |
+| 5 | 592 | 575 | 17 | 97.1% | 15 |
+| 10 | 1340 | 1300 | 40 | 97.0% | 75 |
+| 20 | 1980 | 1882 | 98 | 95.1% | 319 |
+<!-- results/pivot_a_v7/finding.json: false_drops; results/pivot_a_v7/false_drops.csv -->
+
+Per scene, APE in % of v7 / v4 (mean over the four view samples) and the number of pruned
+detections at k = 3 / 5 / 10 / 20:
+<!-- results/pivot_a_v7/per_tree.csv -->
+
+| scene | true count | cell | k=3 | k=5 | k=10 | k=20 |
+|---|---|---|---|---|---|---|
+| real_tree_01 | 179 | mcv2_f0.95 | 66.2 / 66.2, 0 | 46.4 / 45.4, 7 | 23.3 / 17.2, 44 | 35.3 / 54.0, 134 |
+| real_tree_02 | 113 | mcv3_f0.95 | 44.0 / 44.0, 0 | 19.2 / 18.1, 5 | 50.9 / 52.9, 9 | 171.7 / 189.6, 81 |
+| real_tree_03 | 291 | mcv2_f0.95 | 77.2 / 77.2, 0 | 67.6 / 67.3, 3 | 39.4 / 37.5, 22 | 5.2 / 3.7, 104 |
+| synth_apple | 283 | mcv3_f0.95 | 24.9 / 24.9, 0 | 4.3 / 5.7, 15 | 64.6 / 80.2, 177 | 181.4 / 210.4, 328 |
+| synth_lemon | 326 | mcv2_f0.95 | 58.5 / 55.9, 34 | 52.0 / 46.0, 78 | 22.3 / 6.4, 207 | 47.0 / 71.8, 323 |
+| synth_mango | 1150 | mcv2_f0.95 | 91.5 / 90.5, 47 | 89.2 / 85.1, 189 | 78.1 / 71.5, 305 | 59.7 / 51.2, 391 |
+| synth_peach | 152 | mcv3_f0.95 | 24.8 / 24.8, 0 | 23.7 / 32.6, 54 | 57.9 / 82.7, 151 | 161.0 / 204.8, 266 |
+| synth_pear | 250 | mcv2_f0.95 | 61.1 / 53.2, 79 | 60.2 / 50.0, 102 | 28.2 / 11.2, 170 | 24.0 / 46.5, 225 |
+| synth_plum | 781 | mcv2_f0.95 | 80.3 / 79.7, 20 | 79.1 / 74.1, 154 | 62.4 / 51.8, 330 | 32.9 / 18.6, 447 |
+<!-- results/pivot_a_v7/per_tree.csv -->
+
+<!-- results/pivot_a_v7/finding.json: false_drops, by_k.*.signed; results/pivot_a_v7/per_tree.csv -->
+**What the data say.** The on-fruit share is an upper bound on real fruit lost: a pruned
+singleton on a true fruit may be a duplicate sighting of a fruit that another instance still
+counts. At k = 20, where v4 over-counts by +79%, many of the drops are probably such duplicates,
+and v7 does help there. But the count data show that pruning also removes real fruit. Where v4
+already under-counts, v7 makes it worse: pear at k = 3 (53.2% to 61.1%), lemon and pear at
+k = 10 (6.4% to 22.3% and 11.2% to 28.2%), and mango and plum at every k. Pruning is blind to
+whether the count is high or low. Our reading (an interpretation, not a measured cause): at the
+0.4 threshold CountGD++ misses many fruit in each photo, so "clear view, no detection nearby"
+often means the detector missed the fruit, not that it is absent. The test then reads detector
+misses as evidence against real fruit. The selected cells (prune whenever two or three clear views
+are empty, whatever the support) make this worse. Real tree 02 at k = 20 keeps a large error
+(171.7%) after pruning, so its over-count is not mainly one-view instances.
+
+<!-- results/pivot_a_v7/finding.json: gate_ga_part1_descriptive_only -->
+**Gate G-A part 1 checks, descriptive only** (v7 was tuned on these scenes, so this is never a
+gate result). (i) would fail: 79.8% at k = 20 is above 47.5% at k = 10. (ii) would fail two of six
+checks: Sum at k = 5 (2 of 9 scenes, CI [-21.7, +35.0]) and Max at k = 20 (6 of 9, -13.0 points,
+CI [-68.7, +35.7]). Max at k = 5 and 10 and Sum at k = 10 and 20 would pass.
+
+<!-- results/pivot_a_v7/cost.csv -->
+**Cost.** The association step takes 10.5 / 10.3 / 20.4 / 46.8 s per tree at k = 3, 5, 10, 20,
+against 8.2 / 9.4 / 16.3 / 42.9 s for v4 in Q5. The pruning judges 75.7 / 83.6 / 94.0 / 102.9
+one-view instances per tree. Whole-pipeline time with VGGT is 13.3 / 15.0 / 29.6 / 65.8 s.
+
 ## Failure analysis
 
 M6 harness, k=10, 16 test windows, v1/v2 tuned on 6 training windows; mean per window
