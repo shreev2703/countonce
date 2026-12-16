@@ -199,3 +199,9 @@ results/pivot_a_q5/*
 !results/pivot_a_q5/*.csv
 !results/pivot_a_q5/*.json
 !results/pivot_a_q5/pivot_a_q5_error_vs_k.png
+!results/sam3_video/
+results/sam3_video/*
+!results/sam3_video/*.csv
+!results/sam3_video/finding.json
+!results/sam3_video/model.json
+!results/sam3_video/sam3_video_error_vs_k.png

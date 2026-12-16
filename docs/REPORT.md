@@ -1232,6 +1232,12 @@ better and the scene-bootstrap CI.
 | 20 | 94.5% | 64.8% | 281.2% | 66.8% | 81.0% | 149.6% | +186.7, 8 of 9 [+93.8, +287.2] | -27.7, 5 of 9 [-91.8, +29.0] |
 <!-- results/pivot_a_q5/before_after.csv; results/pivot_a_q5/finding.json: by_k.*.v4_vs.sum, by_k.*.v4_vs.max -->
 
+<!-- results/sam3_video/summary.csv; results/sam3_video/finding.json: by_k.*.mape_matched -->
+Baseline row added by Q7 (not part of the gate; `even` view sample only, so not the same units as
+the table above): SAM 3 video tracking has MAPE 79.5 / 71.4 / 50.7% at k = 3, 5, 10, and 69.6% at
+k = 20 on the 7 of 9 scenes it finished (two out-of-memory failures). See "Q7 SAM 3 video tracking
+baseline: results" below.
+
 Per tree, APE in percent as `Max / Sum / v4 / v6` (mean over the four view samples):
 <!-- results/pivot_a_q5/per_tree.csv -->
 
@@ -1349,6 +1355,75 @@ defaults: a tuned score threshold might count better, but tuning would need a LO
 same expensive runs. (4) Scenes that fail are dropped from the matched comparison, which biases
 it toward the easier (sparser) scenes; the failure counts are reported next to every MAPE.
 <!-- decision rule only; no result yet -->
+
+## Q7 SAM 3 video tracking baseline: results (a baseline row; v4 better at k = 3 and 5, no clear difference at k = 10 and 20)
+
+<!-- results/sam3_video/finding.json: status_counts, by_k.*.mape_matched, by_k.*.v4_vs_sam3_video, by_k.*.tracking_vs_sam3_video; results/sam3_video/summary.csv; results/sam3_video/per_unit.csv -->
+**Outcome.** Rule: "Pre-registration: Q7 SAM 3 video tracking baseline" above (`544b3b6`).
+Descriptive only; nothing is adopted and no gate depends on it. 34 of 36 units finished. The
+other two (apple and lemon at k = 20) ran out of GPU memory and are reported as failures; there
+were no timeouts. SAM 3 video under-counts with few photos (mean signed error -79.5% at k = 3)
+and its count grows with k (-15.8% at k = 20). v4 has lower error at k = 3 (8 of 9 scenes,
+advantage +21.9 points [+11.2, +35.3]) and at k = 5 (9 of 9, +23.9 [+15.2, +32.7]). At k = 10
+(4 of 9, +5.8 [-22.5, +33.6]) and at k = 20 on the seven scenes that finished (4 of 7, -10.7
+[-73.8, +39.0]), the CIs include 0. CountVid was not run: there is no code or weights in this
+environment.
+
+MAPE on the `even` view sample, with every Q5 method on the same units (each scene at its Q5
+threshold, 0.4). At k = 20 only the seven scenes where SAM 3 finished are included. The last two
+columns are the per-scene advantage of v4 and of Tracking over SAM 3 video, in points (positive
+means SAM 3 video is worse), with the number of scenes where each is better and the
+scene-bootstrap CI.
+
+| k | SAM 3 video done | SAM 3 video | v4 | v6 (not adopted) | Tracking | Sum | Max | Median | v4 vs SAM 3 video | Tracking vs SAM 3 video |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 3 | 9 of 9 | 79.5% | 57.6% | 57.4% | 52.7% | 47.3% | 74.3% | 80.5% | +21.9, 8 of 9 [+11.2, +35.3] | +26.8, 8 of 9 [+11.9, +42.2] |
+| 5 | 9 of 9 | 71.4% | 47.5% | 47.7% | 49.0% | 53.8% | 72.5% | 81.3% | +23.9, 9 of 9 [+15.2, +32.7] | +22.4, 9 of 9 [+9.4, +37.7] |
+| 10 | 9 of 9 | 50.7% | 44.9% | 43.1% | 72.5% | 101.1% | 70.3% | 81.0% | +5.8, 4 of 9 [-22.5, +33.6] | -21.9, 6 of 9 [-66.9, +17.7] |
+| 20 | 7 of 9 (2 oom) | 69.6% | 80.2% | 59.4% | 129.9% | 230.3% | 68.7% | 83.6% | -10.7, 4 of 7 [-73.8, +39.0] | -60.3, 2 of 7 [-157.8, +21.5] |
+<!-- results/sam3_video/summary.csv; results/sam3_video/finding.json: by_k.*.v4_vs_sam3_video, by_k.*.tracking_vs_sam3_video -->
+
+For reference, on all nine `even` units at k = 20 the Q5 rows are v4 92.1%, v6 61.0%, Tracking
+150.0%, Sum 280.1%, Max 67.2% and Median 81.0%. Against Max, SAM 3 video is level at k = 3, 5
+and 20 (CIs include 0). It is better at k = 10 (Max worse by 19.7 points, 2 of 9 scenes,
+[-35.8, -4.1]).
+<!-- results/sam3_video/finding.json: by_k.20.mape_all9_even, by_k.*.max_vs_sam3_video -->
+
+Per scene, the SAM 3 video count (APE in %) at k = 3 / 5 / 10 / 20:
+<!-- results/sam3_video/per_unit.csv -->
+
+| scene | true count | k=3 | k=5 | k=10 | k=20 |
+|---|---|---|---|---|---|
+| real_tree_01 | 179 | 31 (83) | 60 (66) | 129 (28) | 257 (44) |
+| real_tree_02 | 113 | 40 (65) | 57 (50) | 130 (15) | 267 (136) |
+| real_tree_03 | 291 | 47 (84) | 75 (74) | 175 (40) | 315 (8) |
+| synth_apple | 283 | 104 (63) | 149 (47) | 259 (8) | oom |
+| synth_lemon | 326 | 90 (72) | 103 (68) | 117 (64) | oom |
+| synth_mango | 1150 | 0 (100) | 0 (100) | 0 (100) | 0 (100) |
+| synth_peach | 152 | 31 (80) | 49 (68) | 100 (34) | 106 (30) |
+| synth_pear | 250 | 77 (69) | 78 (69) | 84 (66) | 78 (69) |
+| synth_plum | 781 | 0 (100) | 0 (100) | 1 (100) | 2 (100) |
+<!-- results/sam3_video/per_unit.csv -->
+
+<!-- results/sam3_video/runs.csv: n_ids_ever, n_hotstart_removed, max_live_tracks; results/sam3_video/per_unit.csv -->
+**What the data say.** At its default detection score of 0.5, SAM 3 finds few fruit per photo:
+none on the mango and plum renders at any k, which puts those two scenes at about 100% error
+throughout. On the real trees, the count rises steadily with k, from 31 to 257 on tree 01 and
+from 40 to 267 on tree 02. There the hot-start heuristic removed no id, and the number of live
+tracks equals the count. So every track ever started is counted, and fruit seen again from a new
+viewpoint mostly start new tracks. Sparse views around a tree break frame-to-frame identity.
+This is the same duplicate growth as Sum and ByteTrack Tracking, damped by SAM 3's
+higher-precision detections. Only on peach and pear at k = 20 did the hot-start heuristic remove
+ids (54 and 48). A modern video tracker on these photos does not beat v4 at small k, and at
+large k it is no better than Max.
+
+<!-- results/sam3_video/cost.csv; results/sam3_video/model.json -->
+**Cost** (RTX 5070 Laptop, bfloat16): 10.6 / 19.3 / 67.1 / 196.6 s per finished sequence at
+k = 3, 5, 10, 20 (3.5 / 3.9 / 6.7 / 9.8 s per frame), with up to 104 / 149 / 259 / 315 live
+tracks. Peak allocated memory reached 5.3 / 6.5 / 10.4 / 8.8 GB. Three finished units went past
+the card's 8 GB, and the WSL driver spilled them into shared system memory, which slows a run
+but does not change its output. Apple and lemon at k = 20 hit a CUDA driver out-of-memory.
+Deviations: docs/DEVIATIONS.md "Q7".
 
 ## Failure analysis
 

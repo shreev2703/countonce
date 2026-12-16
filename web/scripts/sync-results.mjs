@@ -112,3 +112,11 @@ for (const [from, to] of [
   copyFileSync(src2, join(root, "content", ...to));
   console.log(`sync-results: updated content/${to.join("/")}`);
 }
+
+// Q7 SAM 3 video tracking baseline (a baseline row, never the CountOnce method), behind /research.
+const q7 = join(root, "..", "results", "sam3_video", "finding.json");
+if (existsSync(q7)) {
+  mkdirSync(join(root, "content", "sam3_video"), { recursive: true });
+  copyFileSync(q7, join(root, "content", "sam3_video", "finding.json"));
+  console.log("sync-results: updated content/sam3_video/finding.json");
+}

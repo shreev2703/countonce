@@ -11,6 +11,7 @@ import { FailureAutopsy } from "@/components/research/failure-autopsy";
 import { JumpBar } from "@/components/research/jump-bar";
 import { ErrorVsViews } from "@/components/research/error-vs-views";
 import { LimitsBox } from "@/components/research/limits-box";
+import { Sam3VideoBaseline } from "@/components/research/sam3-video-baseline";
 import { PivotFinding, PivotHeat, PivotTracking } from "@/components/benchmark/pivot-a-panel";
 import { PreFixNotice } from "@/components/benchmark/prefix-notice";
 import { MatchedSynth } from "@/components/benchmark/matched-synth";
@@ -217,6 +218,7 @@ export default function Research() {
               <PivotFinding className="" headingClassName="subhead" />
               <PivotHeat className="mt-4" />
               <PivotTracking className="mt-4" />
+              <Sam3VideoBaseline className="mt-4" />
             </div>
 
             <MatchedSynth pooled={loadSynthPooled()} className="mt-20" />
