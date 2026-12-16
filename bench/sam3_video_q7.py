@@ -30,7 +30,8 @@ import subprocess
 import sys
 import time
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -175,6 +176,30 @@ def units() -> list[dict[str, Any]]:
     return out
 
 
+@contextmanager
+def unit_alarm(cap_s: float) -> Iterator[None]:
+    """Raise ``UnitTimeout`` in the main thread once ``cap_s`` seconds of wall clock have passed.
+
+    ``count(deadline_s=...)`` only checks between frames, and one frame with 250+ live tracks can
+    take a minute. The alarm enforces the registered cap within a frame, so a unit can never run
+    past the outer command's time limit without leaving a row.
+    """
+    import signal
+
+    from bench.baselines.sam3_video import UnitTimeout
+
+    def _raise(signum: int, frame: Any) -> None:
+        raise UnitTimeout(f"over {cap_s:g} s (alarm)")
+
+    old = signal.signal(signal.SIGALRM, _raise)
+    signal.setitimer(signal.ITIMER_REAL, cap_s)
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, old)
+
+
 def _git_commit() -> str:
     try:
         return subprocess.run(
@@ -236,7 +261,8 @@ def cmd_run(budget_s: float, max_units: int | None) -> int:
         }
         t0 = time.perf_counter()
         try:
-            res = counter.count(u["paths"], u["prompt"], deadline_s=cap)
+            with unit_alarm(cap):
+                res = counter.count(u["paths"], u["prompt"], deadline_s=cap)
             row |= {
                 "status": "ok",
                 "pred": res.count,

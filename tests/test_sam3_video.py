@@ -209,6 +209,19 @@ def test_fits_budget() -> None:
     assert q7.fits(3, 400.0, 570.0, 510.0)
 
 
+def test_unit_alarm_interrupts_a_long_step() -> None:
+    import time
+
+    t0 = time.perf_counter()
+    with pytest.raises(sv.UnitTimeout), q7.unit_alarm(0.1):
+        while True:
+            time.sleep(0.01)
+    assert time.perf_counter() - t0 < 1.0
+    with q7.unit_alarm(5.0):  # disarmed on exit
+        pass
+    time.sleep(0.01)
+
+
 def test_est_s_uses_observed_timings() -> None:
     rows = [
         {"status": "ok", "n_views": "10", "seconds": "40"},
