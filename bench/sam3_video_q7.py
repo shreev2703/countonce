@@ -129,7 +129,38 @@ def fits(k: int, elapsed: float, budget_s: float, cap_s: float, est: float | Non
     return elapsed + min(EST_S[k] if est is None else est, cap_s) <= budget_s
 
 
+UNITS_CACHE = OUT / "units.json"
+
+
 def units() -> list[dict[str, Any]]:
+    """:func:`build_units`, cached in ``units.json`` keyed on the config's bytes.
+
+    Building the list scans the datasets (about 30 s), and every child process of
+    ``run-isolated`` needs it again before its unit starts.
+    """
+    import hashlib
+
+    key = hashlib.sha256(CFG.read_bytes()).hexdigest()
+    if UNITS_CACHE.exists():
+        cached = json.loads(UNITS_CACHE.read_text())
+        if cached.get("config_sha256") == key:
+            return [u | {"paths": [Path(p) for p in u["paths"]]} for u in cached["units"]]
+    out = build_units()
+    UNITS_CACHE.parent.mkdir(parents=True, exist_ok=True)
+    UNITS_CACHE.write_text(
+        json.dumps(
+            {
+                "config_sha256": key,
+                "units": [u | {"paths": [str(p) for p in u["paths"]]} for u in out],
+            },
+            indent=1,
+        )
+        + "\n"
+    )
+    return out
+
+
+def build_units() -> list[dict[str, Any]]:
     """The Q5 units on the registered samples: scene, k, prompt, gt and the exact frame paths."""
     from bench.pivot_a_q5 import scene_cfg
     from bench.sweep import build_jobs, dataset_scenes, scene_centers, select_views, view_samples
@@ -360,7 +391,8 @@ def cmd_run_isolated(budget_s: float, max_units: int | None) -> int:
         new = [r for r in read_rows()[n_before:] if r["unit"] == u["unit"]]
         if not new:
             status = classify_child(output, timed_out)
-            tail = " | ".join(ln for ln in output.splitlines() if "error" in ln.lower())[-300:]
+            hits = [ln.strip() for ln in output.splitlines() if is_oom(ln) or "Error" in ln]
+            tail = " | ".join(dict.fromkeys(hits))[:300]
             append_row(
                 {
                     "unit": u["unit"],
