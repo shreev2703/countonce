@@ -8,7 +8,7 @@ a baseline row next to Q5's v4, v6, Sum, Max, Median and Tracking. It is never t
 method, and no gate depends on it. Stages::
 
     .venv/bin/python -m countonce.gpu_lock run --wait --label q7 -- \\
-        .venv/bin/python -m bench.sam3_video_q7 run --budget-s 570   # repeat until done
+        .venv/bin/python -m bench.sam3_video_q7 run-isolated --budget-s 560   # repeat until done
     .venv/bin/python -m bench.sam3_video_q7 report                   # CPU: tables and finding
 
 Units are the Q5 units on the ``even`` view sample: nine scenes x k = 3, 5, 10, 20. Frames are
@@ -209,7 +209,7 @@ def _git_commit() -> str:
         return ""
 
 
-def cmd_run(budget_s: float, max_units: int | None) -> int:
+def cmd_run(budget_s: float, max_units: int | None, only: str | None = None) -> int:
     import torch
 
     from bench.baselines.sam3_video import Sam3VideoCounter, UnitTimeout
@@ -218,6 +218,8 @@ def cmd_run(budget_s: float, max_units: int | None) -> int:
     sp = spec()
     cap = float(sp["unit_cap_s"])
     todo = pending(units(), read_rows())
+    if only is not None:
+        todo = [u for u in todo if u["unit"] == only]
     print(f"q7: {len(todo)} units pending", flush=True)
     if not todo:
         return 0
@@ -278,7 +280,8 @@ def cmd_run(budget_s: float, max_units: int | None) -> int:
         except torch.OutOfMemoryError as e:
             row |= {"status": "oom", "error": str(e).splitlines()[0][:300]}
         except Exception as e:  # a bug, not a property of the baseline: retried next call
-            row |= {"status": "error", "error": f"{type(e).__name__}: {e}"[:300]}
+            msg = f"{type(e).__name__}: {e}"
+            row |= {"status": "oom" if is_oom(msg) else "error", "error": msg[:300]}
         if row["status"] != "ok":
             row["seconds"] = round(time.perf_counter() - t0, 2)
             gc.collect()
@@ -293,6 +296,87 @@ def cmd_run(budget_s: float, max_units: int | None) -> int:
             flush=True,
         )
     left = len(pending(units(), read_rows()))
+    print(f"q7: ran {ran} this call, {left} pending", flush=True)
+    return 0 if left == 0 else 1
+
+
+LOAD_S = 30.0  # model load in a fresh child process
+
+
+def is_oom(text: str) -> bool:
+    """CUDA out of memory, from the caching allocator or from the driver (``AcceleratorError``)."""
+    t = text.lower()
+    return "out of memory" in t or "cudaerrormemoryallocation" in t
+
+
+def classify_child(output: str, timed_out: bool) -> str:
+    """Status for a unit whose child process ended without writing a row."""
+    if timed_out:
+        return "timeout"
+    return "oom" if is_oom(output) else "error"
+
+
+def cmd_run_isolated(budget_s: float, max_units: int | None) -> int:
+    """Each unit in its own child process (``run --only``), so a hard abort still leaves a row.
+
+    A CUDA driver out-of-memory can abort the process while tensors are freed, before the
+    in-process handler writes its row (synth_apple k = 20, first attempt). Here the parent waits
+    for the child, and if the child wrote no row it records ``oom`` (out-of-memory text in the
+    child's output) or ``timeout`` (child still running ``LOAD_S`` + 30 s past the cap; killed).
+    Anything else is ``error`` and is retried.
+    """
+    t_start = time.perf_counter()
+    sp = spec()
+    cap = float(sp["unit_cap_s"])
+    all_units = units()
+    ran = 0
+    for u in pending(all_units, read_rows()):
+        if max_units is not None and ran >= max_units:
+            break
+        elapsed = time.perf_counter() - t_start
+        rows = read_rows()
+        if not fits(u["k"], elapsed + LOAD_S, budget_s, cap, est_s(u["k"], rows)):
+            print(f"q7: budget reached before {u['unit']} ({elapsed:.0f} s used)", flush=True)
+            break
+        n_before = len(rows)
+        t0 = time.perf_counter()
+        cmd = [sys.executable, "-m", "bench.sam3_video_q7", "run", "--only", u["unit"],
+               "--budget-s", str(cap + LOAD_S + 60)]  # fmt: skip
+        timed_out = False
+        try:
+            proc = subprocess.run(
+                cmd, cwd=ROOT, capture_output=True, text=True, timeout=cap + LOAD_S + 30
+            )
+            output = proc.stdout + proc.stderr
+        except subprocess.TimeoutExpired as e:
+            timed_out = True
+            output = str(e.stdout or "") + str(e.stderr or "")
+        for line in output.splitlines():
+            if line.startswith("q7: ") and u["unit"] in line:
+                print(line, flush=True)
+        new = [r for r in read_rows()[n_before:] if r["unit"] == u["unit"]]
+        if not new:
+            status = classify_child(output, timed_out)
+            tail = " | ".join(ln for ln in output.splitlines() if "error" in ln.lower())[-300:]
+            append_row(
+                {
+                    "unit": u["unit"],
+                    "scene_id": u["scene_id"],
+                    "n_views": u["k"],
+                    "sample": u["sample"],
+                    "gt": u["gt"],
+                    "prompt": u["prompt"],
+                    "frames": ";".join(p.name for p in u["paths"]),
+                    "status": status,
+                    "seconds": round(time.perf_counter() - t0, 2),
+                    "error": f"child process ended without a row: {tail}",
+                    "git_commit": _git_commit(),
+                    "timestamp_utc": datetime.now(UTC).isoformat(timespec="seconds"),
+                }
+            )
+            print(f"q7: {u['unit']} {status} (recorded by the parent)", flush=True)
+        ran += 1
+    left = len(pending(all_units, read_rows()))
     print(f"q7: ran {ran} this call, {left} pending", flush=True)
     return 0 if left == 0 else 1
 
@@ -487,9 +571,10 @@ def _figure(by_k: Mapping[str, Mapping[str, Any]]) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m bench.sam3_video_q7", description=__doc__)
-    ap.add_argument("stage", choices=["units", "run", "report"])
+    ap.add_argument("stage", choices=["units", "run", "run-isolated", "report"])
     ap.add_argument("--budget-s", type=float, default=570.0)
     ap.add_argument("--max-units", type=int, default=None)
+    ap.add_argument("--only", default=None, help="run just this unit id (used by run-isolated)")
     a = ap.parse_args(argv)
     os.chdir(ROOT)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -498,7 +583,9 @@ def main(argv: list[str] | None = None) -> int:
             print(u["unit"], u["prompt"], u["gt"], [p.name for p in u["paths"]])
         return 0
     if a.stage == "run":
-        return cmd_run(a.budget_s, a.max_units)
+        return cmd_run(a.budget_s, a.max_units, a.only)
+    if a.stage == "run-isolated":
+        return cmd_run_isolated(a.budget_s, a.max_units)
     return cmd_report()
 
 

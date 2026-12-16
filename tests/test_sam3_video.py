@@ -222,6 +222,14 @@ def test_unit_alarm_interrupts_a_long_step() -> None:
     time.sleep(0.01)
 
 
+def test_classify_child_failures() -> None:
+    drv = "terminate called after 'c10::AcceleratorError'\n  what():  CUDA error: out of memory"
+    assert q7.classify_child(drv, timed_out=False) == "oom"
+    assert q7.classify_child("", timed_out=True) == "timeout"
+    assert q7.classify_child("Traceback ... KeyError: 'x'", timed_out=False) == "error"
+    assert q7.is_oom("torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 1 GiB")
+
+
 def test_est_s_uses_observed_timings() -> None:
     rows = [
         {"status": "ok", "n_views": "10", "seconds": "40"},
