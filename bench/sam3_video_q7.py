@@ -115,8 +115,17 @@ def pending(units: Sequence[Mapping[str, Any]], rows: Sequence[Row]) -> list[Map
     return sorted(todo, key=lambda u: (int(u["k"]), u["order"]))
 
 
-def fits(k: int, elapsed: float, budget_s: float, cap_s: float) -> bool:
-    return elapsed + min(EST_S[k], cap_s) <= budget_s
+def est_s(k: int, rows: Sequence[Row]) -> float:
+    """Expected seconds for a unit at k: 1.5x the slowest finished unit at k, else ``EST_S[k]``.
+
+    Scheduling only (which units start in this call); it never changes a count.
+    """
+    seen = [float(r["seconds"]) for r in rows if r["status"] == "ok" and int(r["n_views"]) == k]
+    return 1.5 * max(seen) + 15.0 if seen else EST_S[k]
+
+
+def fits(k: int, elapsed: float, budget_s: float, cap_s: float, est: float | None = None) -> bool:
+    return elapsed + min(EST_S[k] if est is None else est, cap_s) <= budget_s
 
 
 def units() -> list[dict[str, Any]]:
@@ -211,7 +220,7 @@ def cmd_run(budget_s: float, max_units: int | None) -> int:
         if max_units is not None and ran >= max_units:
             break
         elapsed = time.perf_counter() - t_start
-        if not fits(u["k"], elapsed, budget_s, cap):
+        if not fits(u["k"], elapsed, budget_s, cap, est_s(u["k"], read_rows())):
             print(f"q7: budget reached before {u['unit']} ({elapsed:.0f} s used)", flush=True)
             break
         row: dict[str, Any] = {

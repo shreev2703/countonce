@@ -209,6 +209,17 @@ def test_fits_budget() -> None:
     assert q7.fits(3, 400.0, 570.0, 510.0)
 
 
+def test_est_s_uses_observed_timings() -> None:
+    rows = [
+        {"status": "ok", "n_views": "10", "seconds": "40"},
+        {"status": "ok", "n_views": "10", "seconds": "60"},
+        {"status": "oom", "n_views": "10", "seconds": "500"},
+    ]
+    assert q7.est_s(10, rows) == 1.5 * 60 + 15
+    assert q7.est_s(20, rows) == q7.EST_S[20]
+    assert q7.fits(10, 400.0, 570.0, 510.0, q7.est_s(10, rows))
+
+
 def test_append_and_read_rows(tmp_path: Path) -> None:
     p = tmp_path / "runs.csv"
     q7.append_row({"unit": "a|k3|even", "status": "ok", "pred": 5}, p)
