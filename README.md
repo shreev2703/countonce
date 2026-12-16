@@ -29,19 +29,25 @@ Hyperparameters are tuned leave-one-scene-out (LOSO). Baselines reduce the same 
 
 **Final stack** (Q5: CountGD++ detector with a LOSO threshold, VGGT cameras, v4 triangulated
 association). Pre-registered in commit `797ac24` before any run.
-<!-- Q10: fill from results/pivot_a_q5/ once Q5 is committed; Q7 and Q9 rows from their GATES.md entries. -->
 
 | Method (9-scene MAPE) | k=3 | k=5 | k=10 | k=20 |
 |---|---|---|---|---|
-| CountOnce v4 + CountGD++ (LOSO threshold) | [PENDING Q5] | [PENDING Q5] | [PENDING Q5] | [PENDING Q5] |
-| Sum of per-photo counts | [PENDING Q5] | [PENDING Q5] | [PENDING Q5] | [PENDING Q5] |
-| Max per-photo count | [PENDING Q5] | [PENDING Q5] | [PENDING Q5] | [PENDING Q5] |
+| CountOnce v4 + CountGD++ (LOSO threshold) | 57.4% | **47.2%** | **45.7%** | 94.5% |
+| Sum of per-photo counts | **47.5%** | 52.3% | 102.2% | 281.2% |
+| Max per-photo count | 73.9% | 73.0% | 70.3% | **66.8%** |
+| Tracking (ByteTrack on the same detections) | 53.1% | 50.5% | 69.0% | 149.6% |
+<!-- results/pivot_a_q5/finding.json (by_k.*.mape: co_v4_vggt, sum, max, tracking), results/pivot_a_q5/before_after.csv -->
+
+The LOSO threshold came out at 0.4 for all nine scenes, the top of the registered grid
+{0.1, 0.2, 0.3, 0.4}. v6 on the same detections (reported, not adoptable): 57.3 / 46.5 / 43.7 /
+64.8%.
 
 | Decision | Outcome |
 |---|---|
-| Gate G-A part 1 ("the engine works": k=20 no worse than k=10, and beats Sum and Max) | [PENDING Q5] |
-| Q7 | [PENDING Q7] |
-| Q9 | [PENDING Q9] |
+| Gate G-A part 1 ("the engine works": k=20 no worse than k=10, and beats Sum and Max) | **Not met.** k=20 (94.5%) is above k=10 (45.7%). v4 does not beat Sum at k=5 (2 of 9 scenes, CI [-17.2, +34.4] points) or Max at k=20 (5 of 9, CI [-91.8, +29.0]). |
+| SAM 3 video tracking baseline (Q7) | **Baseline row only.** Unique SAM 3 video tracks: 79.5 / 71.4 / 50.7 / 69.6% (k=20 on 7 of 9 scenes; 2 ran out of GPU memory). v4 beats it at k=3 (+21.9 [+11.2, +35.3] points) and k=5 (+23.9 [+15.2, +32.7]); the CIs include 0 at k=10 and k=20. |
+| v7 singleton pruning (Q9) | **Not adopted.** 58.7 / 49.1 / 47.5 / 79.8%. Better than v4 only at k=20 (+14.7 [+2.9, +26.2] points), worse at k=3, 5 and 10, and 95.1% of the detections it prunes at k=20 on synthetic trees lie on a real fruit. |
+<!-- results/pivot_a_q5/finding.json (gate_ga_part1); results/sam3_video/finding.json (by_k, status_counts); results/pivot_a_v7/finding.json (by_k, false_drops, adoption); docs/GATES.md "Q5", "Q7", "Q9" -->
 
 **Committed reference** (Pivot A v4, GroundingDINO detector, same nine scenes and protocol):
 
@@ -106,8 +112,8 @@ scored entry in [docs/GATES.md](docs/GATES.md).
   and SAM 3 on identical cached frames. CountGD++ won all three registered criteria: SparseCount-Synth
   F1 0.554 vs 0.324 (+0.210 [0.165, 0.257]), and real-tree v4 MAPE 139.8% vs 273.6% at the shared
   threshold. SAM 3 failed (F1 0.103) at 8x the cost (12.2 s with masks vs 1.5 s per 24 MP photo). The registered
-  threshold (0.1) over-counts after merging, so Q5 tunes the threshold with LOSO instead of
-  shipping 0.1.
+  threshold (0.1) over-counts after merging, so Q5 tuned the threshold with LOSO instead of
+  shipping 0.1 (it came out at 0.4 in every fold).
   <!-- results/detector_comparison/finding.json; docs/GATES.md "Q3 detector comparison" -->
 - **Q4: true boxes cut 81% of the error, and merging still degrades with more photos.** Given
   ground-truth boxes, v4's error at 5 photos on SparseCount-Synth val drops from 162.7% to 30.9%,

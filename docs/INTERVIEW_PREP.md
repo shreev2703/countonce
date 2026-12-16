@@ -92,13 +92,17 @@ cancel by accident. On demo tree 1, Sum gives 178 for a hand count of 179, while
 
 ## 8. How do you know the detector is the bottleneck?
 
-Partly from evidence, partly not yet. On SparseCount-Synth validation, swapping in true boxes
-removes 66% of v4's error, but that arm used a perturbed true camera, not VGGT
-(`scripts/run_failure_sources.py`, `bench/failure_sources.py`). On the test split, true cameras
-and depth only move v4 from 140.1% to 125.6%, still above Max. The missing piece, true boxes plus
-VGGT geometry, is pre-registered with a decision rule in `docs/ORACLE_EXPERIMENT.md` and REPORT
-and has not been run.
-<!-- results/failure_sources_sparsecount.json; bench/sparsecount/submissions/synth_only_pooled.csv -->
+It is the larger share of today's error, but not the only bottleneck, and the oracle check (Q4)
+measured that directly. It re-ran v4 and v6 with ground-truth boxes from the instance masks on the
+same VGGT reconstructions: 5,701 runs (5,544 on SparseCount-Synth val, 157 on the FruitNeRF
+synthetic apple), pre-registered with a decision rule before any run. True boxes remove 81% of
+v4's error at 5 photos (162.7% to 30.9%). But with perfect boxes v4's error still *rises* with
+more photos (22.1%, 30.9%, 69.0%, 99.9% at 3, 5, 10, 20) and is worse than Max on the same boxes
+at 5, 10 and 20 photos (+21.4, +61.0, +92.8 points, CIs exclude 0). By the registered rule the
+outcome is "merging still needs work": a better detector (CountGD++, Q3) helped v4 at 3 to 10 photos in Q5, but
+the 20-photo collapse is association. v6 with true boxes is much better than v4 at 20 photos
+(-67.0 [-80.4, -54.5] points) and still above Max. Details: `docs/GATES.md` ("Q4 oracle check").
+<!-- results/oracle/finding.json (outcome, n_runs, v4.synth_mape, v4.O3_numbers); docs/GATES.md "Q4 oracle check" -->
 
 ## 9. Your count comes with a range. Is that a confidence interval?
 
@@ -121,13 +125,16 @@ validation but did not transfer to real trees, where it tracked v2.
 
 ## 11. What would you do with more time?
 
-In order:
+The oracle check (Q4) settled the first question: with perfect boxes v4 still degrades as photos
+are added, so the next month goes to association. In order:
 
-1. Run the oracle-detection check (`docs/ORACLE_EXPERIMENT.md`). It decides whether the next month
-   goes to the detector or to association.
-2. If the detector: CountGD++ (adapter exists, `countonce/detect/countgdpp.py`, not yet run on
-   real data). If association: v6 closed loop (refine cameras, a noise-calibrated gate, consensus
-   track checks), pre-registered in `docs/ABLATIONS_V6.md`.
+1. A learned pair matcher through `assoc: learned` (the `score_pairs()` seam from Q8, in progress
+   for v1.1). It has to pass the oracle protocol first, true-box error that no longer rises from
+   10 to 20 photos, before it is scored on real trees. Hand-built fixes on top of v4 have not done
+   it: v6 failed its registration (Q1), mask lifting changed nothing (Q6) and singleton pruning
+   (v7, Q9) dropped real fruit.
+2. Register a detector threshold grid above 0.4 as a new experiment. Q5's LOSO picked 0.4, the top
+   of its grid, in every fold.
 3. Capture 25+ real scenes in 4 domains, including empty ones, for Gate G-C
    (`docs/CAPTURE_GUIDE.md`). Every real number today comes from 3 trees.
 4. Calibrated intervals once there are enough real scenes.
