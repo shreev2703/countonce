@@ -153,7 +153,7 @@ framing that matches what the repository shows:
 - **I wrote the spec and the rules; agents wrote much of the code against them.**
   `docs/MASTER_PROMPT.md` defines the scope, the hard rules (no number without a committed source,
   leave-one-scene-out, test splits read once, licence limits) and the gates. Agents implemented
-  tasks in separate worktrees (`TASKS_LANE_A.md`, `TASKS_LANE_B.md`).
+  tasks in separate worktrees (`docs/archive/TASKS_LANE_A.md`, `docs/archive/TASKS_LANE_B.md`).
 - **The decisions stayed with me.** What to diagnose after the k = 20 collapse, accepting that G-A
   failed rather than tuning until it passed, pre-registering v5 and then dropping it, and licence
   calls such as never publishing Fuji-SfM images. `docs/GATES.md` lists the owner-only items.
