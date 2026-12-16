@@ -1,0 +1,32 @@
+# Q7 SAM 3 video tracking baseline. Protocol parameters, not results.
+# Pre-registered in docs/REPORT.md "Pre-registration: Q7 SAM 3 video tracking baseline" before any
+# Q7 run on a Pivot A unit. Code: bench/sam3_video_q7.py, bench/baselines/sam3_video.py.
+# A baseline row only: never the CountOnce method, and no gate depends on it.
+protocol: sam3_video_q7
+units_from: configs/pivot_a_q5.yaml   # same nine scenes, k, view selection, seed and order
+scenes:
+  - fruitnerf_real_tree_01
+  - fruitnerf_real_tree_02
+  - fruitnerf_real_tree_03
+  - fruitnerf_synth_apple
+  - fruitnerf_synth_lemon
+  - fruitnerf_synth_mango
+  - fruitnerf_synth_peach
+  - fruitnerf_synth_pear
+  - fruitnerf_synth_plum
+views: [3, 5, 10, 20]
+samples: [even]                 # only the `even` view sample (cost; see the registration)
+frames_from: results/pivot_a_q5/sanitized   # the exact photo bytes Q5's methods saw
+model:
+  id: facebook/sam3             # Sam3VideoModel + Sam3VideoProcessor, transformers 5.24.1
+  dtype: bfloat16               # float32 does not fit 8 GB once tracks accumulate
+  max_side: 1008                # frames downscaled before the session (SAM 3 resizes to 1008)
+  tracker_config: checkpoint defaults, untuned   # score 0.5, new track 0.7, hot-start 15, ...
+  prompt: scene gt prompt       # apple / lemon / mango / peach / pear / plum, one noun phrase
+  memory_fixes: bench/baselines/sam3_video.py::patch_transformers_sam3_video  # NMS always on,
+                                # matmul mask IoU, object-chunked memory encoding
+count: distinct object ids in Sam3VideoProcessor.postprocess_outputs, unioned over all frames
+unit_cap_s: 510                 # wall clock per unit; over the cap -> status timeout (a failure)
+failures: oom and timeout units are kept as failures, never imputed or rerun with other settings
+compare_with: [co_v4_vggt, co_v6_vggt, tracking, sum, max, median]   # Q5 rows, same units
+bootstrap: {n: 10000, seed: 0, level: 0.95}

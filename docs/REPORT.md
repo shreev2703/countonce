@@ -1281,6 +1281,75 @@ error further, and the grid was not extended. The fold cells were tuned on Groun
 (registered limit 1). Nine development scenes give wide CIs, and the k = 20 Max comparison spans
 about 120 points.
 
+## Pre-registration: Q7 SAM 3 video tracking baseline
+
+Written 2026-12-15 and committed before any Q7 run on a Pivot A unit. Config:
+`configs/sam3_video_q7.yaml`. Code: `bench/sam3_video_q7.py` and `bench/baselines/sam3_video.py`,
+tests in `tests/test_sam3_video.py`. Already known when this was written: Q2, Q3, Q5 and Q6 as
+reported above. In particular, SAM 3 as a per-photo detector had recall 0.406 on the FruitNeRF
+synthetic photos at its LOSO threshold. No SAM 3 video count has been seen on any Pivot A
+sequence. The only SAM 3 video runs so far were plumbing checks on Fuji-SfM east-side photos (not
+a Pivot A scene). Their counts were not looked at. They showed sec/frame, VRAM and the
+out-of-memory failures that the fixes below address.
+<!-- protocol parameters, not results: configs/sam3_video_q7.yaml; known numbers: results/detector_comparison/synthetic_summary.csv -->
+
+**Question.** Fed the same ordered photos as Q5, how far is a modern video tracker's unique-track
+count from the true count? How does it compare with v4 and with the in-repo Tracking baseline
+(ByteTrack on CountGD++ boxes)? It is a **baseline row only**, never the CountOnce method, and
+no gate depends on it. CountVid is not run (no code or weights in this environment).
+<!-- decision rule only; no result yet -->
+
+**Method (frozen, nothing tuned).** SAM 3 video (`facebook/sam3`, transformers `Sam3VideoModel`)
+with the checkpoint's own `Sam3VideoConfig` thresholds (detection score 0.5, new-track score 0.7,
+detection NMS mask-IoU 0.1, hot-start delay 15 frames, keep-alive 30). One text prompt per scene
+(the scene's gt prompt: apple, lemon, mango, peach, pear or plum). The frames are the Q5
+sanitized copies of the selected photos, in Q5's order. Each is downscaled to at most 1008 px on
+its longer side before entering the session; SAM 3 resizes every frame to 1008 x 1008 anyway.
+**Count** = the number of distinct object ids in `Sam3VideoProcessor.postprocess_outputs`,
+unioned over all frames of the sequence. SAM 3 brings its own detector, so this baseline does
+not share CountGD++'s detections (unlike Q5's Sum, Max, Median and Tracking).
+<!-- protocol parameters, not results: configs/sam3_video_q7.yaml model, count -->
+
+**Fixes needed to run it on the 8 GB card (none changes a mask, score or id).** (1) Detection
+NMS always runs. Without the optional `kernels` package, transformers silently skips NMS and keeps
+every detection above 0.5, which would let duplicates start duplicate tracks. The fix is greedy
+mask-IoU NMS at the configured threshold. (2) Mask IoU is computed as a matrix product, not an
+(N, M, H*W) broadcast. (3) The tracker encodes object memories 16 objects at a time. The model
+runs in bfloat16 (float32 runs out of memory). Per-object tracker state is kept on the CPU. Hole
+filling and sprinkle removal (also from `kernels`) stay off. Unit tests check (1)-(3) against the
+original maths.
+<!-- protocol parameters, not results: bench/baselines/sam3_video.py; tests/test_sam3_video.py -->
+
+**Units and cost limit.** The nine Pivot A scenes x k = 3, 5, 10, 20 on the **`even` view
+sample only**: 36 units, a subset of Q5's 144. The random samples are not run. In the plumbing
+checks, a dense 20-frame sequence took 6-7 minutes and still ran out of memory at about 230 live
+tracks, so 144 units do not fit. Each unit has a wall-clock cap of 510 s, which keeps each
+run inside one foreground command. A unit over the cap is `timeout`, and a CUDA out-of-memory
+error is `oom`. Both are **final failures**, reported as "did not finish on the RTX 5070 Laptop
+(8 GB)". They are never imputed and never rerun with other settings. Any other exception is a
+bug, which is fixed and rerun.
+<!-- protocol parameters, not results: configs/sam3_video_q7.yaml samples, unit_cap_s, failures -->
+
+**Analysis (descriptive; no adoption rule, because nothing is adopted).** Per k: the number of
+units ok / oom / timeout, and the MAPE of SAM 3 video over the scenes where it finished. Next to
+it are the Q5 rows (v4, v6, Tracking, Sum, Max, Median) on **the same units** (`even` sample,
+each scene at its Q5 threshold), plus their nine-scene `even` MAPE for reference. Also: the mean
+signed error of SAM 3 video, and paired per-scene advantages of v4, Tracking and Max over SAM 3
+video on the shared scenes, with a 95% percentile scene-bootstrap CI (10,000 resamples, seed 0),
+the number of scenes where each is better and a Wilcoxon p-value. Cost: sec/frame, peak VRAM and
+the largest number of live tracks. The row goes into the Pivot A tables here and on `/research`
+labelled as a baseline.
+<!-- decision rule only; no result yet -->
+
+**Limits written in advance.** (1) One view sample per (scene, k), so each scene's APE comes from
+one sequence rather than four, and the Q5 comparison uses the same single sequence. (2) The
+photos are sparse views (3-20 of 25 around a tree), not video, so a frame-to-frame tracker is
+outside its design regime; that is the point of the baseline, not a flaw in the run. (3) Frozen
+defaults: a tuned score threshold might count better, but tuning would need a LOSO grid over the
+same expensive runs. (4) Scenes that fail are dropped from the matched comparison, which biases
+it toward the easier (sparser) scenes; the failure counts are reported next to every MAPE.
+<!-- decision rule only; no result yet -->
+
 ## Failure analysis
 
 M6 harness, k=10, 16 test windows, v1/v2 tuned on 6 training windows; mean per window
