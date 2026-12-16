@@ -1,0 +1,5 @@
+k,n_runs,v7_associate_s_per_tree,v4_associate_s_per_tree,v7_pipeline_s_per_tree,singletons_judged_per_tree
+3,36,10.5,8.2,13.3,75.7
+5,36,10.3,9.4,15.0,83.6
+10,36,20.4,16.3,29.6,94.0
+20,36,46.8,42.9,65.8,102.9

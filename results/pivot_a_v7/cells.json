@@ -1,0 +1,32 @@
+{
+ "rule": "for held-out scene h, the cell with the lowest mean v7 APE over the other eight scenes (per scene, APE averaged over k = 3, 5, 10, 20 and the four view samples); ties -> the cell that prunes fewer singletons over those eight scenes, then off, then higher min_clear_views, then lower max_support_frac",
+ "grid": [
+  "off",
+  "mcv1_f0.35",
+  "mcv1_f0.65",
+  "mcv1_f0.95",
+  "mcv2_f0.35",
+  "mcv2_f0.65",
+  "mcv2_f0.95",
+  "mcv3_f0.35",
+  "mcv3_f0.65",
+  "mcv3_f0.95",
+  "mcv4_f0.35",
+  "mcv4_f0.65",
+  "mcv4_f0.95",
+  "mcv6_f0.35",
+  "mcv6_f0.65",
+  "mcv6_f0.95"
+ ],
+ "selected": {
+  "fruitnerf_real_tree_01": "mcv2_f0.95",
+  "fruitnerf_real_tree_02": "mcv3_f0.95",
+  "fruitnerf_real_tree_03": "mcv2_f0.95",
+  "fruitnerf_synth_apple": "mcv3_f0.95",
+  "fruitnerf_synth_lemon": "mcv2_f0.95",
+  "fruitnerf_synth_mango": "mcv2_f0.95",
+  "fruitnerf_synth_peach": "mcv3_f0.95",
+  "fruitnerf_synth_pear": "mcv2_f0.95",
+  "fruitnerf_synth_plum": "mcv2_f0.95"
+ }
+}
