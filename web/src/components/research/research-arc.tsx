@@ -5,6 +5,8 @@ import { ARC_KS, detectorResult, finalRerun, finalRerunTable, maskLiftResult, or
 const pts = (x: number) => `${x >= 0 ? "+" : "-"}${Math.abs(x * 100).toFixed(1)}`;
 const ci = ([lo, hi]: [number, number]) => `[${pts(lo)}, ${pts(hi)}]`;
 const p1 = (x: number) => `${x.toFixed(1)}%`;
+/** Half-up to 3 decimals: the CSV holds 4 (0.1025), and toFixed alone would print 0.102 where GATES says 0.103. */
+const f3 = (x: number) => (Math.round(x * 1000 + 1e-6) / 1000).toFixed(3);
 
 /**
  * The completed study queue (Q3, Q4, Q5, Q6, Q9), each pre-registered with its decision rule before
@@ -27,7 +29,7 @@ export function ResearchArc({ className = "" }: { className?: string }) {
       id: "q3",
       value: det.winner,
       title: "Detector comparison (Q3).",
-      text: `On identical cached frames, ${cg.label} beat ${gd.label} on SparseCount-Synth F1 (${cg.f1.toFixed(3)} against ${gd.f1.toFixed(3)}, ${cg.f1Diff!.toFixed(3)} [${cg.ci![0].toFixed(3)}, ${cg.ci![1].toFixed(3)}]) and lowered real-tree v4 error at the shared threshold by ${Math.abs(cg.realDiffMean!).toFixed(1)} points, passing all three registered criteria. ${s3.label} failed (F1 ${s3.f1.toFixed(3)}) at ${s3.secPerPhoto.toFixed(1)} s per 24 MP photo against ${cg.secPerPhoto.toFixed(1)} s.`,
+      text: `On identical cached frames, ${cg.label} beat ${gd.label} on SparseCount-Synth F1 (${f3(cg.f1)} against ${f3(gd.f1)}, +${f3(cg.f1Diff!)} [${f3(cg.ci![0])}, ${f3(cg.ci![1])}]) and lowered real-tree v4 error at the shared threshold by ${Math.abs(cg.realDiffMean!).toFixed(1)} points, passing all three registered criteria. ${s3.label} failed (F1 ${f3(s3.f1)}) at ${s3.secPerPhoto.toFixed(1)} s per 24 MP photo against ${cg.secPerPhoto.toFixed(1)} s.`,
       src: "results/detector_comparison/finding.json, results/detector_comparison/synthetic_summary.csv, results/detector_comparison/timing.csv",
     },
     {
