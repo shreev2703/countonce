@@ -1,0 +1,20 @@
+{
+ "rule": "for held-out scene h, the grid threshold with the lowest mean v4 APE over the other eight scenes (mean over k of the per-scene APE); ties -> the higher threshold",
+ "grid": [
+  0.1,
+  0.2,
+  0.3,
+  0.4
+ ],
+ "selected": {
+  "fruitnerf_real_tree_01": 0.4,
+  "fruitnerf_real_tree_02": 0.4,
+  "fruitnerf_real_tree_03": 0.4,
+  "fruitnerf_synth_apple": 0.4,
+  "fruitnerf_synth_lemon": 0.4,
+  "fruitnerf_synth_mango": 0.4,
+  "fruitnerf_synth_peach": 0.4,
+  "fruitnerf_synth_pear": 0.4,
+  "fruitnerf_synth_plum": 0.4
+ }
+}
