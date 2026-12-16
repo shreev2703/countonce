@@ -31,7 +31,7 @@ import time
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import yaml
@@ -193,8 +193,8 @@ def _est_run_s(scene_id: str, k: int, engine: str, thr: float) -> float:
     if mine:
         return 1.15 * max(mine)
     v4 = seen.get(ENGINES["v4"])
-    base = 1.15 * max(v4) if v4 else EST_RUN_S.get(k, 0.0)
-    return base * (V6_FACTOR if engine == "v6" else 1.0)
+    est = 1.15 * max(v4) if v4 else EST_RUN_S.get(k, 0.0)
+    return est * (V6_FACTOR if engine == "v6" else 1.0)
 
 
 # --- GPU stages: grid and run -------------------------------------------------------------------
@@ -230,10 +230,14 @@ def _execute(
         cfg = scene_cfg(_methods(engine, sid, thrs), partial)
         (s,) = [x for x in dataset_scenes(cfg) if x["id"] == sid]
         jobs = [j for j in build_jobs(cfg, [s]) if j.sample in allowed[j.method]]
-        jobs.sort(key=lambda j: (int(j.n_views), j.sample, parse_method(j.method)[1]))
+        jobs.sort(key=lambda j: (int(cast(int, j.n_views)), j.sample, parse_method(j.method)[1]))
         total += len(jobs)
         done = _ok_units()
-        todo = [j for j in jobs if (j.method, j.scene_id, int(j.n_views), j.sample) not in done]
+        todo = [
+            j
+            for j in jobs
+            if (j.method, j.scene_id, int(cast(int, j.n_views)), j.sample) not in done
+        ]
         if todo and not out_of_time:
             fn = make_executor(cfg, [s], shared.detector, shared.reconstructor)
 
@@ -254,7 +258,9 @@ def _execute(
                 print(f"budget spent at {sid}", flush=True)
                 out_of_time = True
         done = _ok_units()
-        left += sum((j.method, j.scene_id, int(j.n_views), j.sample) not in done for j in jobs)
+        left += sum(
+            (j.method, j.scene_id, int(cast(int, j.n_views)), j.sample) not in done for j in jobs
+        )
     return total, left
 
 
@@ -497,7 +503,9 @@ def compare(rows: Sequence[Row], a: str, b: str, k: int) -> dict[str, Any]:
     }
 
 
-def gate_ga_part1(mape_by_k: Mapping[int, float], vs: Mapping[int, Mapping[str, Row]]) -> dict:
+def gate_ga_part1(
+    mape_by_k: Mapping[int, float], vs: Mapping[int, Mapping[str, Row]]
+) -> dict[str, Any]:
     """Gate G-A part 1 as written: (i) MAPE(k=20) <= MAPE(k=10); (ii) for each k in 5, 10, 20 and
     each of Sum and Max, at least 5 of 9 scenes better AND the CI of the advantage above 0."""
     i_ok = mape_by_k[20] <= mape_by_k[10]
@@ -612,7 +620,7 @@ def cmd_report() -> int:
                     "peak_vram_mb_max": round(max(vram), 1) if vram else "",
                 }
             )
-    sources = defaultdict(int)
+    sources: defaultdict[str, int] = defaultdict(int)
     for r in rows:
         sources[f"{r['method']}:{r['source']}"] += 1
     finding = {

@@ -28,7 +28,7 @@ import sys
 import time
 from collections import defaultdict
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import yaml
@@ -188,8 +188,9 @@ def _box_stats(scene_id: str, frame: Any, dets: list[Any]) -> list[dict[str, Any
         b = np.asarray(d.box_xyxy, float)
         size = float(max(b[2] - b[0], b[3] - b[1]))
         mc = mask_centroid(d, frame)
-        sy, sx = frame.height / d.mask.shape[0], frame.width / d.mask.shape[1]
-        area = float(d.mask.sum()) * sx * sy
+        mask = cast("np.ndarray", d.mask)  # attach_masks gave every kept detection a mask
+        sy, sx = frame.height / mask.shape[0], frame.width / mask.shape[1]
+        area = float(mask.sum()) * sx * sy
         rows.append(
             {
                 "scene": scene_id,
@@ -218,7 +219,7 @@ def cmd_masks(budget_min: float) -> int:
     det = dc.cached("countgdpp", cache_only=True)  # same name/version as the pipeline's detector
     deadline = time.monotonic() + 60 * budget_min
     timing_path, stats_path = OUT / "mask_timing.csv", OUT / "mask_stats.csv"
-    timing = _read(timing_path) if timing_path.exists() else []
+    timing: list[dict[str, Any]] = _read(timing_path) if timing_path.exists() else []
     stats = _read(stats_path) if stats_path.exists() else []
     done = {(r["scene"], r["frame"]) for r in timing}
     left = 0
@@ -311,11 +312,14 @@ def cmd_run(arm: str, budget_min: float, max_runs: int | None, only_k: int | Non
         cfg = scene_cfg(arm, sid, partial)
         (s,) = [x for x in dataset_scenes(cfg) if x["id"] == sid]
         jobs = build_jobs(cfg, [s])
-        unit = lambda j: (j.method, j.scene_id, int(j.n_views), j.sample)  # noqa: E731
+
+        def unit(j: Any) -> tuple[str, str, int, str]:
+            return (j.method, j.scene_id, int(j.n_views), j.sample)
+
         todo = [
             j
             for j in jobs
-            if unit(j) not in _ok_units(partial) and only_k in (None, int(j.n_views))
+            if unit(j) not in _ok_units(partial) and only_k in (None, int(cast(int, j.n_views)))
         ]
         total += len(jobs)
         if todo and time.monotonic() < deadline:
@@ -401,7 +405,9 @@ def cmd_report() -> int:
     def ape(a: str, s: str, k: int) -> float:
         return float(np.mean([r["ape"] for r in cell[(a, s, k)]]))
 
-    per_tree, before_after, by_k = [], [], {}
+    per_tree: list[dict[str, Any]] = []
+    before_after: list[dict[str, Any]] = []
+    by_k: dict[int, dict[str, Any]] = {}
     for s in sp["scenes"]:
         gt = cell[("box", s, sp["views"][0])][0]["gt"]
         per_tree.append(
