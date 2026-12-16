@@ -1,0 +1,25 @@
+dataset,kind,pipeline_method,k,interval_method,level,n_scenes,n_train,n_valid,coverage,mean_width,median_width,min_n_for_level,note
+fruitnerf_real,real,co_v4_vggt,3,sensitivity,,9,8,9,0.1111,81.61,78.75,,real FruitNeRF trees; n too small for a guarantee (PLAN 8.8 needs >= 15); descriptive
+fruitnerf_real,real,co_v4_vggt,3,split_conformal,0.8,9,8,9,0.8889,4556.51,4504.54,4,real FruitNeRF trees; n too small for a guarantee (PLAN 8.8 needs >= 15); descriptive
+fruitnerf_real,real,co_v4_vggt,3,split_conformal,0.9,9,8,0,,,,9,real FruitNeRF trees; n too small for a guarantee (PLAN 8.8 needs >= 15); descriptive; n-1 calibration scenes too few for a finite interval
+fruitnerf_real,real,co_v4_vggt,3,jackknife_plus,0.8,9,8,9,0.8889,1436.93,1463.14,4,real FruitNeRF trees; n too small for a guarantee (PLAN 8.8 needs >= 15); descriptive
+fruitnerf_real,real,co_v4_vggt,3,jackknife_plus,0.9,9,8,0,,,,9,real FruitNeRF trees; n too small for a guarantee (PLAN 8.8 needs >= 15); descriptive; n-1 calibration scenes too few for a finite interval
+fruitnerf_real,real,co_v4_vggt,5,sensitivity,,9,8,9,0.2222,110.11,101.75,,real FruitNeRF trees; n too small for a guarantee (PLAN 8.8 needs >= 15); descriptive
+fruitnerf_real,real,co_v4_vggt,5,split_conformal,0.8,9,8,9,0.8889,3487.47,3319.56,4,real FruitNeRF trees; n too small for a guarantee (PLAN 8.8 needs >= 15); descriptive
+fruitnerf_real,real,co_v4_vggt,5,split_conformal,0.9,9,8,0,,,,9,real FruitNeRF trees; n too small for a guarantee (PLAN 8.8 needs >= 15); descriptive; n-1 calibration scenes too few for a finite interval
+fruitnerf_real,real,co_v4_vggt,5,jackknife_plus,0.8,9,8,9,0.8889,1520.42,1666.82,4,real FruitNeRF trees; n too small for a guarantee (PLAN 8.8 needs >= 15); descriptive
+fruitnerf_real,real,co_v4_vggt,5,jackknife_plus,0.9,9,8,0,,,,9,real FruitNeRF trees; n too small for a guarantee (PLAN 8.8 needs >= 15); descriptive; n-1 calibration scenes too few for a finite interval
+fruitnerf_real,real,co_v4_vggt,10,sensitivity,,9,8,9,0.5556,190.33,176.50,,real FruitNeRF trees; n too small for a guarantee (PLAN 8.8 needs >= 15); descriptive
+fruitnerf_real,real,co_v4_vggt,10,split_conformal,0.8,9,8,9,0.8889,3644.95,3411.94,4,real FruitNeRF trees; n too small for a guarantee (PLAN 8.8 needs >= 15); descriptive
+fruitnerf_real,real,co_v4_vggt,10,split_conformal,0.9,9,8,0,,,,9,real FruitNeRF trees; n too small for a guarantee (PLAN 8.8 needs >= 15); descriptive; n-1 calibration scenes too few for a finite interval
+fruitnerf_real,real,co_v4_vggt,10,jackknife_plus,0.8,9,8,9,0.8889,1404.13,1411.41,4,real FruitNeRF trees; n too small for a guarantee (PLAN 8.8 needs >= 15); descriptive
+fruitnerf_real,real,co_v4_vggt,10,jackknife_plus,0.9,9,8,0,,,,9,real FruitNeRF trees; n too small for a guarantee (PLAN 8.8 needs >= 15); descriptive; n-1 calibration scenes too few for a finite interval
+fruitnerf_real,real,co_v4_vggt,20,sensitivity,,9,8,9,0.4444,330.56,305.00,,real FruitNeRF trees; n too small for a guarantee (PLAN 8.8 needs >= 15); descriptive
+fruitnerf_real,real,co_v4_vggt,20,split_conformal,0.8,9,8,9,0.8889,3729.83,3528.61,4,real FruitNeRF trees; n too small for a guarantee (PLAN 8.8 needs >= 15); descriptive
+fruitnerf_real,real,co_v4_vggt,20,split_conformal,0.9,9,8,0,,,,9,real FruitNeRF trees; n too small for a guarantee (PLAN 8.8 needs >= 15); descriptive; n-1 calibration scenes too few for a finite interval
+fruitnerf_real,real,co_v4_vggt,20,jackknife_plus,0.8,9,8,9,0.8889,1448.16,1472.87,4,real FruitNeRF trees; n too small for a guarantee (PLAN 8.8 needs >= 15); descriptive
+fruitnerf_real,real,co_v4_vggt,20,jackknife_plus,0.9,9,8,0,,,,9,real FruitNeRF trees; n too small for a guarantee (PLAN 8.8 needs >= 15); descriptive; n-1 calibration scenes too few for a finite interval
+dag_v3_synthetic,synthetic,v3,,split_conformal,0.8,100,99,100,0.8000,57.94,62.00,4,"synthetic DAG-v3 episodes, method check only (not SparseCount-Synth); no range available so sigma = floor"
+dag_v3_synthetic,synthetic,v3,,split_conformal,0.9,100,99,100,0.9000,73.03,80.00,9,"synthetic DAG-v3 episodes, method check only (not SparseCount-Synth); no range available so sigma = floor"
+dag_v3_synthetic,synthetic,v3,,jackknife_plus,0.8,100,99,100,0.8000,13.63,13.73,4,"synthetic DAG-v3 episodes, method check only (not SparseCount-Synth); no range available so sigma = floor"
+dag_v3_synthetic,synthetic,v3,,jackknife_plus,0.9,100,99,100,0.9000,21.05,21.52,9,"synthetic DAG-v3 episodes, method check only (not SparseCount-Synth); no range available so sigma = floor"

@@ -1,0 +1,67 @@
+{
+ "k": 10,
+ "tuned": {
+  "v1": {
+   "k": 0.5
+  },
+  "v2": {
+   "max_reproj_norm": 0.5,
+   "depth_tol": 0.5
+  }
+ },
+ "n_val": 6,
+ "n_test": 16,
+ "failures": [],
+ "summary": [
+  {
+   "condition": "full",
+   "method": "v1",
+   "n_scenes": 16,
+   "mae": 79.5625,
+   "signed_bias": 70.0625,
+   "missed": 51.6875,
+   "duplicates": 0.75,
+   "false_positives": 121.0625,
+   "wrong_merges": 0.0625,
+   "n_lift_failed": 0.875
+  },
+  {
+   "condition": "full",
+   "method": "v2",
+   "n_scenes": 16,
+   "mae": 80.375,
+   "signed_bias": 71.25,
+   "missed": 51.6875,
+   "duplicates": 0.625,
+   "false_positives": 122.3125,
+   "wrong_merges": 0.0,
+   "n_lift_failed": 0.875
+  },
+  {
+   "condition": "oracle_det__est_geom",
+   "method": "v1",
+   "n_scenes": 16,
+   "mae": 24.125,
+   "signed_bias": 24.125,
+   "missed": 10.1875,
+   "duplicates": 34.4375,
+   "false_positives": 0.0,
+   "wrong_merges": 0.125,
+   "n_lift_failed": 0.0
+  },
+  {
+   "condition": "oracle_det__est_geom",
+   "method": "v2",
+   "n_scenes": 16,
+   "mae": 26.9375,
+   "signed_bias": 26.9375,
+   "missed": 10.1875,
+   "duplicates": 37.125,
+   "false_positives": 0.0,
+   "wrong_merges": 0.0,
+   "n_lift_failed": 0.0
+  }
+ ],
+ "attribution": [],
+ "input_hashes_identical_per_condition": true
+}

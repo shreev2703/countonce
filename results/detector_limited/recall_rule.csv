@@ -1,0 +1,10 @@
+scene,domain,gt,basis,max_recall,mean_det_per_frame,mean_true_visible_per_frame,mean_frame_recall,mean_frame_precision,detector_limited
+fruitnerf_synth_apple,synthetic,283,exact (masks),0.0897,12.8,185.64,0.0625,0.9062,True
+fruitnerf_synth_lemon,synthetic,326,exact (masks),0.1743,30.0,115.92,0.2433,0.94,True
+fruitnerf_synth_mango,synthetic,1150,exact (masks),0.0529,36.04,224.64,0.1464,0.9123,True
+fruitnerf_synth_peach,synthetic,152,exact (masks),0.4515,36.36,122.08,0.2779,0.9329,False
+fruitnerf_synth_pear,synthetic,250,exact (masks),0.2798,27.44,111.04,0.2309,0.9344,False
+fruitnerf_synth_plum,synthetic,781,exact (masks),0.0289,10.8,248.4,0.0399,0.9185,True
+fruitnerf_real_tree_01,real,179,upper bound (no masks),0.2783,,,,,False
+fruitnerf_real_tree_02,real,113,upper bound (no masks),0.4674,,,,,False
+fruitnerf_real_tree_03,real,291,upper bound (no masks),0.1886,,,,,True

@@ -1,0 +1,25 @@
+scene,prompt,tile,gt,max_recall,frame_recall,frame_precision,mean_det_per_frame,mean_true_per_frame
+fruitnerf_synth_apple,fruit,0,283,0.0897,0.0625,0.9062,12.8,185.64
+fruitnerf_synth_apple,apple,0,283,0.3375,0.3521,0.8668,75.4,185.64
+fruitnerf_synth_apple,apple fruit,0,283,0.0398,0.0231,0.8168,5.24,185.64
+fruitnerf_synth_apple,red fruit,0,283,0.0051,0.0017,0.2581,1.24,185.64
+fruitnerf_synth_apple,fruit,640,283,0.4002,0.4544,0.8729,96.64,185.64
+fruitnerf_synth_apple,apple,640,283,0.4357,0.5768,0.8105,132.12,185.64
+fruitnerf_synth_lemon,fruit,0,326,0.1743,0.2433,0.94,30.0,115.92
+fruitnerf_synth_lemon,lemon,0,326,0.2097,0.2961,0.9326,36.8,115.92
+fruitnerf_synth_lemon,lemon fruit,0,326,0.1106,0.1611,0.9321,20.04,115.92
+fruitnerf_synth_lemon,yellow fruit,0,326,0.1127,0.1608,0.9339,19.96,115.92
+fruitnerf_synth_lemon,fruit,640,326,0.2722,0.4548,0.9217,57.2,115.92
+fruitnerf_synth_lemon,lemon,640,326,0.3031,0.5079,0.8851,66.52,115.92
+fruitnerf_synth_mango,fruit,0,1150,0.0529,0.1464,0.9123,36.04,224.64
+fruitnerf_synth_mango,mango,0,1150,0.0014,0.002,0.6111,0.72,224.64
+fruitnerf_synth_mango,mango fruit,0,1150,0.0283,0.0577,0.9205,14.08,224.64
+fruitnerf_synth_mango,green fruit,0,1150,0.0014,0.002,0.3438,1.28,224.64
+fruitnerf_synth_mango,fruit,640,1150,0.1086,0.3189,0.8452,84.76,224.64
+fruitnerf_synth_mango,mango,640,1150,0.0372,0.0775,0.9216,18.88,224.64
+fruitnerf_synth_plum,fruit,0,781,0.0289,0.0399,0.9185,10.8,248.4
+fruitnerf_synth_plum,plum,0,781,0.0318,0.0428,0.95,11.2,248.4
+fruitnerf_synth_plum,plum fruit,0,781,0.0245,0.0337,0.9087,9.2,248.4
+fruitnerf_synth_plum,purple fruit,0,781,0.0169,0.0155,0.8067,4.76,248.4
+fruitnerf_synth_plum,fruit,640,781,0.0774,0.1269,0.9517,33.12,248.4
+fruitnerf_synth_plum,plum,640,781,0.0883,0.1853,0.9624,47.84,248.4

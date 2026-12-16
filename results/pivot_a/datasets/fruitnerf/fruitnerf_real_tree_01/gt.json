@@ -1,0 +1,8 @@
+{
+  "count": 179,
+  "prompt": "apple",
+  "tier": "real",
+  "dataset": "fruitnerf",
+  "gt_source": "gt table (Readme.md FruitCount, Zenodo 10869455)",
+  "fruit": "apple"
+}
