@@ -1,0 +1,22 @@
+{
+ "version": "hf:facebook/sam3@3c879f39826c281e95690f02c7821c4de09afae7",
+ "config": {
+  "model": "sam3_video",
+  "dtype": "bfloat16",
+  "max_side": 1008
+ },
+ "tracker_config": {
+  "score_threshold_detection": 0.5,
+  "new_det_thresh": 0.7,
+  "det_nms_thresh": 0.1,
+  "assoc_iou_thresh": 0.1,
+  "trk_assoc_iou_thresh": 0.5,
+  "hotstart_delay": 15,
+  "hotstart_unmatch_thresh": 8,
+  "hotstart_dup_thresh": 8,
+  "max_trk_keep_alive": 30,
+  "max_num_objects": 10000
+ },
+ "torch": "2.11.0+cu128",
+ "device": "NVIDIA GeForce RTX 5070 Laptop GPU"
+}

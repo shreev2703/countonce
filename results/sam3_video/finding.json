@@ -1,0 +1,332 @@
+{
+ "protocol": "sam3_video_q7",
+ "role": "baseline row only; not the CountOnce method; no gate depends on it",
+ "model": {
+  "version": "hf:facebook/sam3@3c879f39826c281e95690f02c7821c4de09afae7",
+  "config": {
+   "model": "sam3_video",
+   "dtype": "bfloat16",
+   "max_side": 1008
+  },
+  "tracker_config": {
+   "score_threshold_detection": 0.5,
+   "new_det_thresh": 0.7,
+   "det_nms_thresh": 0.1,
+   "assoc_iou_thresh": 0.1,
+   "trk_assoc_iou_thresh": 0.5,
+   "hotstart_delay": 15,
+   "hotstart_unmatch_thresh": 8,
+   "hotstart_dup_thresh": 8,
+   "max_trk_keep_alive": 30,
+   "max_num_objects": 10000
+  },
+  "torch": "2.11.0+cu128",
+  "device": "NVIDIA GeForce RTX 5070 Laptop GPU"
+ },
+ "units": 36,
+ "status_counts": {
+  "ok": 34,
+  "oom": 2
+ },
+ "by_k": {
+  "3": {
+   "n_units": 9,
+   "status": {
+    "ok": 9,
+    "oom": 0,
+    "timeout": 0
+   },
+   "scenes_ok": [
+    "fruitnerf_real_tree_01",
+    "fruitnerf_real_tree_02",
+    "fruitnerf_real_tree_03",
+    "fruitnerf_synth_apple",
+    "fruitnerf_synth_lemon",
+    "fruitnerf_synth_mango",
+    "fruitnerf_synth_peach",
+    "fruitnerf_synth_pear",
+    "fruitnerf_synth_plum"
+   ],
+   "mape_matched": {
+    "sam3_video": 0.7950888888888888,
+    "co_v4_vggt": 0.5761542756344266,
+    "co_v6_vggt": 0.5743628260522162,
+    "tracking": 0.5274312442728649,
+    "sum": 0.4733901606566458,
+    "max": 0.7425865036264225,
+    "median": 0.8052157866659295
+   },
+   "signed_sam3_video": -0.795089906661227,
+   "mape_all9_even": {
+    "co_v4_vggt": 0.5761542756344266,
+    "co_v6_vggt": 0.5743628260522162,
+    "tracking": 0.5274312442728649,
+    "sum": 0.4733901606566458,
+    "max": 0.7425865036264225,
+    "median": 0.8052157866659295
+   },
+   "mape_all9_q5_four_samples": {
+    "co_v4_vggt": 0.5738743706157199,
+    "co_v6_vggt": 0.5730627313296268,
+    "tracking": 0.5306605723263758,
+    "sum": 0.47494846084605896,
+    "max": 0.7393926503463395,
+    "median": 0.8014049464115656
+   },
+   "v4_vs_sam3_video": {
+    "mean_advantage": 0.21893461325446237,
+    "ci95": [
+     0.11176056137971625,
+     0.3532173350679057
+    ],
+    "wilcoxon_p": 0.0078125,
+    "scenes_a_better": 8,
+    "n_scenes": 9
+   },
+   "tracking_vs_sam3_video": {
+    "mean_advantage": 0.267657644616024,
+    "ci95": [
+     0.11913117816033073,
+     0.4223571163868083
+    ],
+    "wilcoxon_p": 0.01171875,
+    "scenes_a_better": 8,
+    "n_scenes": 9
+   },
+   "max_vs_sam3_video": {
+    "mean_advantage": 0.052502385262466394,
+    "ci95": [
+     -0.012913538136714052,
+     0.13062334341867632
+    ],
+    "wilcoxon_p": 0.30078125,
+    "scenes_a_better": 6,
+    "n_scenes": 9
+   }
+  },
+  "5": {
+   "n_units": 9,
+   "status": {
+    "ok": 9,
+    "oom": 0,
+    "timeout": 0
+   },
+   "scenes_ok": [
+    "fruitnerf_real_tree_01",
+    "fruitnerf_real_tree_02",
+    "fruitnerf_real_tree_03",
+    "fruitnerf_synth_apple",
+    "fruitnerf_synth_lemon",
+    "fruitnerf_synth_mango",
+    "fruitnerf_synth_peach",
+    "fruitnerf_synth_pear",
+    "fruitnerf_synth_plum"
+   ],
+   "mape_matched": {
+    "sam3_video": 0.7139777777777777,
+    "co_v4_vggt": 0.47530303237333993,
+    "co_v6_vggt": 0.4774334882502267,
+    "tracking": 0.4904021424048298,
+    "sum": 0.5384483258866958,
+    "max": 0.7248323931683772,
+    "median": 0.8134128949122125
+   },
+   "signed_sam3_video": -0.7139807359630347,
+   "mape_all9_even": {
+    "co_v4_vggt": 0.47530303237333993,
+    "co_v6_vggt": 0.4774334882502267,
+    "tracking": 0.4904021424048298,
+    "sum": 0.5384483258866958,
+    "max": 0.7248323931683772,
+    "median": 0.8134128949122125
+   },
+   "mape_all9_q5_four_samples": {
+    "co_v4_vggt": 0.47151421667362065,
+    "co_v6_vggt": 0.46511003917877924,
+    "tracking": 0.5049178967610184,
+    "sum": 0.5233251984792868,
+    "max": 0.7297262305776422,
+    "median": 0.8181804234202519
+   },
+   "v4_vs_sam3_video": {
+    "mean_advantage": 0.2386747454044379,
+    "ci95": [
+     0.15221563811056557,
+     0.3273388969764586
+    ],
+    "wilcoxon_p": 0.00390625,
+    "scenes_a_better": 9,
+    "n_scenes": 9
+   },
+   "tracking_vs_sam3_video": {
+    "mean_advantage": 0.22357563537294795,
+    "ci95": [
+     0.09383815066182334,
+     0.37668974643780156
+    ],
+    "wilcoxon_p": 0.00390625,
+    "scenes_a_better": 9,
+    "n_scenes": 9
+   },
+   "max_vs_sam3_video": {
+    "mean_advantage": -0.01085461539059941,
+    "ci95": [
+     -0.09679948134162149,
+     0.07840077538340832
+    ],
+    "wilcoxon_p": 0.8203125,
+    "scenes_a_better": 4,
+    "n_scenes": 9
+   }
+  },
+  "10": {
+   "n_units": 9,
+   "status": {
+    "ok": 9,
+    "oom": 0,
+    "timeout": 0
+   },
+   "scenes_ok": [
+    "fruitnerf_real_tree_01",
+    "fruitnerf_real_tree_02",
+    "fruitnerf_real_tree_03",
+    "fruitnerf_synth_apple",
+    "fruitnerf_synth_lemon",
+    "fruitnerf_synth_mango",
+    "fruitnerf_synth_peach",
+    "fruitnerf_synth_pear",
+    "fruitnerf_synth_plum"
+   ],
+   "mape_matched": {
+    "sam3_video": 0.5065555555555555,
+    "co_v4_vggt": 0.4490252751699624,
+    "co_v6_vggt": 0.43142984707058946,
+    "tracking": 0.7254341013930768,
+    "sum": 1.0110746648852418,
+    "max": 0.7034120121859851,
+    "median": 0.8103633197221671
+   },
+   "signed_sam3_video": -0.4731385958034735,
+   "mape_all9_even": {
+    "co_v4_vggt": 0.4490252751699624,
+    "co_v6_vggt": 0.43142984707058946,
+    "tracking": 0.7254341013930768,
+    "sum": 1.0110746648852418,
+    "max": 0.7034120121859851,
+    "median": 0.8103633197221671
+   },
+   "mape_all9_q5_four_samples": {
+    "co_v4_vggt": 0.4571810368449118,
+    "co_v6_vggt": 0.43694757529628925,
+    "tracking": 0.6903339555395311,
+    "sum": 1.021950480145339,
+    "max": 0.7030665771585758,
+    "median": 0.8116286826888514
+   },
+   "v4_vs_sam3_video": {
+    "mean_advantage": 0.057530280385593234,
+    "ci95": [
+     -0.2248000782138027,
+     0.33558485964975965
+    ],
+    "wilcoxon_p": 0.91015625,
+    "scenes_a_better": 4,
+    "n_scenes": 9
+   },
+   "tracking_vs_sam3_video": {
+    "mean_advantage": -0.21887854583752137,
+    "ci95": [
+     -0.6687816562440505,
+     0.17744283233912664
+    ],
+    "wilcoxon_p": 0.91015625,
+    "scenes_a_better": 6,
+    "n_scenes": 9
+   },
+   "max_vs_sam3_video": {
+    "mean_advantage": -0.19685645663042958,
+    "ci95": [
+     -0.35788536595266063,
+     -0.04141762041016457
+    ],
+    "wilcoxon_p": 0.09765625,
+    "scenes_a_better": 2,
+    "n_scenes": 9
+   }
+  },
+  "20": {
+   "n_units": 9,
+   "status": {
+    "ok": 7,
+    "oom": 2,
+    "timeout": 0
+   },
+   "scenes_ok": [
+    "fruitnerf_real_tree_01",
+    "fruitnerf_real_tree_02",
+    "fruitnerf_real_tree_03",
+    "fruitnerf_synth_mango",
+    "fruitnerf_synth_peach",
+    "fruitnerf_synth_pear",
+    "fruitnerf_synth_plum"
+   ],
+   "mape_matched": {
+    "sam3_video": 0.6955857142857143,
+    "co_v4_vggt": 0.8021076208807145,
+    "co_v6_vggt": 0.5943168566361209,
+    "tracking": 1.2990034804629695,
+    "sum": 2.3030104874495665,
+    "max": 0.6865446115419304,
+    "median": 0.8361749729152775
+   },
+   "signed_sam3_video": -0.1581443549042576,
+   "mape_all9_even": {
+    "co_v4_vggt": 0.9212521337631555,
+    "co_v6_vggt": 0.6103143020620273,
+    "tracking": 1.4995426373188576,
+    "sum": 2.8013023752927837,
+    "max": 0.6718112122784267,
+    "median": 0.8101722157892041
+   },
+   "mape_all9_q5_four_samples": {
+    "co_v4_vggt": 0.945113828819073,
+    "co_v6_vggt": 0.6482556175590264,
+    "tracking": 1.496045173031542,
+    "sum": 2.8122325316365644,
+    "max": 0.6683940165608513,
+    "median": 0.8100708874042328
+   },
+   "v4_vs_sam3_video": {
+    "mean_advantage": -0.1065219065950003,
+    "ci95": [
+     -0.7384245916196674,
+     0.38981179179358505
+    ],
+    "wilcoxon_p": 0.9375,
+    "scenes_a_better": 4,
+    "n_scenes": 7
+   },
+   "tracking_vs_sam3_video": {
+    "mean_advantage": -0.6034177661772553,
+    "ci95": [
+     -1.5775409710945367,
+     0.21500476619001183
+    ],
+    "wilcoxon_p": 0.296875,
+    "scenes_a_better": 2,
+    "n_scenes": 7
+   },
+   "max_vs_sam3_video": {
+    "mean_advantage": 0.009041102743784033,
+    "ci95": [
+     -0.3207956193709151,
+     0.37391485859527557
+    ],
+    "wilcoxon_p": 0.8125,
+    "scenes_a_better": 3,
+    "n_scenes": 7
+   }
+  }
+ },
+ "countvid": "not run: no CountVid code or weights in this environment"
+}

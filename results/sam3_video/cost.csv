@@ -1,0 +1,5 @@
+k,n_ok,seconds_mean,sec_per_frame_mean,peak_vram_mb_max,max_live_tracks_max
+3,9,10.6,3.52,5308.3,104
+5,9,19.3,3.85,6515.7,149
+10,9,67.1,6.71,10393.7,259
+20,7,196.6,9.83,8786.8,315
