@@ -410,30 +410,32 @@ def false_drops(
     from bench.detector_limited import components
     from bench.pivot_a_report import is_synth
 
-    rows = []
-    comp_cache: dict[Path, list[np.ndarray]] = {}
+    rows: list[dict[str, Any]] = []
+    # (fruit mask path, row index, audit entry) for every pruned synthetic detection; classified
+    # below grouped by mask, so at most one photo's full-resolution components are in RAM at once
+    todo: dict[Path, list[tuple[int, Mapping[str, Any]]]] = defaultdict(list)
     for (sid, k, sample), u in sorted(units.items()):
         pr = pruned_entries(u["audit"], parse_cell(sel[sid]))
         row = {"scene_id": sid, "k": k, "sample": sample, "cell": sel[sid], "n_pruned": len(pr),
                "on_fruit": "", "off_fruit": ""}  # fmt: skip
+        if is_synth(sid):
+            row |= {"on_fruit": 0, "off_fruit": 0}
         if is_synth(sid) and pr:
             paths = unit_paths(sid, k, sample)
             run_dir = ROOT / u["row"]["run_dir"]
-            n = {"on_fruit": 0, "off_fruit": 0}
             for a in pr:
                 fid = int(str(a["det_id"]).split(":")[0])
                 # the run's own copy of frame ``fid`` names the photo; it must match the sampler
                 (own,) = list((run_dir / "sanitized" / str(fid)).iterdir())
                 if own.name != paths[fid].name:
                     raise SystemExit(f"frame order mismatch in {run_dir}: {own.name}")
-                mpath = _semantics(sid, paths[fid])
-                if mpath not in comp_cache:
-                    comp_cache[mpath] = components(mpath)
-                n[classify_drop(a, comp_cache[mpath])] += 1
-            row |= n
-        elif is_synth(sid):
-            row |= {"on_fruit": 0, "off_fruit": 0}
+                todo[_semantics(sid, paths[fid])].append((len(rows), a))
         rows.append(row)
+    for mpath in sorted(todo):
+        comps = components(mpath)
+        for i, a in todo[mpath]:
+            rows[i][classify_drop(a, comps)] += 1
+        del comps
     return rows
 
 
