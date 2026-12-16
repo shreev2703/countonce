@@ -120,3 +120,21 @@ if (existsSync(q7)) {
   copyFileSync(q7, join(root, "content", "sam3_video", "finding.json"));
   console.log("sync-results: updated content/sam3_video/finding.json");
 }
+
+// The completed study queue behind /research ("What the study queue settled"): Q3 detector comparison,
+// Q4 oracle check, Q5 final Pivot A rerun, Q6 mask lifting and Q9 v7 singleton pruning.
+for (const [dir, files] of [
+  ["detector_comparison", ["finding.json", "synthetic_summary.csv", "timing.csv"]],
+  ["oracle", ["finding.json"]],
+  ["pivot_a_q5", ["finding.json"]],
+  ["mask_lift", ["finding.json"]],
+  ["pivot_a_v7", ["finding.json"]],
+]) {
+  for (const f of files) {
+    const from = join(root, "..", "results", dir, f);
+    if (!existsSync(from)) continue;
+    mkdirSync(join(root, "content", dir), { recursive: true });
+    copyFileSync(from, join(root, "content", dir, f));
+    console.log(`sync-results: updated content/${dir}/${f}`);
+  }
+}

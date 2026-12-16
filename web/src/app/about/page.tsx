@@ -184,15 +184,33 @@ export default function About() {
                 criterion (the apple tree still over-counts at 20 photos), so it was not adopted, and the negative result
                 is reported as one.
               </Step>
-              <Step tag="G7 · where the error comes from" title="Detection is the bottleneck">
+              <Step tag="G7 · where the error comes from" title="Detection is the larger error source">
                 Swapping in perfect inputs on the synthetic validation split showed which stage costs most: with perfect
                 detections v4&rsquo;s error falls by about two thirds, with near-perfect geometry by about a fifth.
                 <Cite files="results/failure_sources_sparsecount.json (v4 MAE 33.1 full, 11.3 with oracle detections; perturbed-oracle geometry removes 22%)" />
               </Step>
-              <Step tag="v6 · the current direction" title="Better detection and metric geometry, pre-registered">
-                Three changes are registered with fixed decision rules before they run: v6 association (pose refinement
-                and noise-aware gating), the CountGD++ open-world counting detector aimed at the detection bottleneck, and
-                MapAnything metric reconstruction. None of them is a result yet; the runs are in progress.
+              <Step tag="v6 · closed-loop association" title="Better with perfect boxes, rejected on real detections">
+                v6 adds pose refinement and noise-aware gating. It failed its pre-registered test on real detections (the
+                apple tree still over-counts at 20 photos) and costs about four times v4&rsquo;s runtime, so it was not
+                adopted.
+                <Cite files="results/pivot_a_v6_full/finding.json, results/pivot_a_v6_full/cost.csv" />
+              </Step>
+              <Step tag="Q3 · detector comparison" title="CountGD++ beats GroundingDINO and SAM 3">
+                On identical frames CountGD++ passed all three registered criteria, raising detection F1 from 0.32 to 0.55 on the
+                synthetic validation scenes and lowering real-tree error; SAM 3 found too few objects at eight times the
+                cost.
+                <Cite files="results/detector_comparison/finding.json, results/detector_comparison/synthetic_summary.csv" />
+              </Step>
+              <Step tag="Q4 · oracle check" title="Merging still needs work">
+                With ground-truth boxes on the same reconstructions, v4&rsquo;s error at 5 photos drops by 81%, but it
+                still rises as photos are added. Detection is the larger share today; the 20-photo problem is merging.
+                <Cite files="results/oracle/finding.json" />
+              </Step>
+              <Step tag="Q5 · final rerun" title="The engine gate is still not met">
+                v4 with CountGD++ and a leave-one-scene-out threshold improved at 3, 5 and 10 photos but is worse at 20
+                than at 10, and does not beat Sum at 5 photos or Max at 20. Mask-based lifting (Q6) and v7 singleton
+                pruning (Q9) failed their own rules. MapAnything metric reconstruction is CPU-tested and not yet scored.
+                <Cite files="results/pivot_a_q5/finding.json, results/mask_lift/finding.json, results/pivot_a_v7/finding.json" />
               </Step>
               <Step tag="The proof workbench" title="Every merge can be audited">
                 Each demo ships the 3D scene, where every photo was taken, the sightlines behind every merge and the
@@ -260,7 +278,22 @@ export default function About() {
                   </>
                 }
               >
-                The candidate detector in the v6 ablations; wired in and CPU-tested, no result yet.
+                The detector of the evaluated stack: it won the pre-registered detector comparison (Q3).
+              </Ref>
+              <Ref
+                authors="Nicolas Carion, Laura Gustafson, Yuan-Ting Hu et al."
+                title="SAM 3: Segment Anything with Concepts"
+                where="arXiv:2511.16719, 2025"
+                href="https://arxiv.org/abs/2511.16719"
+                licence={
+                  <>
+                    weights <code>facebook/sam3</code> under Meta&rsquo;s SAM License (gated; terms in{" "}
+                    <RepoFile path="docs/MODEL_CARD.md">docs/MODEL_CARD.md</RepoFile>).
+                  </>
+                }
+              >
+                Compared as a detector (Q3), used for mask-based lifting (Q6) and run as a video-tracking baseline (Q7). Off by
+                default.
               </Ref>
               <Ref
                 authors="Nikhil Keetha, Norman Müller, Johannes Schönberger et al."

@@ -1,0 +1,10 @@
+detector,dataset,scene,image_wh,n_timed,sec_per_frame_median,sec_per_frame_mean,peak_vram_allocated_mb,peak_vram_reserved_mb,device,torch
+gdino,fn_synth,fruitnerf_synth_apple,1024x1024,5,0.501,0.479,1478,1768,NVIDIA GeForce RTX 5070 Laptop GPU,2.11.0+cu128
+gdino,real,fruitnerf_real_tree_01,6000x4000,5,1.377,1.371,1883,2394,NVIDIA GeForce RTX 5070 Laptop GPU,2.11.0+cu128
+gdino,sc_val,retail_shelf_low_high_dim_0_100013,384x384,5,0.246,0.249,1480,1768,NVIDIA GeForce RTX 5070 Laptop GPU,2.11.0+cu128
+countgdpp,fn_synth,fruitnerf_synth_apple,1024x1024,5,0.611,0.611,1744,2002,NVIDIA GeForce RTX 5070 Laptop GPU,2.11.0+cu128
+countgdpp,real,fruitnerf_real_tree_01,6000x4000,5,1.505,1.501,2160,2628,NVIDIA GeForce RTX 5070 Laptop GPU,2.11.0+cu128
+countgdpp,sc_val,retail_shelf_low_high_dim_0_100013,384x384,5,0.458,0.462,1745,2002,NVIDIA GeForce RTX 5070 Laptop GPU,2.11.0+cu128
+sam3,fn_synth,fruitnerf_synth_apple,1024x1024,5,1.006,1.046,3840,4216,NVIDIA GeForce RTX 5070 Laptop GPU,2.11.0+cu128
+sam3,real,fruitnerf_real_tree_01,6000x4000,5,12.232,13.037,3915,4584,NVIDIA GeForce RTX 5070 Laptop GPU,2.11.0+cu128
+sam3,sc_val,retail_shelf_low_high_dim_0_100013,384x384,5,0.874,0.878,3840,4216,NVIDIA GeForce RTX 5070 Laptop GPU,2.11.0+cu128

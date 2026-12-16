@@ -12,6 +12,7 @@ import { JumpBar } from "@/components/research/jump-bar";
 import { ErrorVsViews } from "@/components/research/error-vs-views";
 import { LimitsBox } from "@/components/research/limits-box";
 import { Sam3VideoBaseline } from "@/components/research/sam3-video-baseline";
+import { ResearchArc } from "@/components/research/research-arc";
 import { PivotFinding, PivotHeat, PivotTracking } from "@/components/benchmark/pivot-a-panel";
 import { PreFixNotice } from "@/components/benchmark/prefix-notice";
 import { MatchedSynth } from "@/components/benchmark/matched-synth";
@@ -31,7 +32,7 @@ const PIPELINE = [
   {
     stage: "Detect",
     what: "An open-vocabulary detector finds the prompt (“apple”) in every photo on its own.",
-    tech: "GroundingDINO-tiny today; CountGD and CountGD++ planned.",
+    tech: "GroundingDINO-tiny in the live default; CountGD++ won the detector comparison and is the evaluated stack’s detector.",
   },
   {
     stage: "Reconstruct",
@@ -84,7 +85,8 @@ function Part({ n, id, title, children }: { n: number; id: string; title: string
 }
 
 const NEXT = [
-  "Stop v4 error rising from 10 to 20 photos. The pre-registered v5 (trim each track's worst boxes) cut the 20-photo error from 72.9% to 60.0% but still failed its apple test (17.0% at 10 photos, 101.0% at 20), so it is not adopted; closed-loop association (v6) is pre-registered and not yet run.",
+  "Stop v4 error rising from 10 to 20 photos. The oracle check showed this is merging, not detection: with perfect boxes v4 still gets worse as photos are added. Every hand-built fix so far failed its own rule (v5 track trimming, v6 closed loop, mask lifting, v7 singleton pruning), so the next candidate is a learned matcher behind the existing assoc: learned seam, judged on the oracle protocol first.",
+  "Register a detector threshold grid above 0.4. The final rerun picked 0.4, the top of its grid, in every fold.",
   "Next-best-view on real captures: the simulation gain is small, so test whether people following the guide beat a random next photo.",
   "20 to 30 hand-counted captures, including scenes with none of the target.",
   "Real-photo demo scenes beyond the three FruitNeRF trees, and an upload flow so anyone can count their own photos.",
@@ -219,6 +221,7 @@ export default function Research() {
               <PivotHeat className="mt-4" />
               <PivotTracking className="mt-4" />
               <Sam3VideoBaseline className="mt-4" />
+              <ResearchArc className="mt-20" />
             </div>
 
             <MatchedSynth pooled={loadSynthPooled()} className="mt-20" />
@@ -352,7 +355,7 @@ export default function Research() {
             <LimitsBox className="mt-12" headingClassName="subhead" />
             <section aria-label="Next steps" className="mt-16">
               <h3 className="subhead">Next</h3>
-              <Cite files="results/pivot_a_v5/before_after.csv, results/pivot_a_v5/per_tree.csv, configs/pivot_a_v5.yaml" />
+              <Cite files="results/pivot_a_v5/before_after.csv, results/pivot_a_v6_full/finding.json, results/mask_lift/finding.json, results/pivot_a_v7/finding.json, results/oracle/finding.json, results/pivot_a_q5/thresholds.json" />
               <ol className="mt-6 border-t border-[var(--hairline)]">
                 {NEXT.map((l, i) => (
                   <li key={l} className="grid gap-2 border-b border-[var(--hairline)] py-5 md:grid-cols-[4rem_1fr]">

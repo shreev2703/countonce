@@ -1,0 +1,80 @@
+{
+  "protocol": "oracle_q4",
+  "decision_method": "co_v4_vggt_oracle",
+  "outcome": "merging still needs work",
+  "v4": {
+    "O1": false,
+    "O1_parts": {
+      "k5_vs_max": false,
+      "k5_vs_sum": true,
+      "k10_vs_max": false,
+      "k10_vs_sum": true,
+      "k20_vs_max": false,
+      "k20_vs_sum": true
+    },
+    "O2": false,
+    "O2_parts": {
+      "synth_k20_le_k10_plus5": false,
+      "synth_k10_le_k5_plus5": false,
+      "apple_k20_le_k10_plus10": false
+    },
+    "synth_mape": {
+      "3": 22.13,
+      "5": 30.9,
+      "10": 68.98,
+      "20": 99.92
+    },
+    "apple_mape": {
+      "3": 10.51,
+      "5": 56.36,
+      "10": 178.62,
+      "20": 387.72
+    },
+    "O3": true,
+    "O3_numbers": {
+      "real_k5": 162.69,
+      "oracle_k5": 30.9,
+      "removed_share": 0.81
+    }
+  },
+  "v6": {
+    "O1": false,
+    "O1_parts": {
+      "k5_vs_max": false,
+      "k5_vs_sum": true,
+      "k10_vs_max": false,
+      "k10_vs_sum": true,
+      "k20_vs_max": false,
+      "k20_vs_sum": true
+    },
+    "O2": false,
+    "O2_parts": {
+      "synth_k20_le_k10_plus5": false,
+      "synth_k10_le_k5_plus5": false,
+      "apple_k20_le_k10_plus10": false
+    },
+    "synth_mape": {
+      "3": 20.06,
+      "5": 17.52,
+      "10": 23.89,
+      "20": 32.92
+    },
+    "apple_mape": {
+      "3": 9.19,
+      "5": 53.98,
+      "10": 134.36,
+      "20": 226.5
+    },
+    "outcome": "merging still needs work"
+  },
+  "n_runs": {
+    "synth": 5544,
+    "apple": 157
+  },
+  "rule": "docs/REPORT.md, Pre-registration: Q4 oracle check",
+  "apple_missing_runs": [
+    "co_v6_vggt_oracle k=20 random1",
+    "co_v6_vggt_oracle k=20 random2",
+    "co_v6_vggt_oracle k=20 even"
+  ]
+}
