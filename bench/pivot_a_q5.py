@@ -49,9 +49,9 @@ REUSE = (  # v4 CountGD++ @ 0.1 rows with the same config as Q5's v4 at t = 0.1
 )
 ENGINES = {"v4": "co_v4_vggt", "v6": "co_v6_vggt"}
 # Rough upper run times (s) per k for v4 at t = 0.1 (Q6 box arm); used only to schedule runs inside
-# a call's time budget. v6 is assumed 3x slower until one of its own runs is seen.
+# a call's time budget. v6 is assumed 1.5x slower until one of its own runs is seen.
 EST_RUN_S = {3: 70.0, 5: 110.0, 10: 150.0, 20: 470.0}
-V6_FACTOR = 3.0
+V6_FACTOR = 1.5
 
 Row = Mapping[str, Any]
 
@@ -170,12 +170,25 @@ def _ok_units() -> set[tuple[str, str, int, str]]:
     return {_unit(r) for r in engine_rows() if r["status"] == "ok"}
 
 
-def _est_run_s(scene_id: str, k: int, engine: str) -> float:
-    """1.15 x the slowest finished run of this engine, scene and k, else a default."""
+def _est_run_s(scene_id: str, k: int, engine: str, thr: float) -> float:
+    """1.15 x the slowest finished run of this engine, scene and k at a threshold >= ``thr`` (a
+    higher threshold keeps fewer boxes, so it is not slower), else at the nearest lower one, else
+    a default. Scheduling only: it decides whether a run still fits in this call's budget."""
     seen: dict[str, list[float]] = defaultdict(list)
+    by_thr: dict[float, list[float]] = defaultdict(list)
     for r in engine_rows():
         if r["status"] == "ok" and r["scene_id"] == scene_id and int(r["n_views"]) == k:
-            seen[parse_method(r["method"])[0]].append(float(r["runtime_s"]))
+            base, t = parse_method(r["method"])
+            if t >= thr:
+                seen[base].append(float(r["runtime_s"]))
+            if base == ENGINES[engine]:
+                by_thr[t].append(float(r["runtime_s"]))
+    above = [x for t, v in by_thr.items() if t >= thr for x in v]
+    if above:
+        return 1.15 * max(above)
+    below = [t for t in by_thr if t < thr]
+    if below:  # the nearest lower threshold (its run kept a superset of these boxes)
+        return 1.15 * max(by_thr[max(below)])
     mine = seen.get(ENGINES[engine])
     if mine:
         return 1.15 * max(mine)
@@ -225,7 +238,9 @@ def _execute(
             fn = make_executor(cfg, [s], shared.detector, shared.reconstructor)
 
             def timed(job: Any, fn: Any = fn) -> Any:
-                need = _est_run_s(job.scene_id, int(job.n_views), engine)
+                need = _est_run_s(
+                    job.scene_id, int(job.n_views), engine, parse_method(job.method)[1]
+                )
                 if time.monotonic() + need > deadline or (
                     max_runs is not None and started[0] >= max_runs
                 ):
@@ -646,7 +661,7 @@ def _figure(by_k: Mapping[int, Mapping[str, Any]]) -> None:
     ax.set_xticks(KS)
     ax.grid(alpha=0.3)
     ax.legend(frameon=False, fontsize=7)
-    ax.set_title("Pivot A Q5: CountGD++ at the LOSO threshold, same detections")
+    ax.set_title("Pivot A Q5: CountGD++, LOSO threshold, same detections", fontsize=9)
     fig.tight_layout()
     fig.savefig(OUT / "pivot_a_q5_error_vs_k.png", dpi=150)
     plt.close(fig)

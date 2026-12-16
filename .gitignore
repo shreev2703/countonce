@@ -194,3 +194,8 @@ results/mask_lift/*
 !results/mask_lift/*.csv
 !results/mask_lift/*.json
 !results/mask_lift/mask_lift_error_vs_k.png
+!results/pivot_a_q5/
+results/pivot_a_q5/*
+!results/pivot_a_q5/*.csv
+!results/pivot_a_q5/*.json
+!results/pivot_a_q5/pivot_a_q5_error_vs_k.png
