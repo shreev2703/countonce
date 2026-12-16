@@ -311,9 +311,9 @@ def is_oom(text: str) -> bool:
 
 def classify_child(output: str, timed_out: bool) -> str:
     """Status for a unit whose child process ended without writing a row."""
-    if timed_out:
-        return "timeout"
-    return "oom" if is_oom(output) else "error"
+    if is_oom(output):  # an aborting child can hang after printing the OOM; it is still an OOM
+        return "oom"
+    return "timeout" if timed_out else "error"
 
 
 def cmd_run_isolated(budget_s: float, max_units: int | None) -> int:
@@ -350,7 +350,10 @@ def cmd_run_isolated(budget_s: float, max_units: int | None) -> int:
             output = proc.stdout + proc.stderr
         except subprocess.TimeoutExpired as e:
             timed_out = True
-            output = str(e.stdout or "") + str(e.stderr or "")
+            output = "".join(  # always bytes here, even with text=True
+                b.decode(errors="replace") if isinstance(b, bytes) else (b or "")
+                for b in (e.stdout, e.stderr)
+            )
         for line in output.splitlines():
             if line.startswith("q7: ") and u["unit"] in line:
                 print(line, flush=True)

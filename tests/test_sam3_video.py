@@ -227,6 +227,7 @@ def test_classify_child_failures() -> None:
     assert q7.classify_child(drv, timed_out=False) == "oom"
     assert q7.classify_child("", timed_out=True) == "timeout"
     assert q7.classify_child("Traceback ... KeyError: 'x'", timed_out=False) == "error"
+    assert q7.classify_child(drv, timed_out=True) == "oom"  # hung after the abort
     assert q7.is_oom("torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 1 GiB")
 
 
