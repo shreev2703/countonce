@@ -205,3 +205,8 @@ results/sam3_video/*
 !results/sam3_video/finding.json
 !results/sam3_video/model.json
 !results/sam3_video/sam3_video_error_vs_k.png
+!results/pivot_a_v7/
+results/pivot_a_v7/*
+!results/pivot_a_v7/*.csv
+!results/pivot_a_v7/*.json
+!results/pivot_a_v7/pivot_a_v7_error_vs_k.png

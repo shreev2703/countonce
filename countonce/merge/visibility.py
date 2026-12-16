@@ -178,6 +178,7 @@ class SingletonVerdict:
     point_source: str  # "box_median_depth" | "instance_xyz" | "none"
     xyz: list[float] | None = None
     views: dict[str, list[int]] = field(default_factory=dict)  # VIEW_STATES -> view indices
+    box_xyxy: list[float] | None = None  # the judged detection's box, frame pixels (audit only)
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -188,6 +189,7 @@ class SingletonVerdict:
             "point_source": self.point_source,
             "xyz": self.xyz,
             "views": {k: list(v) for k, v in self.views.items()},
+            "box_xyxy": self.box_xyxy,
         }
 
 
@@ -241,6 +243,7 @@ def _judge(
     view = idx.geo.view(det.frame_id)
     box = det_box_recon(det, idx.geo.affine(det.frame_id))
     states: dict[str, list[int]] = {s: [] for s in VIEW_STATES}
+    box_list = None if det.box_xyxy is None else [float(v) for v in det.box_xyxy]
     x: np.ndarray | None = None
     source = "none"
     size_px = 0.0
@@ -257,7 +260,7 @@ def _judge(
         source = "instance_xyz"
         _, z_v = idx.project(x, view)
     if x is None or z_v is None or z_v <= 1e-9 or size_px <= 0:
-        return SingletonVerdict(det.id, view, "kept", "no_3d_point", source, None, states)
+        return SingletonVerdict(det.id, view, "kept", "no_3d_point", source, None, states, box_list)
 
     obj = size_px * z_v / idx.focal(view)  # world units
     h, w = recon.depth.shape[1:]
@@ -288,16 +291,22 @@ def _judge(
         )
         states["clear_hit" if hit else "clear_empty"].append(other)
 
-    n_empty, n_hit = len(states["clear_empty"]), len(states["clear_hit"])
+    decision, reason = decide(len(states["clear_empty"]), len(states["clear_hit"]), cfg)
+    xyz = [float(v) for v in x]
+    return SingletonVerdict(det.id, view, decision, reason, source, xyz, states, box_list)
+
+
+def decide(n_empty: int, n_hit: int, cfg: SingletonPruneConfig) -> tuple[str, str]:
+    """(decision, reason) for a singleton with ``n_empty`` clear, detection-free views and
+    ``n_hit`` clear views holding a nearby detection. Depends only on these two numbers and on
+    ``min_clear_views`` / ``max_supporting_views`` / ``max_support_frac``, so an audit entry's
+    ``views`` can be re-decided under other values of those three without re-running."""
     allowed = max(cfg.max_supporting_views, int(cfg.max_support_frac * (n_empty + n_hit)))
     if n_hit > allowed:
-        decision, reason = "kept", "detected_in_other_view"
-    elif n_empty >= cfg.min_clear_views:
-        decision, reason = "pruned", PRUNE_REASON
-    else:
-        decision, reason = "kept", "occluded_or_out_of_frustum"
-    xyz = [float(v) for v in x]
-    return SingletonVerdict(det.id, view, decision, reason, source, xyz, states)
+        return "kept", "detected_in_other_view"
+    if n_empty >= cfg.min_clear_views:
+        return "pruned", PRUNE_REASON
+    return "kept", "occluded_or_out_of_frustum"
 
 
 def prune_singletons(

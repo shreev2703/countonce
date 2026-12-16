@@ -1425,6 +1425,99 @@ the card's 8 GB, and the WSL driver spilled them into shared system memory, whic
 but does not change its output. Apple and lemon at k = 20 hit a CUDA driver out-of-memory.
 Deviations: docs/DEVIATIONS.md "Q7".
 
+## Pre-registration: Q9 v7 singleton pruning
+
+Written 2026-12-15 and committed before any v7 run. Config: `configs/pivot_a_v7.yaml`. Code:
+`bench/pivot_a_v7.py`, tests `tests/test_pivot_a_v7.py`. The pruning itself is
+`countonce/merge/visibility.py`, merged from `feat/gate-ga-pruning` (`6f28a73`) and unchanged
+except that each audit entry now records its box, the decision is a separate function
+(`decide`), and `max_support_frac` is exposed as `prune_max_support_frac` (default 0.35, so
+nothing shipped changes). Already known when this was written: Q3 to Q7 as reported above. In
+particular, Q5's v4 over-counts at k = 20 (mean signed error +79%) and under-counts at k = 3
+(-57%). The only earlier pruning result is the CPU ablation on z-buffer-rendered toy scenes in
+the `6f28a73` commit message. No pruning audit, pruned count or v7 count has been seen on any
+Pivot A unit.
+<!-- protocol parameters, not results: configs/pivot_a_v7.yaml; known numbers: results/pivot_a_q5/finding.json by_k.*.signed -->
+
+**Question.** Does dropping the one-view instances that other cameras should have seen, but
+did not, fix v4's duplicate growth at k = 20 without losing real fruit at small k? The
+version that answers this is called **v7**.
+
+**v7 (one change to v4).** v7 is Q5's v4 run wrapped by `SingletonPruningAssociator`. It uses
+the same CountGD++ detections at each scene's Q5 threshold (0.4), the same VGGT reconstruction
+and the same v4 fold cell. After v4 has clustered, every instance seen in one view is lifted by
+its median box depth and projected into every other camera. Each other view is labelled out of
+frame, no depth, occluded, clear with a detection nearby (`clear_hit`), or clear and empty
+(`clear_empty`). The instance is pruned when at least `min_clear_views` views are clear and
+empty, and at most `max(0, int(max_support_frac x clear views))` clear views hold a detection.
+v7 can only remove one-view instances, so it never raises v4's count. The geometry tolerances
+stay at their committed defaults and are not tuned: occlusion 1.0 object size, detection radius
+1.0 box size, frustum margin 0.5.
+<!-- protocol parameters, not results: configs/pivot_a_v7.yaml audit_run; countonce/merge/visibility.py -->
+
+**Tuned by leave-one-scene-out: the two decision quantities.** Grid: `off` (no pruning, which is
+v4) plus `min_clear_views` in {1, 2, 3, 4, 6} x `max_support_frac` in {0.35, 0.65, 0.95}, so
+16 cells. For held-out scene h, the cell is the one with the lowest mean APE over the other
+eight scenes. Each scene's APE is averaged over k = 3, 5, 10, 20 and the four view samples.
+Ties go to the cell that prunes fewer singletons over those eight scenes, then to `off`, then to
+higher `min_clear_views`, then to lower `max_support_frac`. Scene h's own runs never take part
+in its choice. The detector threshold is Q5's and is not re-tuned.
+<!-- protocol parameters, not results: configs/pivot_a_v7.yaml grid, select -->
+
+**How it runs.** There is one pipeline run per Q5 unit: nine scenes x k = 3, 5, 10, 20 x
+random0-2 + even, 144 runs. Each runs at the committed default cell (3, 0.35) and writes a
+pruning audit for every one-view instance. The decision depends only on the counts of
+clear-empty and clear-hit views and on the two tuned quantities. So the v7 count at any cell is
+v4's count minus the audit entries that cell prunes. This is exact, not an approximation. Three
+checks must hold on all 144 units: (1) re-deciding the audit at (3, 0.35) gives exactly the
+run's own pruned set; (2) v4's count before pruning equals Q5's v4 row; (3) the detection count
+equals Q5's Sum row. In addition, the pipeline is rerun at each scene's selected cell on the
+`even` sample, and its count must equal the replayed count on 36 of 36 units. A scene that
+selects `off` is checked against Q5's v4 row. If a check fails, that is a bug: it is fixed and
+the run is repeated, and it is recorded in docs/DEVIATIONS.md.
+<!-- protocol parameters, not results: configs/pivot_a_v7.yaml audit_run, confirm -->
+
+**False drops of real objects.** FruitNeRF synthetic photos have a true fruit mask. A pruned
+detection is `on_fruit` when its box centre lies on a true fruit component in its photo (Q3's
+rule, `bench.detector_limited._on` with r = 3), and `off_fruit` otherwise. `off_fruit` is a
+detector false positive removed. `on_fruit` is a sighting of a real fruit dropped. That is an
+upper bound on real fruit lost, because the same fruit may still be counted by another instance.
+The real trees have no per-photo truth, so only their number of pruned detections is reported.
+Both are reported per k at each scene's selected cell, over all four view samples.
+<!-- protocol parameters, not results: configs/pivot_a_v7.yaml false_drops -->
+
+**Metric and statistics (as Q5).** For each scene, the APE averaged over its four view samples.
+MAPE is the nine-scene mean per k, next to Q5's v4, v6, Sum, Max, Median and Tracking on the
+same 144 units. The advantage of v7 over each method is the per-scene MAPE difference, with a
+95% percentile scene-bootstrap CI (10,000 resamples, seed 0), the number of scenes where v7 is
+better and a Wilcoxon p-value. Also reported: mean signed error, the selected cells, the
+per-tree table, the number of singletons judged, the association time and the false drops.
+<!-- protocol parameters, not results: configs/pivot_a_v7.yaml bootstrap -->
+
+**Adoption rule (v7 as an opt-in variant; v4 stays the shipped default either way).** v7 is
+adopted only if all three hold. (a) Its nine-scene MAPE is below v4's at k = 10 and at k = 20,
+and at k = 20 the CI of its advantage over v4 lies above 0. (b) At k = 3 and at k = 5 its MAPE
+is at most 2 points above v4's. (c) On the synthetic scenes at k = 20, `on_fruit` drops are at
+most half of all pruned detections. If v7 is adopted, its config (v4's plus each scene's LOSO
+cell) is committed in `configs/` as `v7`.
+<!-- decision rule only; no result yet -->
+
+**Gate status, written in advance.** v7's two quantities are tuned on the nine Pivot A scenes
+(held out one at a time), and the pruning was designed after seeing the Pivot A k = 20 failure.
+So v7 is **never recorded as passing Gate G-A part 1**, whatever its numbers. The part 1 checks
+are computed for v7 and reported as descriptive only. A G-A claim for v7 would need data that
+played no part in designing it (for example its own pre-registered SparseCount-Synth test run).
+In docs/GATES.md it is entered as `v7`, separate from the v4 decision in Q5.
+<!-- decision rule only; no result yet -->
+
+**Limits written in advance.** (1) Nine development scenes give wide CIs. (2) The geometry
+tolerances are fixed a priori, not tuned. A better setting may exist, but finding it would mean
+144 runs per setting. (3) The false-drop measure is an upper bound on synthetic scenes and is
+missing on the real trees. (4) The pruning uses VGGT depth, so a bad depth map can make a real
+fruit look like it sits in clear, empty view. (5) The v4 fold cells and the threshold were
+tuned without pruning, and they are not re-tuned with it.
+<!-- decision rule only; no result yet -->
+
 ## Failure analysis
 
 M6 harness, k=10, 16 test windows, v1/v2 tuned on 6 training windows; mean per window

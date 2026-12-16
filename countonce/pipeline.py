@@ -281,6 +281,7 @@ def singleton_prune_config(config: Config) -> SingletonPruneConfig:
         min_clear_views=config.prune_min_clear_views,
         occlusion_tol=config.prune_occlusion_tol,
         detection_radius=config.prune_detection_radius,
+        max_support_frac=config.prune_max_support_frac,
         min_views=config.min_views,
         min_views_by_k=dict(config.min_views_by_k) or None,
     )

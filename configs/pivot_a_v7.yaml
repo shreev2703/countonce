@@ -1,0 +1,51 @@
+# Q9 / v7: v4 + visibility-gated singleton pruning on Pivot A. Protocol parameters, not results.
+# Pre-registered in docs/REPORT.md "Pre-registration: Q9 v7 singleton pruning" before any v7 run.
+# Code: bench/pivot_a_v7.py (pruning: countonce/merge/visibility.py, from feat/gate-ga-pruning).
+# v7 = Q5's v4 (CountGD++ at each scene's Q5 threshold, box lifting, VGGT, v4 at its committed LOSO
+# fold cell) wrapped by SingletonPruningAssociator. Nothing else changes, so v4 and v7 see the same
+# detections, reconstruction and clusters; v7 can only remove one-view instances.
+protocol: pivot_a_v7
+units_from: configs/pivot_a_q5.yaml      # nine scenes x k = 3, 5, 10, 20 x random0-2 + even
+thresholds_from: results/pivot_a_q5/thresholds.json   # Q5 LOSO detector thresholds, not re-tuned
+engine: co_v4_vggt                       # v4 at configs/v4.yaml fold cells, as Q5
+compare_with:                            # Q5 rows on the same 144 units (results/pivot_a_q5/sweep.csv)
+  - co_v4_vggt
+  - co_v6_vggt
+  - sum
+  - max
+  - median
+  - tracking
+audit_run:                               # one pipeline run per unit; every singleton is judged
+  prune_unoccluded_singletons: true
+  prune_min_clear_views: 3               # committed defaults (feat/gate-ga-pruning, 6f28a73)
+  prune_max_support_frac: 0.35
+  prune_occlusion_tol: 1.0               # geometry tolerances: fixed at the defaults, not tuned
+  prune_detection_radius: 1.0
+grid:                                    # the decision quantities, re-decided from the audit
+  include_off: true                      # no pruning (= v4) is a grid cell ("off")
+  min_clear_views: [1, 2, 3, 4, 6]
+  max_support_frac: [0.35, 0.65, 0.95]
+select:
+  rule: for held-out scene h, the cell with the lowest mean v7 APE over the other eight scenes
+        (per scene, APE averaged over k = 3, 5, 10, 20 and the four view samples); ties -> the
+        cell that prunes fewer singletons over those eight scenes, then off, then higher
+        min_clear_views, then lower max_support_frac
+  samples: [random0, random1, random2, even]
+confirm:                                 # pipeline rerun at each scene's selected cell, `even` sample
+  sample: even                           # counts must equal the replayed counts on 36 of 36 units
+false_drops:                             # synthetic scenes only (per-photo truth exists)
+  truth: FruitNeRF synthetic semantics masks, connected components (Q3's rule,
+         bench.detector_limited.components / _on with r = 3)
+  on_fruit: a pruned detection whose box centre lies on a true fruit component in its photo
+            (an upper bound on real objects lost; the fruit may still be counted elsewhere)
+  off_fruit: a pruned detection whose box centre lies on no fruit (a detector false positive)
+  real_trees: no per-photo truth; only the number of pruned detections is reported
+bootstrap: {n: 10000, seed: 0, level: 0.95}
+adopt:                                   # v7 as an opt-in variant; v4 stays the shipped default
+  a: nine-scene MAPE of v7 below v4 at k = 10 and at k = 20, and at k = 20 the 95% scene-bootstrap
+     CI of v7's advantage over v4 lies above 0
+  b: at k = 3 and at k = 5, nine-scene MAPE of v7 at most 2 points above v4
+  c: on the synthetic scenes at k = 20, on-fruit drops are at most half of all pruned detections
+  adopted_if: a and b and c
+gate: v7 is tuned on the nine Pivot A scenes, so it can never be recorded as passing Gate G-A part 1;
+      the part 1 checks are computed for v7 and reported as descriptive only

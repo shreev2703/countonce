@@ -165,6 +165,8 @@ class Config(BaseModel):
     prune_min_clear_views: int = Field(3, ge=1)
     prune_occlusion_tol: float = Field(1.0, ge=0)
     prune_detection_radius: float = Field(1.0, gt=0)
+    # prune only if at most this fraction of the clear views hold a nearby detection (v7 tunes it)
+    prune_max_support_frac: float = Field(0.35, ge=0, lt=1)
     # Blunt view floor for ablations: drop instances seen in fewer views. ``min_views_by_k`` maps
     # the scene's view count to a floor (largest key <= n_views wins) and overrides ``min_views``.
     min_views: int = Field(1, ge=1)
