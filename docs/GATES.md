@@ -1247,3 +1247,17 @@ scores changes. REPORT E4 and paper §8 are corrected; the G2 entry is left as w
 - **Runs:** 240/240 new runs ok (96 synthetic box, 144 mask) plus 48 reused Q3 real-tree box rows; SAM 3 masks for 225 photos (median 3.3 s/photo, peak 3.7 GB). Deviations: docs/DEVIATIONS.md "Q6".
 - **Does not decide G-A.** G-A status unchanged: NOT met.
 - **Committed:** `results/mask_lift/` CSV/JSON/PNG (whitelisted in `.gitignore`), `configs/mask_lift.yaml`, `bench/mask_lift.py`; code `countonce/detect/masks.py` (`Sam3TrackerMaskProducer`), `countonce/lift.py`, `countonce/merge/triangulate.py` (`V4Config.centre`). Per-run directories, sanitized copies and the mask cache stay ignored.
+
+## 2026-12-15: Q5 final Pivot A rerun: G-A part 1 NOT met (owner: Shreev, accept or override)
+<!-- source: results/pivot_a_q5/finding.json (gate_ga_part1, by_k, sweep_check), results/pivot_a_q5/before_after.csv, results/pivot_a_q5/per_tree.csv, results/pivot_a_q5/thresholds.json, results/pivot_a_q5/loso_thresholds.csv; rule: docs/REPORT.md "Pre-registration: Q5 final Pivot A rerun" (committed 797ac24 before any run) -->
+- **Stack, run once:** CountGD++ (Q3 winner), box lifting (Q6 not adopted), VGGT, v4 at its committed LOSO folds. The detector threshold was the only tuned quantity, picked per held-out scene by LOSO on v4 from {0.1, 0.2, 0.3, 0.4}. It came out at **0.4 for all nine scenes**, the top of the grid, and the grid was not extended. Sum, Max, Median, Tracking and v6 `full` used the same detections. 864/864 scored runs ok; the Sum count equals v4's detection count on 144/144 units.
+- **v4 MAPE:** 57.4 / 47.2 / 45.7 / 94.5% at k = 3 / 5 / 10 / 20. Max: 73.9 / 73.0 / 70.3 / 66.8%. Sum: 47.5 / 52.3 / 102.2 / 281.2%.
+- **G-A part 1: NOT met.** (i) **fails**: k = 20 (94.5%) is above k = 10 (45.7%); only 3 of 9 scenes have k = 20 <= k = 10. (ii) **fails** on 2 of its 6 checks:
+  - vs Sum at k = 5: 2 of 9 scenes, +5.2 points, CI [-17.2, +34.4].
+  - vs Max at k = 20: 5 of 9 scenes, -27.7 points, CI [-91.8, +29.0].
+  - Pass: Max at k = 5 (9/9, [+16.8, +35.6]) and k = 10 (6/9, [+0.7, +46.4]); Sum at k = 10 (6/9, [+6.7, +111.4]) and k = 20 (8/9, [+93.8, +287.2]).
+- **G-A part 2:** not re-scored (Q5 does not touch the SparseCount-Synth test split). It stays NOT met (G2, GroundingDINO). **G-A: NOT met.**
+- **v6 (reported, not adoptable):** 57.3 / 46.5 / 43.7 / 64.8%. It is 29.7 points better than v4 at k = 20 ([+8.7, +53.0], 6 of 9 scenes) but would also fail part 1: k = 20 is above k = 10, Sum at k = 5 is 2/9, and the Max CI at k = 20 includes 0.
+- **What changed vs A2** (different detections, descriptive): v4 improved at k = 3, 5, 10 (65.1 / 57.6 / 47.5% to 57.4 / 47.2 / 45.7%) and got worse at k = 20 (72.9% to 94.5%). The duplicate growth with k is still the failure.
+- **Committed:** `results/pivot_a_q5/` (CSV, JSON, PNG; whitelisted in `.gitignore`), `configs/pivot_a_q5.yaml`, `bench/pivot_a_q5.py`, `tests/test_pivot_a_q5.py`. REPORT "Q5 final Pivot A rerun: results". DEVIATIONS "Q5": threshold at the grid edge, and the run was made from a tree with scheduling-only edits. Per-run directories (56 GB) and sanitized copies stay ignored.
+- **Owner call:** accept "G-A part 1 not met" or override. The live product stays on v2 and the evaluated engine on v4. Whether a threshold above 0.4 should be registered is a new experiment, not part of Q5.

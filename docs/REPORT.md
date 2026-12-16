@@ -1200,6 +1200,87 @@ grid values were chosen after seeing that 0.1 over-counts (above), but before an
 inherits v4's threshold rather than tuning its own.
 <!-- decision rule only; no result yet -->
 
+## Q5 final Pivot A rerun: results (Gate G-A part 1 not met)
+
+<!-- results/pivot_a_q5/finding.json: gate_ga_part1, by_k.*.mape, by_k.*.v4_vs; results/pivot_a_q5/before_after.csv; results/pivot_a_q5/thresholds.json; results/pivot_a_q5/loso_thresholds.csv -->
+**Decision: Gate G-A part 1 is not met.** Rule: "Pre-registration: Q5 final Pivot A rerun" above
+(`797ac24`). (i) fails: v4 MAPE at k = 20 is 94.5%, above the 45.7% at k = 10. (ii) fails on two of
+its six checks. At k = 5, v4 beats Sum on only 2 of 9 scenes (advantage +5.2 points, CI
+[-17.2, +34.4]). At k = 20 it beats Max on 5 of 9 scenes, but the CI includes 0 (-27.7 points,
+[-91.8, +29.0]). The other four checks pass: Max at k = 5 and 10, Sum at k = 10 and 20. G-A part 2
+keeps its last scored state (not met), so G-A stays not met. The LOSO rule picked threshold 0.4,
+the top of the grid, for all nine held-out scenes. Training MAPE fell at every step from 0.1 to 0.4
+in every fold (for example, held-out apple: 101.2 / 69.1 / 60.3 / 58.5%). By the registration the
+grid was not extended.
+
+**Checks.** 864 of 864 scored rows are ok, 144 per method, on the same units for all methods. The
+Sum count equals the number of detections in v4's `result.json` on 144 of 144 units, so the
+baselines counted exactly the boxes v4 received. Selection grid: 144 of 144 units, 108 new and 36
+reused at 0.1. Scored runs: all new, because no scene selected 0.1. Deviations: docs/DEVIATIONS.md
+"Q5". Figure: `results/pivot_a_q5/pivot_a_q5_error_vs_k.png`.
+<!-- results/pivot_a_q5/finding.json: sweep_check, row_sources; results/pivot_a_q5/runs.csv -->
+
+MAPE over the nine scenes at each scene's selected threshold (0.4 everywhere). The last two
+columns are v4's advantage over Sum and over Max in points, with the number of scenes where v4 is
+better and the scene-bootstrap CI.
+
+| k | v4 | v6 (not adopted) | Sum | Max | Median | Tracking | v4 vs Sum | v4 vs Max |
+|---|---|---|---|---|---|---|---|---|
+| 3 | 57.4% | 57.3% | 47.5% | 73.9% | 80.1% | 53.1% | -9.9, 1 of 9 [-15.4, -4.9] | +16.6, 9 of 9 [+10.8, +22.6] |
+| 5 | 47.2% | 46.5% | 52.3% | 73.0% | 81.8% | 50.5% | +5.2, 2 of 9 [-17.2, +34.4] | +25.8, 9 of 9 [+16.8, +35.6] |
+| 10 | 45.7% | 43.7% | 102.2% | 70.3% | 81.2% | 69.0% | +56.5, 6 of 9 [+6.7, +111.4] | +24.6, 6 of 9 [+0.7, +46.4] |
+| 20 | 94.5% | 64.8% | 281.2% | 66.8% | 81.0% | 149.6% | +186.7, 8 of 9 [+93.8, +287.2] | -27.7, 5 of 9 [-91.8, +29.0] |
+<!-- results/pivot_a_q5/before_after.csv; results/pivot_a_q5/finding.json: by_k.*.v4_vs.sum, by_k.*.v4_vs.max -->
+
+Per tree, APE in percent as `Max / Sum / v4 / v6` (mean over the four view samples):
+<!-- results/pivot_a_q5/per_tree.csv -->
+
+| scene | true count | k=3 | k=5 | k=10 | k=20 |
+|---|---|---|---|---|---|
+| real_tree_01 | 179 | 79 / 57 / 66 / 66 | 76 / 24 / 45 / 46 | 75 / 31 / 17 / 21 | 68 / 187 / 54 / 39 |
+| real_tree_02 | 113 | 69 / 29 / 44 / 44 | 66 / 15 / 18 / 19 | 50 / 138 / 53 / 49 | 40 / 407 / 190 / 159 |
+| real_tree_03 | 291 | 88 / 75 / 77 / 77 | 87 / 57 / 67 / 67 | 84 / 7 / 38 / 40 | 81 / 96 / 4 / 5 |
+| synth_apple | 283 | 57 / 14 / 25 / 25 | 57 / 83 / 6 / 4 | 57 / 274 / 80 / 51 | 56 / 647 / 210 / 119 |
+| synth_lemon | 326 | 72 / 36 / 56 / 59 | 72 / 24 / 46 / 50 | 70 / 74 / 6 / 21 | 70 / 254 / 72 / 36 |
+| synth_mango | 1150 | 93 / 89 / 90 / 90 | 90 / 78 / 85 / 85 | 91 / 50 / 71 / 73 | 90 / 5 / 51 / 56 |
+| synth_peach | 152 | 52 / 25 / 25 / 25 | 46 / 108 / 33 / 27 | 47 / 257 / 83 / 63 | 45 / 623 / 205 / 127 |
+| synth_pear | 250 | 66 / 29 / 53 / 49 | 73 / 20 / 50 / 47 | 71 / 76 / 11 / 21 | 66 / 242 / 46 / 10 |
+| synth_plum | 781 | 88 / 74 / 80 / 80 | 89 / 62 / 74 / 75 | 87 / 12 / 52 / 55 | 86 / 71 / 19 / 33 |
+<!-- results/pivot_a_q5/per_tree.csv -->
+
+<!-- results/pivot_a_q5/finding.json: by_k.*.signed, by_k.20.v4_vs.co_v6_vggt, by_k.*.v6_vs, pooled_mape, domain_mape; results/pivot_a_q5/cost.csv; results/pivot_a_v4/before_after.csv -->
+**What the data say.** The stronger detector and the LOSO threshold help v4 up to 10 photos, and
+the k = 20 failure is unchanged. Compared with A2 (v4 with GroundingDINO at 0.3, a different
+detection set, so descriptive only), v4 goes from 65.1 / 57.6 / 47.5% to 57.4 / 47.2 / 45.7% at
+k = 3, 5, 10, but from 72.9% to 94.5% at k = 20. The mean signed error moves from -57% at k = 3 to
++79% at k = 20, so v4 under-counts with few photos and over-counts with many. Only 3 of 9 scenes
+(real tree 03, mango, plum) have k = 20 no worse than k = 10. Real tree 02, apple and peach each
+get worse by more than 120 points from k = 10 to k = 20. This is the duplicate growth already found in
+A2, E6, Q4 and Q6. At a higher threshold the over-count shrinks, but it does not go away. Sum shows
+the same thing in raw form (281% at k = 20). Max never over-counts (signed -67 to -74%) and is flat
+in k, so it wins at k = 20.
+
+v6 (reported only; it failed its own registration and cannot be adopted) tracks v4 within 2
+points at k = 3, 5, 10, and is clearly better at k = 20: 64.8% vs 94.5%, 6 of 9 scenes,
+advantage +29.7 points [+8.7, +53.0]. It would still fail part 1 by the same checks: k = 20
+(64.8%) is above k = 10 (43.7%); it beats Sum at k = 5 on only 2 of 9 scenes ([-17.4, +36.4]); and
+against Max at k = 20 the CI includes 0 (+2.0, [-43.3, +42.0]). Pooled over k, v6 is 53.1%, v4 61.2%,
+Max 71.0%, Tracking 80.5%, Median 81.0% and Sum 120.8%. Synthetic / real: v4 63.7 / 56.1%,
+v6 53.3 / 52.6%, Max 70.5 / 72.1%.
+
+<!-- results/pivot_a_q5/cost.csv: pipeline_s_per_tree, associate_s_per_tree, peak_vram_mb_max -->
+**Cost** (mean per tree; VGGT reconstructions came from the cache, so these times leave out VGGT
+inference and are not comparable to A2's): the v4 pipeline takes 10.8 / 13.9 / 25.5 / 61.1 s at
+k = 3, 5, 10, 20, with association 8.2 / 9.4 / 16.3 / 42.9 s. v6 takes 12.0 / 14.5 / 41.2 / 106.0 s,
+with association 9.4 / 10.0 / 32.2 / 87.7 s. Peak VRAM is 3.8 / 4.4 / 5.5 / 6.0 GB for both
+(VGGT dominates).
+
+<!-- results/pivot_a_q5/loso_thresholds.csv; results/pivot_a_q5/finding.json: by_k.20.v4_vs.max -->
+**Limits.** The selected threshold sits at the grid edge, so a higher threshold might lower v4's
+error further, and the grid was not extended. The fold cells were tuned on GroundingDINO detections
+(registered limit 1). Nine development scenes give wide CIs, and the k = 20 Max comparison spans
+about 120 points.
+
 ## Failure analysis
 
 M6 harness, k=10, 16 test windows, v1/v2 tuned on 6 training windows; mean per window
