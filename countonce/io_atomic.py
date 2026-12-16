@@ -94,11 +94,6 @@ def atomic_write_text(path: str | Path, text: str, encoding: str = "utf-8") -> N
         fh.write(text)
 
 
-def atomic_write_bytes(path: str | Path, data: bytes) -> None:
-    with atomic_open(path, "wb", encoding=None) as fh:
-        fh.write(data)
-
-
 def atomic_write_json(path: str | Path, obj: Any, *, indent: int | None = 2, **kw: Any) -> None:
     """``json.dumps(obj)`` plus a trailing newline, written atomically."""
     atomic_write_text(path, json.dumps(obj, indent=indent, **kw) + "\n")

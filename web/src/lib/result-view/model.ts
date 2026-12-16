@@ -340,7 +340,7 @@ export function cameraFovDeg(cam: CameraPose): number {
 
 /** Indices (into `dists`) that get a number chip: every `focus` index plus the `near` nearest. */
 export function labelPlan(dists: number[], focus: number[], near: number): Set<number> {
-  const order = dists.map((d, i) => i).sort((a, b) => dists[a]! - dists[b]!);
+  const order = dists.map((_, i) => i).sort((a, b) => dists[a]! - dists[b]!);
   const out = new Set<number>(focus);
   for (const i of order.slice(0, near)) out.add(i);
   return out;

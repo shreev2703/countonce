@@ -8,8 +8,13 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("log_usage", ROOT / ".claude/hooks/log_usage.py")
+HOOK = ROOT / ".claude/hooks/log_usage.py"
+if not HOOK.is_file():  # .claude/ is git-ignored: the hook exists only on the orchestrator machine
+    pytest.skip("untracked .claude/hooks/log_usage.py is absent", allow_module_level=True)
+spec = importlib.util.spec_from_file_location("log_usage", HOOK)
 assert spec and spec.loader
 log_usage = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = log_usage

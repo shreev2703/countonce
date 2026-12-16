@@ -263,6 +263,7 @@ This repo ships download scripts, not datasets or model weights. Verify each lic
 | CountGD (Amini-Naieni et al.) | Open-vocabulary counting detector | MIT |
 | CountVid, DG-Net | Video baselines (not run yet) | MIT (repository code; weights and datasets keep their own) |
 | CountGD++, GroundingDINO, DINOv2 | Detector / appearance features | Not all verified; see `docs/MODEL_SURVEY.md` |
+| SAM 3 (Carion et al., arXiv 2511.16719, 2025) | Optional detector and box-prompted masks (`detector: sam3`, Q2/Q3/Q6); off by default | SAM License (commercial use allowed, with conditions; gated). Results that use it must acknowledge it; terms and BibTeX in `docs/MODEL_CARD.md` |
 | Fuji-SfM | Benchmark scenes | CC BY-NC-SA 4.0 (research/education only): no redistribution of its images or derived GT, no HF dataset upload |
 | WGISD, MinneApple, AppleGrowthVision, FSC-147 | Other candidate datasets | See `docs/DATASETS.md` |
 | Kubric | Planned synthetic data | Open source; asset licenses to be checked |
