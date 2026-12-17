@@ -228,8 +228,11 @@ export function NewJobForm() {
         </label>
         {previewUrl && (
           <div>
-            <p className="mb-1 text-sm font-medium">Show one example (optional)</p>
-            <ExampleBox src={previewUrl} value={box} onChange={setBox} />
+            <p className="text-sm font-medium">Show one example (optional)</p>
+            <p id="example-box-help" className="mb-2 text-sm text-muted-foreground">
+              Click and drag a box around one object in the photo to guide detection. One clear example is enough.
+            </p>
+            <ExampleBox src={previewUrl} value={box} onChange={setBox} describedBy="example-box-help" />
           </div>
         )}
       </Card>
