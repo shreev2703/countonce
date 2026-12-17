@@ -18,8 +18,18 @@ def _tracked() -> list[str]:
     return out.stdout.split()
 
 
-def test_license_is_apache() -> None:
-    assert "Apache License" in (ROOT / "LICENSE").read_text()
+def test_license_is_gpl3() -> None:
+    text = (ROOT / "LICENSE").read_text()
+    assert "GNU GENERAL PUBLIC LICENSE" in text
+    assert "Version 3, 29 June 2007" in text
+
+
+def test_license_metadata_says_gpl3_only() -> None:
+    assert "license: GPL-3.0-only" in (ROOT / "CITATION.cff").read_text()
+    assert 'license = { text = "GPL-3.0-only" }' in (ROOT / "pyproject.toml").read_text()
+    readme = (ROOT / "README.md").read_text()
+    assert "GPL-3.0-only" in readme
+    assert "Apache-2.0 ([LICENSE]" not in readme
 
 
 def test_no_agent_files_tracked() -> None:

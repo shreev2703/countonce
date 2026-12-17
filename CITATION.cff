@@ -7,7 +7,7 @@ authors:
     given-names: "Shreevatson"
     affiliation: "California Polytechnic State University, San Luis Obispo"
 repository-code: "https://github.com/shreev2703/countonce"
-license: Apache-2.0
+license: GPL-3.0-only
 version: "0.1.0"
 abstract: >-
   A research prototype that counts static objects from a handful of ordinary photos by placing

@@ -227,7 +227,7 @@ export default function About() {
             <p>
               CountOnce builds on the work below. Licences are as recorded in{" "}
               <RepoFile path="docs/MODEL_CARD.md">docs/MODEL_CARD.md</RepoFile>, which also lists the entries not yet
-              verified. The CountOnce code is Apache-2.0; that does not change any model&rsquo;s licence.
+              verified. The CountOnce code is GPL-3.0-only; that does not change any model&rsquo;s licence.
             </p>
             <p className="rounded-[6px] border border-hairline-strong bg-surface-1 p-4 text-ink" data-testid="noncommercial-note">
               <strong className="font-semibold">Non-commercial:</strong> the default VGGT-1B weights are released under CC

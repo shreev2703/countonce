@@ -49,7 +49,7 @@ cd web && npx --yes license-checker --production --summary && cd ..
 
 Pass when all of these hold:
 
-- Code is Apache-2.0 (`LICENSE`, `CITATION.cff`).
+- Code is GPL-3.0-only (`LICENSE`, `CITATION.cff`, `pyproject.toml`).
 - VGGT-1B (CC BY-NC 4.0) is named as non-commercial in the README, `docs/MODEL_CARD.md` and `/about`.
 - FruitNeRF images carry the Meyer, Gilson, Schmid, Stamminger CC BY 4.0 credit wherever they
   appear: workbench, README caption, `space/`.

@@ -7,7 +7,7 @@ sdk: gradio
 sdk_version: 6.33.0
 app_file: app.py
 pinned: false
-license: apache-2.0
+license: gpl-3.0
 short_description: Replay of multi-view object counting runs, no GPU
 ---
 
@@ -44,7 +44,7 @@ python space/app.py                   # local check at http://127.0.0.1:7860
 
 ## Licences
 
-- Code: Apache-2.0 (the repository licence).
+- Code: GPL-3.0-only (the repository licence).
 - FruitNeRF photos: Lukas Meyer, Andreas Gilson, Ute Schmid, Marc Stamminger, *FruitNeRF*,
   doi:10.5281/zenodo.10869455, CC BY 4.0. The photos were subsampled and downscaled, and detections
   are drawn on them. The attribution is shown under every scene.

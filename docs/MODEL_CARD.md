@@ -6,7 +6,7 @@ Every number below is `TODO: fill from results`. Do not fill from memory or esti
 - Name / version: TODO: fill from results
 - Architecture: multi-view attentional matcher (PLAN §10.3)
 - Weights hash / release date: TODO: fill from results
-- License: TODO: decide
+- License: CountOnce code is GPL-3.0-only (`LICENSE`); third-party weights keep their own licences (table below)
 
 ## Intended use
 Counting distinct physical objects across overlapping photos or video. Not for safety-critical counting.
@@ -56,7 +56,7 @@ CC BY 4.0, Zenodo 10.5281/zenodo.10869455. Credit is on `/about` and `/demo`.
 | `facebook/sam2.1-hiera-small` (SAM 2 / 2.1) | Optional per-box masks (`mask_checkpoint`, `sam2` package) | Apache-2.0 upstream; the local cache holds no card, so not verified here | Yes, once confirmed upstream |
 
 Consequence: any CountOnce run that uses the default VGGT-1B backbone is limited to non-commercial
-use (research, teaching, demos). This is stated on `/about` and in the README. The CountOnce code is
+use (research, teaching, demos). This is stated on `/about` and in the README. The CountOnce code (GPL-3.0-only) is
 separate from the weights. The Apache-2.0 detector does not lift the VGGT restriction. A commercial
 deployment needs a differently licensed reconstruction backbone (for example COLMAP, `--backbone colmap`)
 or a commercial licence from the VGGT authors; not evaluated here.

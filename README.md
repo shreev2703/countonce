@@ -225,9 +225,15 @@ not shown (CC BY-NC-SA 4.0).
   title   = {CountOnce: counting objects in 3D from a few photos, without counting any object twice},
   version = {0.1.0},
   url     = {https://github.com/shreev2703/countonce},
-  license = {Apache-2.0}
+  license = {GPL-3.0-only}
 }
 ```
 
-Or use [CITATION.cff](CITATION.cff). The code is Apache-2.0 ([LICENSE](LICENSE)). Model weights
-and datasets keep their own licences.
+Or use [CITATION.cff](CITATION.cff).
+
+## License
+
+Copyright (C) 2026 Shreevatson Babu Sreegeetha. The CountOnce code is licensed under the GNU General
+Public License, version 3 only (GPL-3.0-only); see [LICENSE](LICENSE). Model weights and datasets
+keep their own licences (see [docs/MODEL_CARD.md](docs/MODEL_CARD.md) and
+[docs/DATASETS.md](docs/DATASETS.md)).

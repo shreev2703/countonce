@@ -79,5 +79,5 @@ departure from `docs/archive/PLAN.md` in `docs/DEVIATIONS.md`.
 
 ## License
 
-The repository does not have a license file yet; the choice is pending with the maintainer.
-Please do not assume one until it is added.
+CountOnce is licensed under GPL-3.0-only (see `LICENSE`). By contributing, you agree that your
+contributions are licensed under the same terms.

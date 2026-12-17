@@ -843,7 +843,7 @@ Real GroundingDINO-tiny + VGGT-1B counted 7 on `examples/tiny_scene` (truth 5). 
 - **Found, not fixed (outside M20):** the CLI's `expandable_segments:True` (`countonce/oom.py`) made the five-view VGGT run fail with `CUDA driver error: device not ready` on WSL2 + RTX 5070 8 GB (3 of 3 CLI attempts); with `expandable_segments:False` it succeeded, as did the Python API path, which does not set it. The README command sets the override.
 
 ## M21 repo hygiene (2026-11-25)
-- Apache-2.0 covers the code only; model weights and datasets keep their own licenses (README note).
+- Apache-2.0 covers the code only; model weights and datasets keep their own licenses (README note). Superseded 2026-12-16: the code is now GPL-3.0-only; the weights and datasets note still holds.
 - Agent files are untracked and gitignored but stay on disk. `CLAUDE.md` is still pending (see GATES.md).
 - The demo exporter rewrites the absolute repo root to `<repo>` in exported JSON; the tiny demo was re-exported.
 - Author name and GitHub URLs stay: they are attribution, not personal paths. History was not rewritten.

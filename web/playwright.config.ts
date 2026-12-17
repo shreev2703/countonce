@@ -19,7 +19,7 @@ export const webEnv = {
 
 export default defineConfig({
   testDir: "./e2e",
-  testIgnore: "**/live/**",
+  testIgnore: ["**/live/**", "**/demo/**"], // demo/ records the LinkedIn clip: `npm run demo:record`
   fullyParallel: false,
   workers: 1, // the mock API holds shared state
   forbidOnly: !!process.env.CI,

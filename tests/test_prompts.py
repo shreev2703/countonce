@@ -2,6 +2,7 @@
 
 import hashlib
 
+import numpy as np
 import pytest
 
 from countonce.config import Config
@@ -110,4 +111,78 @@ def test_pipeline_ignored_negatives_warn(tmp_path):
         reconstructor=PlaneRecon(),
     )
     assert res.count == GOLDEN["v1"]
+    assert NEGATIVES_IGNORED in [w["code"] for w in res.warnings]
+
+
+def test_clean_exclusions_tidies_a_form_list():
+    from countonce.detect.prompts import clean_exclusions
+
+    raw = ["  Thermos ", "", "metal   bottle.", "thermos", "tumbler,"]
+    assert clean_exclusions(raw) == ["Thermos", "metal bottle", "tumbler"]
+
+
+def test_with_exclusions_joins_written_negatives_and_skips_the_target():
+    from countonce.detect.prompts import with_exclusions
+
+    parsed = with_exclusions(parse_prompt("bottles, not cans"), ["Cans", "thermos", "BOTTLES"])
+    assert (parsed.positives, parsed.negatives) == (["bottles"], ["cans", "thermos"])
+    plain = with_exclusions(parse_prompt("water bottles"), ["thermos"])
+    assert plain.positive_prompt == "water bottles" and plain.negative_prompt == "thermos"
+    assert with_exclusions(parse_prompt("water bottles"), []) == parse_prompt("water bottles")
+
+
+def _decoy_scene(tmp_path, decoys=(0, 1)):
+    """tests.test_pipeline's scene; the objects in ``decoys`` also fire (higher) for "thermos"."""
+    from PIL import Image
+
+    from tests.test_pipeline import CAM_X, DEPTH, OBJECTS, F, H, W
+
+    img_dir = tmp_path / "imgs"
+    img_dir.mkdir()
+    rng = np.random.default_rng(0)
+    widgets: dict[int, list] = {}
+    thermos: dict[int, list] = {}
+    for i, cx in enumerate(CAM_X):
+        Image.fromarray(rng.integers(0, 255, (H, W, 3), dtype=np.uint8)).save(img_dir / f"f{i}.png")
+        widgets[i], thermos[i] = [], []
+        for j, (ox, oy) in enumerate(OBJECTS):
+            u, v = F * (ox - cx) / DEPTH + W / 2, F * oy / DEPTH + H / 2
+            if 4 <= u < W - 4 and 4 <= v < H - 4:
+                widgets[i].append((u - 3, v - 3, u + 3, v + 3, 0.9))
+                if j in decoys:
+                    thermos[i].append((u - 3, v - 3, u + 3, v + 3, 0.95))
+    return img_dir, {"widgets": widgets, "thermos": thermos}
+
+
+def test_pipeline_exclusions_drop_look_alikes_before_the_merge(tmp_path):
+    from tests.test_pipeline import OBJECTS
+
+    img_dir, by_phrase = _decoy_scene(tmp_path)
+    cfg = Config(out_dir=tmp_path / "a", max_frames=0, assoc="v1")
+    base = run(img_dir, "widgets", cfg, detector=PhraseFake(by_phrase), reconstructor=PlaneRecon())
+    assert base.count == len(OBJECTS) and base.negative_prompts == []
+
+    det = PhraseFake(by_phrase)
+    cfg = Config(out_dir=tmp_path / "b", max_frames=0, assoc="v1")
+    res = run(
+        img_dir, "widgets", cfg, detector=det, reconstructor=PlaneRecon(), negatives=["thermos"]
+    )
+    assert res.count == len(OBJECTS) - 2
+    assert res.negative_prompts == ["thermos"]  # reported only because it was applied
+    assert "thermos ." in det.prompts
+
+
+def test_pipeline_reports_no_exclusions_when_the_detector_cannot_apply_them(tmp_path):
+    img_dir, script = seeded_scene(tmp_path)
+    cfg = Config(out_dir=tmp_path / "out", max_frames=0, assoc="v1")
+    res = run(
+        img_dir,
+        "widgets",
+        cfg,
+        detector=FakeDetector(script),
+        reconstructor=PlaneRecon(),
+        negatives=["leaves"],
+    )
+    assert res.count == GOLDEN["v1"]
+    assert res.negative_prompts == []
     assert NEGATIVES_IGNORED in [w["code"] for w in res.warnings]

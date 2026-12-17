@@ -18,6 +18,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:e2e:live": "playwright test -c playwright.live.config.ts",
+    "demo:record": "playwright test -c playwright.demo.config.ts",
+    "demo:mp4": "ffmpeg -y -i demo-video/countonce-demo.webm -f lavfi -i anullsrc=channel_layout=stereo:sample_rate=48000 -map 0:v -map 1:a -shortest -c:v libx264 -preset slow -crf 18 -profile:v high -pix_fmt yuv420p -r 30 -c:a aac -b:a 128k -movflags +faststart demo-video/countonce-demo.mp4",
     "lighthouse:pages": "node scripts/lighthouse-pages.mjs 3",
     "lighthouse": "npx --yes lighthouse@13 http://127.0.0.1:3100/ --only-categories=performance,accessibility,best-practices --chrome-flags='--headless=new --no-sandbox' --quiet --output=json --output-path=/tmp/lighthouse.json"
   },

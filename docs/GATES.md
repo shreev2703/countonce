@@ -111,9 +111,9 @@ heading is a historical record and may describe things as they stood then.
 - Audit state: all 61 earlier overnight tasks are checked. In the countonce `.venv` (Python 3.12, dev extra only), `pytest` gives 480 passed and
   22 skipped, `ruff check .` is clean and `mypy countonce` reports no issues (70 files). The 22 skips are missing torch, matplotlib, cv2, mcp and
   pycolmap. The 69 skipped-module tests pass in the sibling VGGT benchmark repo venv. CI has the same blind spot, so a `full-cpu` CI job is queued.
-- **License choice (PLAN §16, §24):** the repo has no LICENSE. Pick the code license yourself (e.g. MIT or Apache-2.0 for the code).
-  Several dependencies and weights are non-commercial (VGGT, VGGT-Ω, possibly Fuji-SfM; see `docs/DATASETS.md`, `docs/MODEL_SURVEY.md`),
-  so the README needs a note on that whatever you choose. The queued hygiene task deliberately skips the LICENSE file.
+- **License choice (PLAN §16, §24):** RESOLVED 2026-12-16: the code is GPL-3.0-only (`LICENSE`). Several dependencies and weights are
+  non-commercial (VGGT, VGGT-Ω, possibly Fuji-SfM; see `docs/DATASETS.md`, `docs/MODEL_SURVEY.md`), and the README notes that weights and
+  datasets keep their own licences. Later "LICENSE choice" entries in the audits below predate this.
 - **Local job queue vs. "API/DB deferred":** the queued queue/worker task uses stdlib sqlite only and has no web API, Postgres or frontend, so it
   needs neither new deps nor mockup approval. FastAPI, Postgres, auth, SSE and the frontend stay unqueued until mockups are approved and
   `fastapi`/`sqlalchemy`/a Postgres instance are added.

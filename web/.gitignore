@@ -5,6 +5,7 @@ next-env.d.ts
 *.tsbuildinfo
 playwright-report/
 test-results/
+demo-video/
 coverage/
 
 # Previous hero film kept for comparison (the source film is ignored at the repo root)
