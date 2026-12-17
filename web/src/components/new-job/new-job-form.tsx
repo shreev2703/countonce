@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { bff } from "@/lib/api/browser";
+import { runFromResult, saveRun } from "@/lib/local-history";
 import { canSubmit, probeImage, runPreflight, type Check, type FileInfo } from "@/lib/upload/preflight";
 import { clearUploadState, uploadFile } from "@/lib/upload/resumable";
 import type { Result } from "@/lib/schemas/result";
@@ -67,6 +69,7 @@ export function NewJobForm() {
   const [askInvite, setAskInvite] = useState(INVITE_ONLY);
   const [progress, setProgress] = useState<Record<string, number>>({});
   const [direct, setDirect] = useState<Result | null>(null);
+  const [saved, setSaved] = useState<boolean | null>(null);
   const submitting = useRef(false);
   const worker = workerUrl();
   const lastFiles = useRef<File[]>([]);
@@ -130,7 +133,10 @@ export function NewJobForm() {
     if (code) localStorage.setItem(INVITE_KEY, code);
     if (worker) {
       try {
-        setDirect(await countOnWorker(files.filter((f) => f.type.startsWith("image/")), prompt, { inviteCode: code }));
+        const result = await countOnWorker(files.filter((f) => f.type.startsWith("image/")), prompt, { inviteCode: code });
+        setDirect(result);
+        // No server keeps worker runs, so the browser does: /history lists them.
+        setSaved(saveRun(localStorage, runFromResult(result)));
       } catch (err) {
         showError(err instanceof WorkerError ? err : { message: (err as Error).message });
       } finally {
@@ -256,6 +262,21 @@ export function NewJobForm() {
           <p className="text-muted-foreground">
             Likely range {direct.interval.low} to {direct.interval.high} ({Math.round(direct.interval.level * 100)}%).
           </p>
+          {saved !== null && (
+            <p className="mt-1 text-muted-foreground" data-testid="direct-saved">
+              {saved ? (
+                <>
+                  Saved to{" "}
+                  <Link href="/history" className="underline underline-offset-4">
+                    your history in this browser
+                  </Link>
+                  .
+                </>
+              ) : (
+                "This browser would not save it to your history (storage is full or blocked)."
+              )}
+            </p>
+          )}
         </div>
       )}
       {busy && worker && (
