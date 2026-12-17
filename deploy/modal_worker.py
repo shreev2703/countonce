@@ -8,7 +8,12 @@ POST JSON to the printed ``web`` URL (CORS-enabled; ``GET /health`` for a ping):
     {"images": ["https://.../a.jpg", ...],      # or "frames_b64": ["<base64 jpeg>", ...]
      "prompt": "red apples", "assoc": "v2"}
 
-and receive the standard ``result.json`` payload (``CountResult.to_dict()``). Weights
+and receive the standard ``result.json`` payload (``CountResult.to_dict()``). Add
+``"frame_boxes": true`` to the request to also get a ``frame_boxes`` key beside it: each kept or
+excluded detection's box on the uploaded photo it came from (see ``frame_boxes_payload``). Without
+the flag the response is exactly ``result.json``. ``"negative_prompts": ["thermos", ...]`` lists
+things not to count: a box better explained by one of them is dropped before the 3D merge, and
+the result's ``negative_prompts`` reports the ones applied. Weights
 (facebook/VGGT-1B, IDEA-Research/grounding-dino-tiny) are cached in a Modal Volume so cold starts
 after the first one do not re-download them. See deploy/MODAL_DEPLOY.md and docs/SELF_HOSTING.md.
 
@@ -73,6 +78,9 @@ MAX_LONG_SIDE_PX = 1568  # larger images are downscaled before reconstruction
 MAX_PIXELS = 100_000_000  # decode-bomb guard, checked before the image is decoded
 MAX_CONCURRENT_JOBS = int(os.environ.get("COUNTONCE_MAX_CONCURRENT", "2"))  # per container
 MAX_CONTAINERS = int(os.environ.get("COUNTONCE_MAX_CONTAINERS", "3"))  # cluster-wide GPU cap
+MAX_EXCLUSIONS = 10  # "do not count" phrases per job (each one is an extra detector pass)
+MAX_EXCLUSION_CHARS = 80
+MAX_OVERLAY_BOXES = 4000  # bounds the optional ``frame_boxes`` response (32 frames x 125 boxes)
 ASSOCS = ("v1", "v2")
 # Bearer token, the same `Authorization: Bearer <key>` scheme the web proxy and the API use:
 # `modal secret create countonce-worker-token WORKER_TOKEN=...` and deploy with
@@ -257,6 +265,161 @@ def check_invite(code: str | None) -> None:
         ) from exc
 
 
+class BoxRecorder:
+    """Pass-through detector wrapper that remembers each detection's box for the photo overlay.
+
+    Every attribute read and write goes to the wrapped detector, so capability flags,
+    ``compile_mode``, ``name``/``version`` and ``config()`` (model versions, cache keys) are the
+    detector's own. Only ``detect`` is intercepted, and it returns the detector's output unchanged,
+    so the count, its range and the 3D merge are exactly what they are without the wrapper.
+
+    The pass for the "do not count" phrases (``negative_caption``) is kept apart: its ids reuse
+    the counted pass's, and its boxes are only used to say which counted-prompt boxes they beat.
+    """
+
+    def __init__(self, inner: Any, negative_caption: str | None = None) -> None:
+        object.__setattr__(self, "_inner", inner)
+        object.__setattr__(self, "_negative_caption", negative_caption)
+        object.__setattr__(self, "seen", {})  # detection id -> (Frame, Detection)
+        object.__setattr__(self, "frames", {})  # frame id -> Frame, every frame the detector saw
+        object.__setattr__(self, "negative", {})  # frame id -> exclusion-phrase detections
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(object.__getattribute__(self, "_inner"), name)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        setattr(self._inner, name, value)
+
+    def detect(self, frames: Any, prompt: str, *args: Any, **kwargs: Any) -> Any:
+        out = self._inner.detect(frames, prompt, *args, **kwargs)
+        by_id = {f.id: f for f in frames}
+        if self._negative_caption is not None and prompt == self._negative_caption:
+            for d in out:
+                self.negative.setdefault(d.frame_id, []).append(d)
+            return out
+        self.frames.update(by_id)
+        for d in out:
+            if d.frame_id in by_id:
+                self.seen[d.id] = (by_id[d.frame_id], d)
+        return out
+
+
+def _photo_index(frame: Any) -> int | None:
+    """Upload position of a frame: ``materialize_inputs`` names files ``0000.jpg``, ``0001.jpg``,
+    and sanitizing / privacy blur keep the stem."""
+    try:
+        return int(Path(frame.original_path or frame.path).stem)
+    except (TypeError, ValueError):
+        return None
+
+
+def _normalized_box(frame: Any, det: Any) -> list[float] | None:
+    """The detection's box as [x0, y0, x1, y1] fractions of the uploaded photo, or None."""
+    import numpy as np
+
+    if det.box_xyxy is not None:
+        x0, y0, x1, y1 = (float(v) for v in det.box_xyxy)
+    elif det.mask is not None and np.any(det.mask):
+        ys, xs = np.nonzero(det.mask)
+        x0, y0, x1, y1 = float(xs.min()), float(ys.min()), float(xs.max() + 1), float(ys.max() + 1)
+    else:
+        return None  # point-only detection: nothing to draw as a box
+    w, h = float(frame.width), float(frame.height)
+    pm = frame.pixel_map
+    if pm is not None:  # working pixels -> the image the user supplied
+        x0, y0 = pm.to_original(x0, y0)
+        x1, y1 = pm.to_original(x1, y1)
+        w, h = float(pm.orig_width), float(pm.orig_height)
+    if w <= 0 or h <= 0:
+        return None
+    box = [
+        min(1.0, max(0.0, x0 / w)),
+        min(1.0, max(0.0, y0 / h)),
+        min(1.0, max(0.0, x1 / w)),
+        min(1.0, max(0.0, y1 / h)),
+    ]
+    if box[2] <= box[0] or box[3] <= box[1]:
+        return None
+    return [round(v, 4) for v in box]
+
+
+def _beaten_by_exclusion(det: Any, recorder: BoxRecorder, margin: float) -> bool:
+    """True when an exclusion-phrase box on the same object outscored ``det`` (the pipeline's own
+    ``suppress_negatives`` rule, re-asked for one box; nothing is recounted)."""
+    from countonce.detect.prompts import suppress_negatives
+
+    negs = recorder.negative.get(det.frame_id)
+    return bool(negs) and not suppress_negatives([det], negs, margin)
+
+
+def frame_boxes_payload(
+    result: Any, recorder: BoxRecorder, *, score_threshold: float = 0.0, margin: float = 0.0
+) -> dict[str, Any]:
+    """Per-photo boxes for the browser overlay, read off a finished run (nothing is recomputed).
+
+    Listed: detections that reached the 3D merge (those in ``detection_status``), and counted-
+    prompt boxes above ``score_threshold`` that a "do not count" phrase beat (status
+    ``excluded``, reason ``matches_exclusion``). Below-threshold and overlap-suppressed boxes never
+    counted, so they are left out. ``kept`` is true when the detection belongs to a counted object,
+    whose index is ``object``; ``status`` is otherwise the merge's own word (new, duplicate,
+    rejected) and ``reason`` says why a rejected one was dropped. ``score`` is the detector's.
+    """
+    owner = {m: inst.id for inst in result.instances for m in inst.members}
+    boxes: list[dict[str, Any]] = []
+    for det_id, (frame, det) in recorder.seen.items():
+        status = result.detection_status.get(det_id)
+        reason = result.reject_reasons.get(det_id)
+        if status is None and det_id not in owner:
+            if det.score < score_threshold or not _beaten_by_exclusion(det, recorder, margin):
+                continue
+            status, reason = "excluded", "matches_exclusion"
+        photo = _photo_index(frame)
+        box = _normalized_box(frame, det)
+        if photo is None or box is None:
+            continue
+        boxes.append(
+            {
+                "id": det_id,
+                "photo": photo,
+                "box": box,
+                "score": round(float(det.score), 3),
+                "kept": det_id in owner,
+                "object": owner.get(det_id),
+                "status": status or "new",
+                "reason": reason,
+            }
+        )
+    boxes.sort(key=lambda b: (b["photo"], b["box"][1], b["box"][0]))
+    photos = sorted({p for f in recorder.frames.values() if (p := _photo_index(f)) is not None})
+    return {
+        "version": 1,
+        "photos_used": photos,
+        "truncated": len(boxes) > MAX_OVERLAY_BOXES,
+        "boxes": boxes[:MAX_OVERLAY_BOXES],
+    }
+
+
+def parse_exclusions(raw: Any) -> list[str]:
+    """The request's ``negative_prompts``: a short list of short phrases, tidied."""
+    from countonce.detect.prompts import clean_exclusions
+
+    if raw is None:
+        return []
+    if not isinstance(raw, list) or not all(isinstance(x, str) for x in raw):
+        raise GuardrailError("bad_payload", "'negative_prompts' must be a list of strings")
+    out = clean_exclusions(raw)
+    if len(out) > MAX_EXCLUSIONS:
+        raise GuardrailError(
+            "too_many_exclusions", f"at most {MAX_EXCLUSIONS} things to not count, got {len(out)}"
+        )
+    long = next((x for x in out if len(x) > MAX_EXCLUSION_CHARS), None)
+    if long is not None:
+        raise GuardrailError(
+            "exclusion_too_long", f"'{long[:24]}...' is over {MAX_EXCLUSION_CHARS} characters"
+        )
+    return out
+
+
 def count_payload(
     payload: Any, authorization: str | None, models: tuple[Any, Any]
 ) -> dict[str, Any]:
@@ -274,6 +437,20 @@ def count_payload(
         raise HTTPException(status_code=422, detail="'prompt' is required")
     if assoc not in ASSOCS:
         raise HTTPException(status_code=422, detail=f"'assoc' must be one of {ASSOCS}")
+    from countonce.detect._grounding import ensure_caption
+    from countonce.detect.prompts import parse_prompt, with_exclusions
+
+    try:
+        negatives = parse_exclusions(payload.get("negative_prompts"))
+        # The same parse the pipeline makes (Config.negative_prompts is on), so the recorder can
+        # tell the exclusion pass apart; "not leaves" alone is a client error, not a crash.
+        parsed = with_exclusions(parse_prompt(prompt.strip()), negatives)
+    except GuardrailError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.to_detail()) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=422, detail={"code": "bad_prompt", "message": str(exc)}
+        ) from exc
     if not _job_slots.acquire(blocking=False):
         raise HTTPException(
             status_code=429,
@@ -297,20 +474,36 @@ def count_payload(
                     status_code=422, detail={"code": "bad_payload", "message": str(exc)}
                 ) from exc
             detector, reconstructor = models
+            want_boxes = payload.get("frame_boxes") is True
+            recorder = None
+            if want_boxes and detector is not None:
+                neg_caption = ensure_caption(parsed.negative_prompt) if parsed.negatives else None
+                recorder = BoxRecorder(detector, neg_caption)
+                detector = recorder
+            config = Config(
+                assoc=assoc,
+                out_dir=root / "out",
+                max_frames=MAX_FRAMES,
+                **upload_privacy_options(),
+            )
             result = run(
                 inputs,
                 prompt.strip(),
-                Config(
-                    assoc=assoc,
-                    out_dir=root / "out",
-                    max_frames=MAX_FRAMES,
-                    **upload_privacy_options(),
-                ),
+                config,
                 detector=detector,
                 reconstructor=reconstructor,
                 export=False,
+                negatives=negatives,
             )
-            return result.to_dict()
+            out = result.to_dict()
+            if recorder is not None:
+                out["frame_boxes"] = frame_boxes_payload(
+                    result,
+                    recorder,
+                    score_threshold=config.score_threshold,
+                    margin=config.negative_margin,
+                )
+            return out
     finally:
         _job_slots.release()
 

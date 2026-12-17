@@ -30,6 +30,11 @@ describe("local run history", () => {
     expect(r.reason.length).toBeGreaterThan(0);
   });
 
+  it("records exactly the exclusions the result says were applied", () => {
+    expect(runFromResult({ ...result, negative_prompts: [] }).exclusions).toEqual([]);
+    expect(runFromResult({ ...result, negative_prompts: ["thermos", "metal bottle"] }).exclusions).toEqual(["thermos", "metal bottle"]);
+  });
+
   it("saves newest first, replaces a re-saved id and caps the list", () => {
     saveRun(localStorage, run("old", 1));
     saveRun(localStorage, run("new", 2));

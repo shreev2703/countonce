@@ -7,14 +7,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { bff } from "@/lib/api/browser";
+import { exclusionProblem, exclusionsDropped, parseExclusions } from "@/lib/exclusions";
 import { runFromResult, saveRun } from "@/lib/local-history";
 import { canSubmit, probeImage, runPreflight, type Check, type FileInfo } from "@/lib/upload/preflight";
 import { clearUploadState, uploadFile } from "@/lib/upload/resumable";
 import type { Result } from "@/lib/schemas/result";
-import { countOnWorker, WorkerError, workerUrl } from "@/lib/worker/client";
+import { countOnWorkerDetailed, WorkerError, workerUrl } from "@/lib/worker/client";
+import type { FrameBoxes } from "@/lib/worker/frame-boxes";
+import { useLeaveGuard } from "@/lib/use-leave-guard";
 import { cn } from "@/lib/utils";
 
 import { CaptureGuide } from "./capture-guide";
+import { DetectionOverlay } from "./detection-overlay";
 import { ExampleBox, type Box } from "./example-box";
 import { UploadLimits } from "./upload-limits";
 
@@ -24,6 +28,7 @@ const ATTEMPT_KEY = "co:new:attempt";
 const INVITE_KEY = "co:invite";
 const INVITE_ONLY = process.env.NEXT_PUBLIC_INVITE_ONLY === "1";
 const INVITE_ERRORS = new Set(["ERR_INVITE_REQUIRED", "ERR_INVITE_INVALID"]);
+const STAY_MESSAGE = "Counting on GPU — stay on this page until finished so your result is saved to History.";
 
 /** The BFF fetcher plus the invite code header, when there is a code. */
 function withInvite(code: string) {
@@ -70,6 +75,10 @@ export function NewJobForm() {
   const [progress, setProgress] = useState<Record<string, number>>({});
   const [direct, setDirect] = useState<Result | null>(null);
   const [saved, setSaved] = useState<boolean | null>(null);
+  // The photos the worker counted (in the order it got them) and its boxes on each, when it sent them.
+  const [overlay, setOverlay] = useState<{ photos: File[]; boxes: FrameBoxes } | null>(null);
+  // What the visitor asked not to count on the last worker run, to compare with what was applied.
+  const [asked, setAsked] = useState<string[]>([]);
   const submitting = useRef(false);
   const worker = workerUrl();
   const lastFiles = useRef<File[]>([]);
@@ -106,7 +115,11 @@ export function NewJobForm() {
       }),
     [files, infos, online],
   );
-  const ready = canSubmit(checks) && prompt.trim().length > 0 && !busy;
+  const exclusions = useMemo(() => parseExclusions(negative), [negative]);
+  const exclusionError = exclusionProblem(exclusions);
+  const ready = canSubmit(checks) && prompt.trim().length > 0 && !exclusionError && !busy;
+  // A worker count lives only in this tab until it is saved to History: leaving loses it.
+  useLeaveGuard(busy && worker !== null, STAY_MESSAGE);
 
   const add = (list: FileList | null) => {
     if (!list) return;
@@ -133,8 +146,11 @@ export function NewJobForm() {
     if (code) localStorage.setItem(INVITE_KEY, code);
     if (worker) {
       try {
-        const result = await countOnWorker(files.filter((f) => f.type.startsWith("image/")), prompt, { inviteCode: code });
+        const photos = files.filter((f) => f.type.startsWith("image/"));
+        const { result, frameBoxes } = await countOnWorkerDetailed(photos, prompt, { inviteCode: code, frameBoxes: true, exclusions });
+        setAsked(exclusions);
         setDirect(result);
+        setOverlay(frameBoxes ? { photos, boxes: frameBoxes } : null);
         // No server keeps worker runs, so the browser does: /history lists them.
         setSaved(saveRun(localStorage, runFromResult(result)));
       } catch (err) {
@@ -153,7 +169,7 @@ export function NewJobForm() {
         postJson(
           {
             prompt: prompt.trim(),
-            negative_prompts: negative.split("\n").map((s) => s.trim()).filter(Boolean),
+            negative_prompts: exclusions,
             options: box ? { example_box: { file: firstImage?.name, ...box } } : {},
           },
           attempt.idempotencyKey,
@@ -223,9 +239,21 @@ export function NewJobForm() {
           <input required value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="e.g. red apples" className="h-11 rounded-md border border-border bg-background px-3 text-base font-normal" data-testid="prompt" />
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium">
-          Do not count (optional, one per line)
-          <textarea value={negative} onChange={(e) => setNegative(e.target.value)} rows={2} placeholder="e.g. green apples" className="rounded-md border border-border bg-background px-3 py-2 text-base font-normal" data-testid="negative" />
+          Do not count (optional, one per line or separated by commas)
+          <textarea
+            value={negative}
+            onChange={(e) => setNegative(e.target.value)}
+            rows={2}
+            placeholder="e.g. thermos, metal bottle"
+            aria-invalid={exclusionError ? true : undefined}
+            aria-describedby="negative-help"
+            className="rounded-md border border-border bg-background px-3 py-2 text-base font-normal"
+            data-testid="negative"
+          />
         </label>
+        <p id="negative-help" className={cn("-mt-1 text-sm", exclusionError ? "text-status-rejected" : "text-muted-foreground")} data-testid="negative-help">
+          {exclusionError ?? "Look-alikes to leave out. A box that looks more like one of these is not counted."}
+        </p>
         {previewUrl && (
           <div>
             <p className="text-sm font-medium">Show one example (optional)</p>
@@ -265,6 +293,16 @@ export function NewJobForm() {
           <p className="text-muted-foreground">
             Likely range {direct.interval.low} to {direct.interval.high} ({Math.round(direct.interval.level * 100)}%).
           </p>
+          {direct.negative_prompts.length > 0 && (
+            <p className="text-muted-foreground" data-testid="direct-exclusions">
+              Not counting: {direct.negative_prompts.join(", ")}.
+            </p>
+          )}
+          {exclusionsDropped(asked, direct.negative_prompts) && (
+            <p className="mt-1 text-status-duplicate" data-testid="direct-exclusions-ignored">
+              Your &ldquo;Do not count&rdquo; list was not applied by this worker, so look-alikes may be included in the count.
+            </p>
+          )}
           {saved !== null && (
             <p className="mt-1 text-muted-foreground" data-testid="direct-saved">
               {saved ? (
@@ -282,9 +320,11 @@ export function NewJobForm() {
           )}
         </div>
       )}
+      {direct && overlay && <DetectionOverlay photos={overlay.photos} frameBoxes={overlay.boxes} exclusions={direct.negative_prompts} />}
       {busy && worker && (
-        <div role="status" className="text-sm" data-testid="worker-progress">
-          Counting on the GPU worker. A cold start can take a few minutes…
+        <div role="status" className="rounded-md border border-status-duplicate p-3 text-sm" data-testid="worker-progress">
+          <p className="font-medium">{STAY_MESSAGE}</p>
+          <p className="text-muted-foreground">A cold start can take a few minutes. Leaving or reloading now loses this count.</p>
         </div>
       )}
       {busy && !worker && (

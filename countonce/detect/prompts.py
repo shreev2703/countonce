@@ -73,6 +73,34 @@ def parse_prompt(text: str) -> ParsedPrompt:
     return ParsedPrompt(positives, negatives, raw)
 
 
+def clean_exclusions(phrases: Sequence[str]) -> list[str]:
+    """Tidy a user's "do not count" list: trim, collapse spaces, drop blanks and repeats."""
+    out: list[str] = []
+    seen: set[str] = set()
+    for p in phrases:
+        t = " ".join(str(p).split()).strip(" .,;")
+        if t and t.casefold() not in seen:
+            seen.add(t.casefold())
+            out.append(t)
+    return out
+
+
+def with_exclusions(parsed: ParsedPrompt, exclusions: Sequence[str]) -> ParsedPrompt:
+    """Add explicit exclusion phrases (a form's "do not count" list) to a parsed prompt.
+
+    They join any negatives already written in the prompt ("apples, not leaves") and go through
+    the same suppression. A phrase equal to a positive one is skipped: it would suppress every
+    box. An exemplar-only prompt (no positive phrase) is returned unchanged.
+    """
+    if not parsed.positives:
+        return parsed
+    taken = {p.casefold() for p in (*parsed.positives, *parsed.negatives)}
+    extra = [e for e in clean_exclusions(exclusions) if e.casefold() not in taken]
+    if not extra:
+        return parsed
+    return ParsedPrompt(list(parsed.positives), [*parsed.negatives, *extra], parsed.raw)
+
+
 def _iou(a: np.ndarray, b: np.ndarray) -> float:
     iw = min(a[2], b[2]) - max(a[0], b[0])
     ih = min(a[3], b[3]) - max(a[1], b[1])

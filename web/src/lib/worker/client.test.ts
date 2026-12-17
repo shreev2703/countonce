@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   countOnWorker,
+  countOnWorkerDetailed,
   fileToBase64,
   WORKER_MAX_IMAGES,
   WORKER_MAX_IMAGE_BYTES,
@@ -30,6 +31,39 @@ describe("workerUrl", () => {
 });
 
 describe("countOnWorker", () => {
+  it("sends the Do not count list as negative_prompts", async () => {
+    const f = reply(200, { ...fixture, negative_prompts: ["thermos", "tumbler"] });
+    const r = await countOnWorkerDetailed(files, "bottles", { url: URL_, fetchImpl: f as unknown as typeof fetch, exclusions: ["thermos", "tumbler"] });
+    const [, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(init.body as string).negative_prompts).toEqual(["thermos", "tumbler"]);
+    expect(r.result.negative_prompts).toEqual(["thermos", "tumbler"]);
+  });
+
+  it("asks for frame boxes only when told to, and keeps them out of the strict result", async () => {
+    const boxes = {
+      version: 1,
+      photos_used: [0, 1],
+      truncated: false,
+      boxes: [{ id: "0:0", photo: 0, box: [0.1, 0.2, 0.3, 0.4], kept: true, object: 0, status: "new", reason: null }],
+    };
+    const f = reply(200, { ...fixture, frame_boxes: boxes });
+    const r = await countOnWorkerDetailed(files, "apples", { url: URL_, fetchImpl: f as unknown as typeof fetch, frameBoxes: true });
+    expect(r.result.count).toBe(fixture.count);
+    expect(r.frameBoxes?.boxes[0]?.box).toEqual([0.1, 0.2, 0.3, 0.4]);
+    const [, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(init.body as string).frame_boxes).toBe(true);
+
+    expect(JSON.parse(init.body as string).negative_prompts).toBeUndefined(); // none given: not sent
+
+    // An older worker sends no boxes; a malformed overlay is dropped without failing the count.
+    for (const extra of [{}, { frame_boxes: { version: 1, boxes: [{ photo: 0, box: [2, 0, 1, 1] }] } }]) {
+      const g = reply(200, { ...fixture, ...extra });
+      const out = await countOnWorkerDetailed(files, "apples", { url: URL_, fetchImpl: g as unknown as typeof fetch, frameBoxes: true });
+      expect(out.result.count).toBe(fixture.count);
+      expect(out.frameBoxes).toBeNull();
+    }
+  });
+
   it("posts base64 frames as JSON and parses the result", async () => {
     const f = reply(200, fixture);
     const r = await countOnWorker(files, " apples ", { url: URL_, fetchImpl: f as unknown as typeof fetch, token: "t" });

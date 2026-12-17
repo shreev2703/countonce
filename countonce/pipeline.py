@@ -28,6 +28,7 @@ from countonce.detect.prompts import (
     detect_with_negatives,
     negatives_supported,
     parse_prompt,
+    with_exclusions,
 )
 from countonce.errors import ErrorCode, MediaError, MovingSceneError
 from countonce.explain import build_camera_records, build_detection_records
@@ -543,11 +544,16 @@ def run(
     reconstructor: Reconstructor | None = None,
     export: bool = True,
     privacy_detector: PrivacyRegionDetector | None = None,
+    negatives: Sequence[str] = (),
 ) -> CountResult:
     """Count distinct instances of ``prompt`` in the images/video at ``inputs``.
 
     ``detector`` / ``reconstructor`` override the config-selected backends (tests, notebooks);
     ``privacy_detector`` likewise overrides the model-file detector used when ``privacy_blur``.
+    ``negatives`` are explicit "do not count" phrases: they join any written in the prompt and a
+    box better explained by one of them is dropped before the 3D merge. The phrases actually
+    applied are reported in ``CountResult.negative_prompts`` (empty when the detector cannot
+    score phrases; a ``negative_prompts_ignored`` warning says so).
     With tracing active (a worker trace, or ``config.tracing``) the stages become spans.
     """
     cfg = tracing.TracingConfig.from_dict(config.tracing)
@@ -555,7 +561,15 @@ def run(
         marks = _Marks(time.perf_counter())
         try:
             return _run(
-                inputs, prompt, config, marks, detector, reconstructor, export, privacy_detector
+                inputs,
+                prompt,
+                config,
+                marks,
+                detector,
+                reconstructor,
+                export,
+                privacy_detector,
+                negatives,
             )
         except BaseException as exc:
             marks.fail(exc)
@@ -571,6 +585,7 @@ def _run(
     reconstructor: Reconstructor | None,
     export: bool,
     privacy_detector: PrivacyRegionDetector | None,
+    negatives: Sequence[str] = (),
 ) -> CountResult:
     check_query(prompt, config)
     if config.assoc not in ("v1", "v2", "v3", "v4", "v6", "sync", "cdog", "learned"):
@@ -660,6 +675,7 @@ def _run(
         parsed = parse_prompt(prompt)
     else:
         parsed = ParsedPrompt([prompt], [], prompt)
+    parsed = with_exclusions(parsed, negatives)
     neg_warnings: list[dict[str, str]] = []
     use_negatives = parsed.has_negatives
     if use_negatives and not negatives_supported(base_det):
@@ -823,6 +839,7 @@ def _run(
     )
     result = CountResult(
         prompt=prompt,
+        negative_prompts=list(parsed.negatives) if use_negatives else [],
         count=count,
         interval=interval,
         confidence_method="sensitivity",

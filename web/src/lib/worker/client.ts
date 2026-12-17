@@ -5,6 +5,8 @@
  */
 import { parseResult, type Result } from "@/lib/schemas/result";
 
+import { parseFrameBoxes, type FrameBoxes } from "./frame-boxes";
+
 /** The worker's own limits (deploy/modal_worker.py). */
 export const WORKER_MAX_IMAGES = 32; // hard per-job frame cap (MAX_FRAMES)
 export const WORKER_MIN_IMAGES = 2;
@@ -68,6 +70,16 @@ export interface CountOptions {
   timeoutMs?: number;
   /** Downscale photos in the browser first (default true). Tests turn it off. */
   shrink?: boolean;
+  /** Ask for per-photo detection boxes (`frame_boxes`); a worker without them simply omits them. */
+  frameBoxes?: boolean;
+  /** "Do not count" phrases, sent as `negative_prompts`; the result's `negative_prompts` says which applied. */
+  exclusions?: string[];
+}
+
+export interface WorkerCount {
+  result: Result;
+  /** Per-photo boxes, or null when not asked for, not sent, or unreadable. */
+  frameBoxes: FrameBoxes | null;
 }
 
 /**
@@ -118,6 +130,11 @@ function detailOf(body: unknown, fallback: string): string {
 
 /** Send photos to the worker and return the parsed result. Throws `WorkerError` with a plain-language message. */
 export async function countOnWorker(files: Blob[], prompt: string, opts: CountOptions = {}): Promise<Result> {
+  return (await countOnWorkerDetailed(files, prompt, opts)).result;
+}
+
+/** As `countOnWorker`, plus the optional per-photo detection boxes when `opts.frameBoxes` is set. */
+export async function countOnWorkerDetailed(files: Blob[], prompt: string, opts: CountOptions = {}): Promise<WorkerCount> {
   const base = opts.url === undefined ? workerUrl() : opts.url;
   if (!base) throw new WorkerError("not_configured", "The GPU worker is not configured.", "Set NEXT_PUBLIC_WORKER_URL and redeploy.");
   if (files.length < WORKER_MIN_IMAGES || files.length > WORKER_MAX_IMAGES) {
@@ -143,7 +160,13 @@ export async function countOnWorker(files: Blob[], prompt: string, opts: CountOp
     );
   }
   const frames = await Promise.all(prepared.map(fileToBase64));
-  const payloadJson = JSON.stringify({ frames_b64: frames, prompt: prompt.trim(), assoc: opts.assoc ?? "v2" });
+  const payloadJson = JSON.stringify({
+    frames_b64: frames,
+    prompt: prompt.trim(),
+    assoc: opts.assoc ?? "v2",
+    ...(opts.frameBoxes ? { frame_boxes: true } : {}),
+    ...(opts.exclusions?.length ? { negative_prompts: opts.exclusions } : {}),
+  });
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (opts.token) headers.authorization = `Bearer ${opts.token}`;
   if (opts.inviteCode?.trim()) headers["x-invite-code"] = opts.inviteCode.trim();
@@ -188,9 +211,14 @@ export async function countOnWorker(files: Blob[], prompt: string, opts: CountOp
   if (!res.ok) {
     throw new WorkerError("server", `The worker failed (HTTP ${res.status}).`, "Try again in a minute.");
   }
+  // `frame_boxes` sits beside the result.json fields; the strict result schema must not see it.
+  const obj = body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : null;
+  const { frame_boxes: rawBoxes, ...resultBody } = obj ?? {};
+  let result: Result;
   try {
-    return parseResult(body);
+    result = parseResult(obj ? resultBody : body);
   } catch {
     throw new WorkerError("bad_response", "The worker returned an unexpected result.", "The frontend and worker versions may differ.");
   }
+  return { result, frameBoxes: opts.frameBoxes ? parseFrameBoxes(rawBoxes) : null };
 }
