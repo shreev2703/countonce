@@ -13,7 +13,7 @@ test("home renders and has no serious accessibility violations", async ({ page }
 
 test("landing has the proof stage, method strip, the stack section and no Fuji numbers", async ({ page }) => {
   await page.goto("/");
-  for (const name of ["Circle each apple once, across every photo.", "Pick any apple. See every photo that saw it.", "Three steps, every one checkable", "Bring CountOnce to your stack"]) {
+  for (const name of ["Circle each object once, across every photo.", "Pick any object. See every photo that saw it.", "Three steps, every one checkable", "Bring CountOnce to your stack"]) {
     await expect(page.getByRole("heading", { name })).toBeVisible();
   }
   // The audience strip is gone.

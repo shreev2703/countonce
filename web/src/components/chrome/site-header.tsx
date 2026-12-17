@@ -2,8 +2,9 @@
 
 /**
  * The floating header, anchored left: `[mark] CountOnce` (the Home link) and the page links, then
- * the account control (Sign in, or the signed-in user and Sign out; see `AuthNav`), GitHub (only
- * while the repository is public), LinkedIn and Try demo on the right. The account control stays
+ * the account control (Sign in, or a compact avatar-and-first-name trigger whose panel holds the
+ * account links; see `AuthNav`), GitHub (only while the repository is public), LinkedIn and the
+ * primary action on the right: Try demo, or New count once signed in. The account control stays
  * in the bar at every width; below `lg` the other links fold behind a Menu button.
  *
  * It reads the section under it. Over a dark opener (the home film, a page's dark intro: any
@@ -20,7 +21,7 @@ import { useEffect, useRef, useState } from "react";
 import { LINKEDIN_URL, REPO_URL, repoPublic, TRY_DEMO } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-import { AuthNav } from "./auth-nav";
+import { AuthNav, useMe } from "./auth-nav";
 import { BrandMark } from "./brand-mark";
 
 export const NAV = [
@@ -61,6 +62,9 @@ export function SiteHeader({ auth = true, base = "light", start }: { auth?: bool
   // The menu belongs to the page it was opened on, so it closes on navigation without an effect.
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === path;
+  // The primary action: Try demo for visitors, New count for a signed-in user.
+  const me = useMe(auth);
+  const cta = auth && me.data?.signedIn ? { href: "/new", label: "New count" } : { href: TRY_DEMO, label: "Try demo" };
 
   useEffect(() => {
     let lastY = window.scrollY;
@@ -137,8 +141,8 @@ export function SiteHeader({ auth = true, base = "light", start }: { auth?: bool
           <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer" className="site-nav-link max-lg:hidden">
             LinkedIn
           </a>
-          <Link href={TRY_DEMO} className="site-nav-link site-nav-cta max-lg:hidden">
-            Try demo
+          <Link href={cta.href} className="site-nav-link site-nav-cta max-lg:hidden">
+            {cta.label}
           </Link>
           <button
             type="button"
@@ -162,8 +166,8 @@ export function SiteHeader({ auth = true, base = "light", start }: { auth?: bool
           <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
             LinkedIn
           </a>
-          <Link href={TRY_DEMO} className="site-nav-cta">
-            Try demo
+          <Link href={cta.href} className="site-nav-cta">
+            {cta.label}
           </Link>
         </nav>
       )}

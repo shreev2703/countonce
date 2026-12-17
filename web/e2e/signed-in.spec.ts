@@ -21,7 +21,9 @@ test("signed-out visitors are sent to sign-in and back after the test sign-in", 
   await page.getByRole("button", { name: "Sign in as test user" }).click();
   await expect(page).toHaveURL(/\/new$/);
   await expect(page.getByRole("heading", { level: 1, name: "New count" })).toBeVisible();
-  await page.getByRole("button", { name: "Sign out" }).click();
+  // Sign out lives in the account panel behind the avatar trigger.
+  await page.getByTestId("nav-account").click();
+  await page.getByTestId("account-panel").getByRole("button", { name: /^Sign out/ }).click();
   await page.goto("/history");
   await expect(page).toHaveURL(/\/signin/);
 });

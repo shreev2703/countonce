@@ -59,10 +59,10 @@ describe("damp", () => {
 
 describe("telemetry", () => {
   it("gives one plain idea-level line per beat: no run, no counts, no frame counter", () => {
-    expect(telemetry(0.1)).toEqual({ label: "01 Capture", main: "A ring of photos around one tree", delta: null });
-    expect(telemetry(0.3)).toEqual({ label: "02 Detect", main: "Photos overlap · same apples seen again", delta: null });
+    expect(telemetry(0.1)).toEqual({ label: "01 Capture", main: "A ring of photos around one scene", delta: null });
+    expect(telemetry(0.3)).toEqual({ label: "02 Detect", main: "Photos overlap · same objects seen again", delta: null });
     expect(telemetry(0.6)).toEqual({ label: "03 Merge", main: "Overlaps merged · counted once", delta: null });
-    expect(telemetry(0.9)).toEqual({ label: "04 Explore", main: "Each apple counted once", delta: null });
+    expect(telemetry(0.9)).toEqual({ label: "04 Explore", main: "Each object counted once", delta: null });
     for (let p = 0; p <= 1; p += 0.01) {
       const { label, main } = telemetry(p);
       expect(`${label} ${main}`).not.toMatch(/\b(12|27|145|156|162|171|178|179)\b|real|\brun\b|fruitnerf|frame|sighting|unique|\bviews?\b|\bV\d/i);

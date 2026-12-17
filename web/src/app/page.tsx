@@ -87,10 +87,12 @@ export default function Home() {
 
         <div className="mx-auto max-w-[80rem] px-5 sm:px-8">
           <section id="sheet" aria-labelledby="sheet-title" className="pb-24 pt-4 sm:pb-32">
-            <Opener id="sheet-title" index="01 / The real run · FruitNeRF tree 1" title="Circle each apple once, across every photo.">
-              The tree was shot from {stage.counts.photos} positions, so most apples turn up in several frames. Add up the
-              per-photo counts and you get {stage.counts.sum}; a person counted {stage.counts.hand ?? "n/a"} by hand. CountOnce
-              works out which sightings are the same apple and counts each one once.
+            <Opener id="sheet-title" index="01 / Example run · FruitNeRF tree 1 (apples)" title="Circle each object once, across every photo.">
+              Name whatever you want counted, from apples on a tree to boxes on a shelf, and CountOnce works out which sightings
+              across your photos are the same object, so each one is counted once. For example, on FruitNeRF tree 1 the tree
+              was shot from {stage.counts.photos} positions, so most apples turn up in several frames. Add up the per-photo counts
+              and you get {stage.counts.sum}. CountOnce counts {stage.counts.unique}; a person counted {stage.counts.hand ?? "n/a"} by
+              hand.
             </Opener>
             <figure className="mt-10 sm:mt-12">
               <ContactSheet stage={stage} />
@@ -126,10 +128,11 @@ export default function Home() {
                 <div className="method-art p-3">
                   <CapturePlan stage={stage} />
                 </div>
-                <h3 className="subhead">Take a handful of photos</h3>
+                <h3 className="subhead">Name it, then take a handful of photos</h3>
                 <p>
-                  Walk around and shoot from different sides. Above: the {stage.counts.photos} positions the demo tree was shot from,
-                  around its {stage.counts.unique} counted apples. Three to ten photos is the range we have measured.
+                  Type what to count, or draw a box around one example, then walk around and shoot from different sides. Above: the{" "}
+                  {stage.counts.photos} positions the example tree was shot from, around its {stage.counts.unique} counted apples.
+                  Three to ten photos is the range we have measured.
                 </p>
               </li>
               <li className="method-step">
@@ -177,10 +180,11 @@ export default function Home() {
                     </div>
                   )}
                 </div>
-                <h3 className="subhead">Keep the proof</h3>
+                <h3 className="subhead">Review it, keep what counts</h3>
                 <p>
-                  Every merge keeps the pixels it came from and how closely its sightlines met; every refusal keeps its reason.
-                  Open any apple in the workbench and check it yourself.
+                  Every merge keeps the pixels it came from and how closely its sightlines met; every refusal keeps its reason. On
+                  your own run you go through the detections, mark any that is not one, tap in any it missed, and keep the count you
+                  agree with. Open any object from the example run in the workbench and check it yourself.
                 </p>
               </li>
             </ol>
@@ -193,7 +197,7 @@ export default function Home() {
             </Opener>
 
             <div className="stack-run mt-12" data-testid="verified-run">
-              <p className="section-index !mb-0">Verified real run · FruitNeRF tree 1</p>
+              <p className="section-index !mb-0">Verified example run · FruitNeRF tree 1 (apples)</p>
               <p className="stack-run-line tabular">
                 {stage.counts.photos} photos <span aria-hidden>·</span> {stage.counts.sightings} sightings{" "}
                 <span aria-hidden>→</span> {stage.counts.unique} unique

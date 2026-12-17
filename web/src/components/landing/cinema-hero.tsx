@@ -192,10 +192,10 @@ export function beatState(i: number, p: number): { opacity: number; y: number } 
  * describes the idea only: no run, no photo or sighting counts, no frame numbers.
  */
 export function telemetry(p: number): { label: string; main: string; delta: string | null } {
-  if (p < 0.25) return { label: "01 Capture", main: "A ring of photos around one tree", delta: null };
-  if (p < 0.5) return { label: "02 Detect", main: "Photos overlap · same apples seen again", delta: null };
+  if (p < 0.25) return { label: "01 Capture", main: "A ring of photos around one scene", delta: null };
+  if (p < 0.5) return { label: "02 Detect", main: "Photos overlap · same objects seen again", delta: null };
   if (p < 0.75) return { label: "03 Merge", main: "Overlaps merged · counted once", delta: null };
-  return { label: "04 Explore", main: "Each apple counted once", delta: null };
+  return { label: "04 Explore", main: "Each object counted once", delta: null };
 }
 
 /** Reticle choreography at progress `p`. */
@@ -325,7 +325,6 @@ export function CinemaHero({ stageHref }: { stageHref: string }) {
       cache: new Map<string, string>(),
     }));
     const beats = Array.from(copy.current?.querySelectorAll<HTMLElement>("[data-beat]") ?? []);
-    const rLabel = readout.current?.querySelector<HTMLElement>("[data-label]");
     const rMain = readout.current?.querySelector<HTMLElement>("[data-main]");
     const rDelta = readout.current?.querySelector<HTMLElement>("[data-delta]");
     const write = (node: HTMLElement, cache: Map<string, string>, key: string, prop: "transform" | "opacity" | "visibility", value: string) => {
@@ -570,7 +569,6 @@ export function CinemaHero({ stageHref }: { stageHref: string }) {
         b.inert = opacity < 0.5;
       });
       const t = telemetry(p);
-      text(rLabel, t.label);
       text(rMain, t.main);
       if (rDelta) {
         text(rDelta, t.delta ?? "");
@@ -776,14 +774,14 @@ export function CinemaHero({ stageHref }: { stageHref: string }) {
             ))}
           </div>
 
-          {/* Labelled as what it is: the film is an illustration, so the readout narrates the idea. */}
+          {/* Labelled as what it is: the film is an illustration, so the readout narrates the idea. The
+              step number lives in the copy and the chips, so the readout does not repeat it. */}
           <div ref={readout} className="cinema-readout" data-testid="hero-telemetry" data-nav-text aria-hidden>
             <span className="cinema-readout-label">
+              <span className="cinema-readout-rule" />
               <span className="cinema-readout-src" data-testid="hero-film-label">
                 Concept illustration
               </span>
-              <span className="cinema-readout-sep" />
-              <span data-label>01 Capture</span>
             </span>
             <span className="cinema-readout-main tabular">
               <span data-main>{telemetry(0).main}</span>
@@ -799,18 +797,18 @@ export function CinemaHero({ stageHref }: { stageHref: string }) {
                 </p>
                 <h1 className="cinema-display">Count it once.</h1>
                 <p className="cinema-lede">
-                  Walk around anything and take a few photos. CountOnce rebuilds the scene in 3D, works out which sightings are the
-                  same object, and keeps the proof for every merge.
+                  Name any object, walk around it and take a few photos. CountOnce rebuilds the scene in 3D, works out which
+                  sightings are the same object, and keeps the proof for every merge.
                 </p>
               </div>
               <div data-beat={1} data-nav-text className="cinema-beat" inert>
                 <p className="cinema-eyebrow">
                   <span className="tabular">02</span> Detect
                 </p>
-                <h2 className="cinema-title">Every photo sees the same apple again.</h2>
+                <h2 className="cinema-title">Every photo sees the same object again.</h2>
                 <p className="cinema-lede">
-                  Neighbouring shots overlap, so the same apple turns up in several photos. Add up the per-photo counts and every
-                  repeat is counted twice.
+                  Neighbouring shots overlap, so the same object (here, an apple) turns up in several photos. Add up the per-photo
+                  counts and every repeat is counted twice.
                 </p>
               </div>
               <div data-beat={2} data-nav-text className="cinema-beat" inert>
@@ -829,8 +827,8 @@ export function CinemaHero({ stageHref }: { stageHref: string }) {
                 </p>
                 <h2 className="cinema-title">Each object, counted once.</h2>
                 <p className="cinema-lede">
-                  That is the idea. Further down is what the pipeline itself produces: the 3D proof behind every merge, and where
-                  this research prototype still under-counts.
+                  That is the idea, for whatever you name, and you review the detections and keep the ones you want. Further down is
+                  a real example run: the 3D proof behind every merge, and where this research prototype still under-counts.
                 </p>
                 <a href={stageHref} className="cinema-cta" data-testid="hero-cta">
                   Try the 3D demo

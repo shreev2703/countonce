@@ -55,7 +55,7 @@ for (const vp of VIEWPORTS) {
         page.locator("[data-beat]").evaluateAll((els) => els.filter((e) => getComputedStyle(e).visibility === "visible" && Number(getComputedStyle(e).opacity) > 0.01).map((e) => e.getAttribute("data-beat")));
       const telemetry = page.getByTestId("hero-telemetry");
       // The readout walks the idea in plain words, with no run named and no run's numbers.
-      for (const [f, beat, readout] of [[0.375, "1", "same apples seen again"], [0.625, "2", "counted once"], [1, "3", "Each apple counted once"]] as const) {
+      for (const [f, beat, readout] of [[0.375, "1", "same objects seen again"], [0.625, "2", "counted once"], [1, "3", "Each object counted once"]] as const) {
         await scrollHero(page, f);
         await expect(page.locator(`[data-beat="${beat}"]`)).toBeVisible();
         await expect.poll(shown).toEqual([beat]);

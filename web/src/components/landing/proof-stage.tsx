@@ -8,7 +8,7 @@
  * Simulation, four chapters on a slow establishing orbit:
  *   01 Capture      the ring of camera positions lights up
  *   02 Detect       every photo's sightings float in 3D (the raw count)
- *   03 Triangulate  one merged apple: only its two photos open, their sightlines meet, the crop card
+ *   03 Triangulate  one merged object: only its two photos open, their sightlines meet, the crop card
  *                   shows the pixels and the mean error
  *   04 Verify       the refused candidate's sightline misses (coral), then the sightings collapse
  *                   into objects and the counter locks at the run's count
@@ -20,6 +20,8 @@
  * 01 to 04, each chapter given an equal stretch of scroll and a small dead zone at its edges, and the
  * page scrolls on past it after 04. Nothing captures the wheel: the runway is plain page height.
  * There a chapter click glides the page to that chapter's stretch, and "Skip" glides past the stage.
+ * Under the chapter steps a track fills continuously with the scroll (each step owns a quarter of
+ * it), and a "Step n of 4 · Scroll to advance" line with a scroll cue says that scrolling drives it.
  * Elsewhere (phones, short windows) the stage is an ordinary block: the tour advances
  * as it crosses the viewport, and a chapter click holds until the visitor scrolls into another
  * chapter's band. "Try it now" hands the scene over at once. The active chapter's sightlines and
@@ -180,6 +182,9 @@ export function ProofStage({
    */
   const glide = useRef<{ chapter: number } | null>(null);
 
+  /** The track under the chapter steps: written straight to the DOM, so scrolling costs no render. */
+  const setTrack = useCallback((p: number) => runway.current?.style.setProperty("--tour-p", p.toFixed(4)), []);
+
   // The tour follows the scroll until "Try it now".
   useEffect(() => {
     if (live) return;
@@ -188,7 +193,7 @@ export function ProofStage({
       raf = 0;
       if (pinned) {
         const p = progressNow();
-        runway.current?.style.setProperty("--runway-p", p.toFixed(4));
+        setTrack(p);
         const g = glide.current;
         if (g) {
           if (chapterAt(p) !== g.chapter) return;
@@ -197,11 +202,13 @@ export function ProofStage({
         setChapter((c) => chapterWithDwell(p, c));
         return;
       }
-      const band = bandNow();
+      const p = progressNow();
+      const band = chapterAt(p);
       if (heldIn.current !== null) {
         if (band === heldIn.current) return;
         heldIn.current = null;
       }
+      setTrack(p);
       setChapter((c) => (c === band ? c : band));
     };
     const onScroll = () => {
@@ -215,7 +222,7 @@ export function ProofStage({
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, [live, pinned, bandNow, progressNow]);
+  }, [live, pinned, progressNow, setTrack]);
 
   // Each chapter's merge state: sightings apart, then collapsing into objects once the refused
   // sightline has been seen in Verify.
@@ -250,6 +257,7 @@ export function ProofStage({
       return;
     }
     heldIn.current = bandNow();
+    setTrack((c + 0.5) / CHAPTERS.length);
     setChapter(c);
   };
 
@@ -316,8 +324,8 @@ export function ProofStage({
   const locked = rolling === data.counts.unique;
   const caption = [
     `${data.counts.photos} photos, taken along one arc around the tree`,
-    `${data.counts.sightings} raw sightings: every photo's apples, placed in 3D`,
-    proof ? `Object ${objectLabel(proof.id)}: ${proof.views.length} photos, sightlines meet at ${proof.meanErrorPx?.toFixed(1) ?? "n/a"} px` : "One apple, two photos",
+    `${data.counts.sightings} raw sightings: every photo's detections, placed in 3D`,
+    proof ? `Object ${objectLabel(proof.id)}: ${proof.views.length} photos, sightlines meet at ${proof.meanErrorPx?.toFixed(1) ?? "n/a"} px` : "One object, two photos",
     proof?.refusals[0] ? `A candidate from photo ${proof.refusals[0].otherView + 1} misses by ${proof.refusals[0].reprojectionPx.toFixed(0)} px: refused` : "Refused matches are kept with their reason",
   ];
 
@@ -329,14 +337,14 @@ export function ProofStage({
             <header className="stage-head">
               <p className="stage-eyebrow">
                 <span aria-hidden className="size-1.5 rounded-full bg-emerald" />
-                Real pipeline output · FruitNeRF tree 1
+                Real pipeline output · Example: FruitNeRF tree 1 (apples)
               </p>
               <h2 id={`${id}-title`} className="stage-title">
-                Pick any apple. See every photo that saw it.
+                Pick any object. See every photo that saw it.
               </h2>
               <p className="stage-lede">
-                The real reconstruction, its {data.counts.photos} camera positions on a ring around it. Watch one apple get counted
-                once, then take the controls.
+                The same steps run on whatever you ask it to count. Here, the real reconstruction of an apple tree and its{" "}
+                {data.counts.photos} camera positions: watch one apple get counted once, then take the controls.
               </p>
             </header>
           )}
@@ -400,28 +408,41 @@ export function ProofStage({
             {/* Tour: chapter steps and what this chapter shows. */}
             {!live && (
               <div className="stage-tour">
-                <ol
-                  className="stage-chapters"
-                  aria-label="Simulation chapters"
-                  data-testid="stage-chapters"
-                  style={{ "--stage-step": shown / (CHAPTERS.length - 1) } as CSSProperties}
-                >
-                  {CHAPTERS.map((c, i) => (
-                    <li key={c}>
-                      <button
-                        type="button"
-                        data-testid={`stage-chapter-${i + 1}`}
-                        aria-current={shown === i ? "step" : undefined}
-                        data-done={i < shown ? "true" : undefined}
-                        onClick={() => pickChapter(i)}
-                        className="stage-chapter"
-                      >
-                        <span className="tabular">0{i + 1}</span>
-                        <span>{c}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ol>
+                <div className="stage-steps">
+                  <ol
+                    className="stage-chapters"
+                    aria-label="Simulation chapters"
+                    data-testid="stage-chapters"
+                    style={{ "--stage-step": shown / (CHAPTERS.length - 1) } as CSSProperties}
+                  >
+                    {CHAPTERS.map((c, i) => (
+                      <li key={c}>
+                        <button
+                          type="button"
+                          data-testid={`stage-chapter-${i + 1}`}
+                          aria-current={shown === i ? "step" : undefined}
+                          data-done={i < shown ? "true" : undefined}
+                          onClick={() => pickChapter(i)}
+                          className="stage-chapter"
+                        >
+                          <span className="tabular">0{i + 1}</span>
+                          <span>{c}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                  <div className="stage-track" aria-hidden data-testid="stage-track">
+                    <span className="stage-track-fill" />
+                  </div>
+                  <p className="stage-hint" data-testid="stage-hint">
+                    <span className="tabular">
+                      Step {shown + 1} of {CHAPTERS.length}
+                    </span>
+                    <span aria-hidden className="stage-hint-dot" />
+                    <span>{shown < CHAPTERS.length - 1 ? "Scroll to advance" : "Scroll to continue"}</span>
+                    <span aria-hidden className="stage-hint-cue" />
+                  </p>
+                </div>
                 <p key={shown} className="stage-caption" aria-live="polite" data-testid="stage-caption">
                   <span className="stage-caption-step tabular">0{shown + 1}</span>
                   {chapterText?.[shown] ?? caption[shown]}
@@ -544,7 +565,7 @@ export function ProofStage({
               </>
             ) : (
               <p className="mt-2 text-sm leading-relaxed text-ink-2">
-                {live ? "Pick an apple in the scene, or one of the examples below it." : "The crops behind one merged apple appear here as the tour reaches it."}
+                {live ? "Pick an object in the scene, or one of the examples below it." : "The crops behind one merged object appear here as the tour reaches it."}
               </p>
             )}
             <dl className="stage-facts">
@@ -577,7 +598,7 @@ export function ProofStage({
             Open full workbench
           </Link>
           <p className="text-xs text-ink-2 sm:ml-auto">
-            {live ? "Drag to orbit · click an apple" : pinned ? "Scroll to step through · guided simulation of the real run" : "Guided simulation of the real run"}
+            {live ? "Drag to orbit · click an object" : pinned ? "Scroll to step through · guided simulation of the real run" : "Guided simulation of the real run"}
           </p>
           {pinned && (
             <button type="button" onClick={skip} className="stage-link stage-skip" data-testid="stage-skip" aria-label="Skip past the 3D stage">
