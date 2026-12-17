@@ -41,6 +41,21 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
         { status: 401 },
       );
     }
+    if (!s.apiKey) {
+      // Signed in, but this deployment has no CountOnce API account to act as (worker-only). Not a
+      // 401: that would send the browser back to /signin in a loop.
+      return NextResponse.json(
+        {
+          error: {
+            code: "ERR_NO_API_ACCOUNT",
+            message: "This deployment counts on a GPU worker directly and keeps no server-side history",
+            tip: null,
+            retryable: false,
+          },
+        },
+        { status: 403 },
+      );
+    }
     headers.set("authorization", `Bearer ${s.apiKey}`);
   }
   const hasBody = req.method !== "GET" && req.method !== "HEAD";

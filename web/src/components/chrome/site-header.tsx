@@ -2,7 +2,9 @@
 
 /**
  * The floating header, anchored left: `[mark] CountOnce` (the Home link) and the page links, then
- * GitHub (only while the repository is public), LinkedIn and Try demo on the right. Below `lg` the links fold behind a Menu button.
+ * the account control (Sign in, or the signed-in user and Sign out; see `AuthNav`), GitHub (only
+ * while the repository is public), LinkedIn and Try demo on the right. The account control stays
+ * in the bar at every width; below `lg` the other links fold behind a Menu button.
  *
  * It reads the section under it. Over a dark opener (the home film, a page's dark intro: any
  * `[data-nav-opener]`) it is fully transparent with no border; anywhere else a thin frosted surface

@@ -26,6 +26,32 @@ test("signed-out visitors are sent to sign-in and back after the test sign-in", 
   await expect(page).toHaveURL(/\/signin/);
 });
 
+test("the header's Sign in returns to the page after sign-in and then shows the account", async ({ page }) => {
+  const user = unique("u");
+  await page.goto("/research");
+  await page.locator("header").getByRole("link", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/signin\?next=%2Fresearch$/);
+  await expect(page.getByTestId("signin-unavailable")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Try demo without signing in" })).toHaveAttribute("href", /^\/demo\//);
+  await page.getByLabel("Test user name").fill(user);
+  await page.getByRole("button", { name: "Sign in as test user" }).click();
+  await expect(page).toHaveURL(/\/research$/);
+  await expect(page.getByTestId("nav-account")).toContainText(user);
+  await expect(page.locator("header").getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
+  await page.goto("/signin?next=%2Fresearch");
+  await expect(page.getByTestId("signed-in")).toContainText(user);
+  await page.getByTestId("signed-in").getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator("header").getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+});
+
+test("the Firebase sign-in endpoint refuses cross-site posts and unconfigured use", async ({ request }) => {
+  const cross = await request.post("/api/auth/firebase", { headers: { origin: "https://evil.example" }, data: { idToken: "x" } });
+  expect([403, 503]).toContain(cross.status());
+  // No Firebase env in the e2e build: the endpoint says so rather than half-working.
+  expect((await cross.json()).error).toBe("firebase_not_configured");
+});
+
 test("the API key never reaches the browser and the proxy needs a session", async ({ page, request }) => {
   const anon = await request.get("/api/backend/jobs");
   expect(anon.status()).toBe(401);

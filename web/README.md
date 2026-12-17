@@ -42,6 +42,22 @@ cd web && COUNTONCE_AUTH_SECRET=dev-secret COUNTONCE_SESSION_SECRET=local-sessio
 Google sign-in: create an OAuth web client with redirect URI
 `<origin>/api/auth/google/callback` and set `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
 
+Firebase Google sign-in (free Spark plan): enable the Google provider under Authentication, add the
+site's domain to Authorized domains, register a Web app, and set `NEXT_PUBLIC_FIREBASE_API_KEY` and
+`NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` at build time (`NEXT_PUBLIC_FIREBASE_PROJECT_ID` is needed only
+with a custom auth domain; `NEXT_PUBLIC_FIREBASE_APP_ID` is optional), plus `COUNTONCE_SESSION_SECRET`.
+`/signin` then shows "Continue with Google" (a popup, or a redirect when popups are blocked). The
+browser posts the fresh Firebase ID token to `/api/auth/firebase`, which checks its RS256 signature
+against Google's published `securetoken` keys, the project's audience and issuer, expiry, the Google
+provider, and a sign-in no older than five minutes, then sets the same `co_session` cookie as the
+server OAuth flow; the browser's Firebase state is cleared straight after. The session is keyed on
+the Google account id (`google:<sub>`), so both Google flows land on the same CountOnce user. With
+`COUNTONCE_AUTH_SECRET` set the session also gets an API key from the API's `/auth/exchange`;
+without it (a worker-only deployment) the session holds the identity alone, which is enough for
+`/new` with `NEXT_PUBLIC_WORKER_URL`, and the API proxy answers 403 `ERR_NO_API_ACCOUNT`. When
+Firebase is configured it takes the place of the server OAuth button. Without the variables the
+Firebase SDK never loads and `/signin` lists these settings plus the demo link.
+
 Tests: `npm run test:e2e` (mocked API) and `npm run test:e2e:live` (real API, sqlite, fake
 worker; needs the repo `.venv`).
 Screenshots and QA reports from the e2e suite go to `test-results/captures/` (gitignored). Run with

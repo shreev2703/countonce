@@ -19,7 +19,8 @@ async function get<T>(path: string, apiKey: string): Promise<Fetched<T>> {
 }
 
 /** Best effort: anything that fails here is simply fetched again by the browser. */
-export async function fetchJobBundle(id: string, apiKey: string): Promise<JobBundle> {
+export async function fetchJobBundle(id: string, apiKey: string | null): Promise<JobBundle> {
+  if (!apiKey) return {}; // identity-only session (no CountOnce API): nothing to prefetch
   const job = await get<JobView>(`/jobs/${encodeURIComponent(id)}`, apiKey);
   if (job?.status !== "done") return { job };
   const [result, corrections] = await Promise.all([

@@ -11,8 +11,14 @@ export interface Session {
   userId: string;
   name: string;
   email: string | null;
-  /** The API key for this user; lives only in the encrypted cookie and the BFF proxy. */
-  apiKey: string;
+  /** Profile photo URL (https only), when the identity provider gave one. */
+  picture?: string | null;
+  /**
+   * The API key for this user; lives only in the encrypted cookie and the BFF proxy. Null on a
+   * deployment with no CountOnce API to exchange with (worker-only): the session then only says
+   * who is signed in.
+   */
+  apiKey: string | null;
   exp: number;
 }
 

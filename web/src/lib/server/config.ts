@@ -11,6 +11,16 @@ export function authSecret(): string {
   return s;
 }
 
+/** True when a CountOnce API takes `/auth/exchange`, so a sign-in also gets an API key. */
+export function apiExchangeEnabled(): boolean {
+  return Boolean(process.env.COUNTONCE_AUTH_SECRET);
+}
+
+/** True when session cookies can be sealed (`COUNTONCE_SESSION_SECRET`, 16+ characters). */
+export function sessionConfigured(): boolean {
+  return (process.env.COUNTONCE_SESSION_SECRET?.length ?? 0) >= 16;
+}
+
 export function sessionSecret(): string {
   const s = process.env.COUNTONCE_SESSION_SECRET;
   if (!s || s.length < 16) throw new Error("COUNTONCE_SESSION_SECRET must be set (16+ characters)");
